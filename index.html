@@ -40,19 +40,38 @@ body{background:#f6f8f5;color:#12372e}header .logo svg{width:151px}
 @media(max-width:1050px){header .logo svg{width:123px}.discover h1{font-size:4.5vw}}
 @media(max-width:740px){header .logo svg{width:110px}.discover{padding:30px 4% 20px}.discover h1{font-size:clamp(26px,8.5vw,44px)}.discover p{font-size:15px;max-width:320px}.trajectory{opacity:.45}.market{margin-top:20px}.discover .findbar{margin-top:20px}.sectors{justify-content:flex-start}.listing{border-radius:16px}}
 @media(max-width:360px){header .logo svg{width:92px}.discover h1{font-size:8vw}}
-.discover{background:linear-gradient(112deg,#effaf1,#daf4e6);color:#123d30;padding:32px max(4%,calc((100% - 1090px)/2)) 23px}
-.intro{display:flex;text-align:left;justify-content:space-between;align-items:center;gap:18px}
-.discover .intro h1{font-size:clamp(39px,4.4vw,62px);letter-spacing:-.056em;line-height:1.04;color:#093e30}
-.discover .intro em{display:block;color:#007454}
-.discover .intro p{color:#365d4e;font-size:16px}
-.weekArt{width:32%;max-width:340px;flex:none}
-.discover .findbar{width:100%;margin-top:20px;box-shadow:0 5px 18px #0a4d3012;border:1px solid #c3decf}
-.findbar .primary{background:#006c4c;color:#fff}.findbar .primary:hover{background:#054b37}
-.sectors{justify-content:flex-start}.sectors button{color:#194637;background:white;border-color:#c7dfd0}
-.sectors button.active,.sectors button:hover,.sectors button[aria-pressed=true]{background:#074c39;color:white;border-color:#074c39}
-.discover .intro small{color:#48685a!important;display:block;font-size:13px;margin-top:6px}
-@media(max-width:740px){.discover{padding:23px 4% 16px}.weekArt{width:26%}.discover .intro h1{font-size:5.95vw}.discover .intro p{margin:0;font-size:14px}.intro{gap:8px}}
-@media(max-width:545px){.weekArt{display:none}.discover .intro h1{font-size:8.25vw}.discover .intro p{max-width:none}}
+/* Discovery home */
+body{background:#f6f8fa;color:#142f2b}
+header .wrap{min-height:72px;max-width:1130px}header .logo svg{width:136px}
+header nav button{font-size:15px;white-space:nowrap}header .account button{border-radius:30px;padding:11px 19px}
+header .account .outline{color:#076b50;border-color:#a3cdbd}
+.discover{background:radial-gradient(ellipse at top,#f0fcf6,transparent 64%),linear-gradient(#dff5ec,#f6f8fa);padding:48px max(4%,calc((100% - 1090px)/2)) 6px;isolation:isolate}
+.discover:before,.discover:after{content:"";position:absolute;width:390px;height:390px;border-radius:50%;border:1px solid #8acbb763;box-shadow:0 0 0 23px #def5ed,0 0 0 24px #a3dac56e,0 0 0 48px #e4f6ef,0 0 0 49px #95cbb751;top:-235px;left:-230px;z-index:-1}
+.discover:after{left:auto;right:-230px}
+.discover .intro{justify-content:center;text-align:center}
+.discover .intro h1{font-size:clamp(32px,3.55vw,51px);font-weight:750;line-height:1.14;letter-spacing:-.052em;margin:0 0 10px}
+.discover .intro em{display:inline;color:#00734f}
+.discover .intro p{font-size:17px;max-width:none}
+.discover .intro small{font-size:12px;letter-spacing:.01em}
+.discover .findbar{max-width:895px;border-radius:50px;border:1px solid #dfebe7;box-shadow:0 7px 24px #143b3014;padding:9px;margin-top:24px}
+.findbar .primary{border-radius:40px;padding:15px 32px}.findbar .field{min-width:0}.findbar .field input{min-width:0}
+.sectors{margin-top:27px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;overflow:visible}
+.sectors button{border-radius:16px;white-space:normal;justify-content:flex-start;gap:10px;min-height:80px;padding:12px;background:white;color:#1d3631;border:1px solid #e0e7e4;text-align:left;box-shadow:0 3px 8px #12322904}
+.sectors button:hover,.sectors button.active,.sectors button[aria-pressed=true]{color:#07563e;background:#f0fcf6;border-color:#008662;box-shadow:0 2px 8px #0646350a}
+.sectors button b{display:block;font-size:14px;line-height:1.25}.sectors button small{display:block;font-size:12px;margin-top:4px;font-weight:400;color:#556a65}
+.sectors button .ico{width:37px;height:37px;padding:8px;border-radius:12px;background:#dbf5ea;color:#007451}
+.sectors button:nth-child(2) .ico{background:#fff0df;color:#b85c17}.sectors button:nth-child(3) .ico{background:#f6e9df;color:#99552d}
+.sectors button:nth-child(4) .ico{background:#e7edff;color:#4168b6}.sectors button:nth-child(5) .ico{background:#f9e5ef;color:#ad4075}.sectors button:nth-child(6) .ico{background:#f0e8ff;color:#7b50b2}
+.directory{display:grid;gap:8px;margin:12px 0}.directory button{border:1px solid #e4ece9;justify-content:flex-start;text-align:left;padding:11px 14px}.directory .brand{width:40px;height:40px;flex:none}.directory small{display:block;font-weight:400}.directory button>span:last-child{margin-left:auto}
+.market{margin-top:23px}.facets,.listing{box-shadow:0 3px 9px #14332b05;border-color:#e3e9e8}
+@media(max-width:1100px){.sectors{grid-template-columns:repeat(3,1fr)}.sectors button{min-height:60px;padding:10px 15px}header nav .ico{display:none}header .account button{padding:9px 12px}}
+@media(max-width:930px){header .wrap{flex-wrap:wrap;gap:4px}header nav{order:3;width:100%;justify-content:center}header nav .active:after{bottom:-6px}}
+@media(max-width:740px){.discover{padding:28px 4% 3px}.discover .intro h1{font-size:clamp(26px,8vw,40px)}.discover .intro em{display:block}.discover .intro p{font-size:14px;max-width:335px;margin:auto}.discover .findbar{border-radius:20px;margin-top:18px}.findbar .primary{padding:11px 17px}.sectors{gap:7px;margin-top:17px}.sectors button{padding:10px 3px;flex-direction:column;gap:5px;text-align:center;border-radius:12px}.sectors button b{font-size:12px}.sectors button small{margin-top:1px;font-size:11px}.sectors button .ico{width:30px;height:30px;padding:6px}.market{margin-top:17px}header .logo svg{width:110px}header nav{justify-content:space-between}header nav button{font-size:13px;padding:9px 5px}header .account button{padding:8px 10px}header .account{gap:4px}.discover:before,.discover:after{display:none}}
+@media(max-width:390px){header nav button{font-size:12px;padding:9px 2px}header .logo svg{width:94px}header .account button{max-width:100px;overflow:hidden}.sectors button b{font-size:11px}}
+.discover .intro h1{color:#093e30}.discover .intro p,.discover .intro small{color:#365d4e}
+.discover .intro small{display:block;margin-top:6px}.findbar .primary{background:#006c4c;color:#fff}.findbar .primary:hover{background:#054b37}
+.discover .findbar{width:100%}.results h2{overflow-wrap:anywhere;min-width:0}.market{scroll-margin-top:16px}
+@media(max-width:740px){.discover .intro em{white-space:normal}.discover .findbar .field.loc{flex:1 1 45%;padding-left:6px;border:0}.findbar .field.loc select{width:100%;min-width:0}.findbar .primary{font-size:14px;padding:11px 14px}}
 </style><header><div class=wrap id=head></div></header><main class=wrap id=main><div class="panel">Loading shifts…</div></main><footer class=wrap>Mokha India · Pilot portal · Sample listings are illustrative.<br><button onclick="login('Admin')">Administration</button></footer><dialog id=modal></dialog><div id=toast hidden role=status></div><script>const $=id=>document.getElementById(id),main=$('main'),modal=$('modal'),head=$('head'),toast=$('toast')
 const paths={reviewed:'M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8 12l3 3 5-6',find:'M17 17l5 5M19 11a8 8 0 1 1-16 0 8 8 0 1 1 16 0',pin:'M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',save:'M6 3h12v18l-6-4-6 4Z',work:'M3 7h18v14H3zM8 7V3h8v4M3 12q9 5 18 0M12 13v3',clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',calendar:'M3 5h18v16H3zM3 10h18M8 3v4m8-4v4M7 15h3m4 0h3',coffee:'M3 9h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM17 10q9 2 0 6M6 3v2m5-2v2m5-2v2',hotel:'M2 20V5m0 12h20v3m0-3v-5q0-3-4-3h-6v8M9 11a2 2 0 1 1-4 0 2 2 0 1 1 4 0',retail:'M5 7h14l2 14H3zM9 10V6a3 3 0 1 1 6 0v4',food:'M3 3v6q3 6 7 0V3M6.5 3v18M20 14h-5Q15 6 20 3v18',grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',close:'M5 5l14 14M5 19L19 5',tune:'M2 7h6m4 0h10M2 17h12m4 0h4M8 4h4v6H8zM14 14h4v6h-4z',star:'M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z'}
 const ic=k=>'<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'
@@ -83,39 +102,83 @@ return '<div class=brand style="'+(j.sample&&j.id===1?'border-radius:50%':'')+'"
 function company(j){return '<div class=row>'+brand(j)+'<div class=company>'+esc(j.company)+(j.sample?' <small>· Sample</small>':'')+'<div class=line>'+ic('pin')+esc(j.area+', '+j.city)+'</div></div></div>'}
 function go(n){if(n===2&&!user)return login('Applicant',()=>go(2));page=n;render();window.scrollTo(0,0)}
 function render(){
-head.innerHTML=btn('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 211 56" role="img" aria-label="Mokha"><path fill="#006849" d="M1 48V24C1 6 21 4 28 16 38 4 55 10 55 24V48H43V25C43 17 34 17 34 25V48H22V25C22 17 13 17 13 25V48Z"/><circle cx="49" cy="8" r="7" fill="#eda82e"/><text x="61" y="47" fill="#073e31" font-family="Arial,sans-serif" font-weight="900" font-size="49" letter-spacing="-2.6">Mokha</text></svg>','go(0)','logo')+'<nav>'+['Find jobs','Saved',user?.role==='Admin'?'Admin':user?.role==='Employer'?'My listings':'My applications'].map((x,i)=>btn(ic(['find','save','work'][i])+x,'go('+(i===2&&user?.role==='Employer'?3:i)+')',page===i?'active':'')).join('')+'</nav><div class="row account">'+btn('Employers','employer()','outline')+btn(user?esc(user.name.split(' ')[0].slice(0,12)):'Sign in',user?'account()':'login()','primary')+'</div>'
+head.innerHTML=btn('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 211 56" role="img" aria-label="Mokha"><path fill="#006849" d="M1 48V24C1 6 21 4 28 16 38 4 55 10 55 24V48H43V25C43 17 34 17 34 25V48H22V25C22 17 13 17 13 25V48Z"/><circle cx="49" cy="8" r="7" fill="#eda82e"/><text x="61" y="47" fill="#073e31" font-family="Arial,sans-serif" font-weight="900" font-size="49" letter-spacing="-2.6">Mokha</text></svg>','reset()','logo')+'<nav>'+['Jobs','Saved',user?.role==='Admin'?'Admin':user?.role==='Employer'?'My listings':'Applications'].map((x,i)=>btn(ic(['find','save','work'][i])+x,'go('+(i===2&&user?.role==='Employer'?3:i)+')',page===i?'active':'')).join('')+btn('Companies','directory()')+'</nav><div class="row account">'+btn('Employers','employer()','outline')+btn(user?esc(user.name.split(' ')[0].slice(0,12)):'Sign in',user?'account()':'login()','primary')+'</div>'
 if(user?.role==='Admin'&&page===2)page=4
 if(page===3)return desk()
 if(page===4)return user?.role==='Admin'?admin():go(0)
 if(page===2)return track()
-main.innerHTML=(!page?hero():'')+(!page&&user?.role==='Applicant'?'<div class="between break match">'+btn(ic('calendar')+' My availability','profile()','outline')+(profileOf()?btn(fitOnly?'Show all shifts':'Only matching shifts','fitOnly=!fitOnly;render()',fitOnly?'primary':'outline'):'')+'</div>':'')+'<div class="market '+(page?'solo':'')+'">'+(!page?'<aside class=facets id=facets aria-label="Job filters"></aside>':'')+'<section><div class="between results"><h2 aria-live=polite id=title></h2><label class=sort><span>Sort by</span><select aria-label="Sort jobs" onchange="sort=this.value;list()">'+opts(['Featured','Highest pay','Fewest days','Newest'],sort)+'</select></label>'+(!page?'<button class="outline mobileFilter" aria-label="Filters" onclick="filters()">'+ic('tune')+' Filters'+(pay||maxdays<7||shift!=='Any shift'?' •':'')+'</button>':'')+'</div><div id=jobs class=joblist></div></section></div>'
+main.innerHTML=(!page?hero():'')+(!page&&user?.role==='Applicant'?'<div class="between break match">'+btn(ic('calendar')+' My availability','profile()','outline')+(profileOf()?btn(fitOnly?'Show all shifts':'Only matching shifts','fitOnly=!fitOnly;render()',fitOnly?'primary':'outline'):'')+'</div>':'')+'<div class="market '+(page?'solo':'')+'">'+(!page?'<aside class=facets id=facets aria-label="Job filters"></aside>':'')+'<section><div class="between results"><h2 aria-live=polite id=title></h2><label class=sort><span>Sort by</span><select aria-label="Sort jobs" onchange="sort=this.value;list()">'+opts(['Featured','Highest pay','Fewest days','Newest'],sort)+'</select></label>'+(!page?'<button class="outline mobileFilter" aria-label="Filters" onclick="filters()">'+ic('tune')+' Filters'+(pay||maxdays<7||shift!=='Any shift'?' •':'')+'</button>':'')+'</div><div id=chips></div><div id=jobs class=joblist></div></section></div>'
 list()}
 function hero(){
 
-return '<section class=discover><div class=intro><div><h1>One opportunity <em>changes everything.</em></h1><p>Find part-time jobs across India that fit your week. Ages 18–23.</p></div><svg viewBox="0 0 360 210" class="weekArt" aria-hidden="true"><path d="M26 161Q5 128 57 102T110 39Q140-5 231 22T335 121T276 188L113 192Z" fill="#bdeacb"/><g fill="none" stroke="#168258" stroke-width="3"><path d="M70 173Q18 124 8 146Q2 163 85 157M272 92Q349 29 352 77Q355 111 298 114" stroke-dasharray="6 6"/></g><g transform="rotate(-8 175 108)"><rect x="77" y="43" width="197" height="144" rx="19" fill="#064632"/><rect x="71" y="35" width="197" height="144" rx="19" fill="#fffef8" stroke="#064632" stroke-width="3"/><path d="M72 75V54Q72 36 90 36H249Q267 36 267 54V75Z" fill="#00815b"/><path d="M111 23V49M225 23V49" stroke="#064632" stroke-width="11" stroke-linecap="round"/><path d="M91 108H241M91 146H241" stroke="#def0e6" stroke-width="25" stroke-dasharray="26 14"/><rect x="130" y="95" width="28" height="27" rx="6" fill="#ffc453"/><path d="M136 108l6 6 10-12" fill="none" stroke="#064632" stroke-width="4"/></g><circle cx="272" cy="143" r="51" fill="#ffbf52" stroke="#073e31" stroke-width="3"/><circle cx="272" cy="143" r="40" fill="#fffdf5"/><path d="M272 118V144L289 151" fill="none" stroke="#073e31" stroke-width="6" stroke-linecap="round"/><circle cx="272" cy="143" r="5" fill="#00815b"/><path d="M52 43q3 20 21 22-18 2-21 22-2-20-21-22 19-2 21-22M296 12q2 15 16 17-14 2-16 17-2-15-16-17 14-2 16-17" fill="#ed9e20"/></svg></div><form class=findbar onsubmit="event.preventDefault();searchJobs()"><label class=field>'+ic('find')+'<input type=search aria-label="Job or company" id=query placeholder="Search by job title, company or area" value="'+esc(q)+'"></label><label class="field loc">'+ic('pin')+'<select aria-label="City" id=city onchange="searchJobs()">'+opts(cities,city)+'</select></label><button class=primary>Search jobs</button></form><div class=sectors id=cats></div></section>'
+return '<section class=discover><div class=intro><div><h1>One opportunity <em>changes everything.</em></h1><p>Find part-time jobs by city, shift and hourly pay. Ages 18–23.</p></div></div><form class=findbar onsubmit="event.preventDefault();searchJobs()"><label class=field>'+ic('find')+'<input type=search aria-label="Job or company" id=query list=roleHints maxlength=100 placeholder="Search by job title, company or area" value="'+esc(q)+'"></label><label class="field loc">'+ic('pin')+'<select aria-label="City" id=city onchange="searchJobs()">'+opts(cities,city)+'</select></label><button class=primary>Search jobs</button></form><datalist id=roleHints></datalist><div id=recent></div><div class=sectors id=cats></div></section>'
 }
-function searchJobs(){city=$('city').value;q=$('query').value.trim();list()}
+function directory(){
+ const seen=new Set()
+ const companies=db.jobs.filter(j=>!j.closed&&!seen.has(j.company)&&seen.add(j.company)).sort((a,b)=>a.company.localeCompare(b.company))
+ pop('Explore companies','<p>Choose a company to see its roles. Sample listings are illustrative.</p><div class=directory>'+companies.map(j=>'<button onclick="chooseCompany('+j.id+')">'+brand(j)+'<span>'+esc(j.company)+'<small>'+esc(cats[j.category])+'</small></span><span>→</span></button>').join('')+'</div>')
+}
+function chooseCompany(id){const name=job(id)?.company;if(name){modal.close();runSearch(name,'All cities',true)}}
+function historyKey(){return 'mokha:recent:'+(user?.uid||user?.email||'guest')}
+function searches(){
+ try{
+  const items=JSON.parse(localStorage.getItem(historyKey())||'[]')
+  return items.filter(v=>typeof v?.term==='string'&&v.term.length<=100&&cities.includes(v.place)).slice(0,3)
+ }catch{return []}
+}
+function recentBar(){
+ const entries=searches()
+ $('recent').innerHTML=entries.length?'<div class=quick><strong>Recent</strong>'+entries.map(({term,place},i)=>btn('<span>'+esc([term,place==='All cities'?'':place].filter(Boolean).join(' · '))+'</span>','repeatSearch('+i+')')).join('')+btn('Clear history','clearHistory()','clear')+'</div>':''
+}
+function clearHistory(){try{localStorage.removeItem(historyKey())}catch{}recentBar()}
+function repeatSearch(i){const entry=searches()[i];if(entry)runSearch(entry.term,entry.place,true)}
+function runSearch(term,place,fresh=false){
+ if(fresh){fitOnly=false;pay=cat=0;maxdays=7;shift='Any shift';sort='Featured'}
+ city=cities.includes(place)?place:'All cities'
+ q=term.trim().slice(0,100)
+ if(q||city!=='All cities'){
+  const entries=searches().filter(x=>normal(x.term)!==normal(q)||x.place!==city)
+  try{localStorage.setItem(historyKey(),JSON.stringify([{term:q,place:city},...entries].slice(0,3)))}catch{}
+ }
+ page=0;render();showResults()
+}
+function showResults(){document.querySelector('.market')?.scrollIntoView?.({block:'start'})}
+function searchJobs(){runSearch($('query').value,$('city').value)}
+function discoveryTools(){
+ const terms=new Set()
+ for(const j of db.jobs)if(!j.closed&&(city==='All cities'||city===j.city))for(const v of [j.title,j.company,j.area,j.city])terms.add(v)
+ $('roleHints').innerHTML=[...terms].sort().map(x=>'<option value="'+esc(x)+'"></option>').join('')
+ recentBar()
+ const values=[q,city==='All cities'?'':city,cat?cats[cat]:'',shift==='Any shift'?'':shift,pay?money(pay)+'+/hr':'',maxdays===7?'':'Up to '+maxdays+' days',fitOnly?'Fits my week':'']
+ const chips=values.map((v,i)=>v?'<button aria-label="Remove '+esc(v)+'" onclick="removeFilter('+i+')"><span>'+esc(v)+'</span> ×</button>':'').join('')
+ $('chips').innerHTML=chips?'<div class=quick>'+chips+btn('Clear all','reset()','clear')+'</div>':''
+}
+function removeFilter(i){
+ const actions=[()=>q='',()=>city='All cities',()=>cat=0,()=>shift='Any shift',()=>pay=0,()=>maxdays=7,()=>fitOnly=false]
+ actions[i]();render()
+}
 function reset(){fitOnly=false;q='';city='All cities';pay=cat=0;shift='Any shift';maxdays=7;sort='Featured';go(0)}
 const shiftName=j=>j.start<12?'Morning':j.start<17?'Afternoon':'Evening'
 function matches(j,ignore=''){
 if(j.closed)return false
 if(page===1)return saved(j)
-return (!fitOnly||fits(j))&&(!cat||cat===j.category)&&(city==='All cities'||city===j.city)&&(ignore==='pay'||j.pay>=pay)&&j.min<=maxdays&&(ignore==='shift'||shift==='Any shift'||shift===shiftName(j))&&normal(q).split(/\s+/).every(x=>normal([j.title,j.area,j.company,cats[j.category],j.city].join(' ')).includes(x))
+return (!fitOnly||fits(j))&&(!cat||cat===j.category)&&(city==='All cities'||city===j.city)&&(ignore==='pay'||j.pay>=pay)&&j.min<=maxdays&&(ignore==='shift'||shift==='Any shift'||shift===shiftName(j))&&normal(q).split(/\s+/).every(x=>normal([j.title,j.area,j.company,cats[j.category],j.city,shiftName(j),brief(j)||''].join(' ')).includes(x))
 }
-const normal=x=>x.normalize('NFD').replace(/[\u0300-\u036f’']/g,'').toLowerCase()
+const normal=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f’']/g,'').toLowerCase()
 function filterFields(){
 const choice=(name,value,label,selected,total)=>'<label><input type=radio name="'+name+'" value="'+value+'" '+(selected===value?'checked':'')+'>'+label+'<small>'+total+'</small></label>'
 return '<div class=block><strong>Shift timing</strong>'+['Any shift','Morning','Afternoon','Evening'].map(x=>choice('shift',x,x,shift,db.jobs.filter(j=>matches(j,'shift')&&(x==='Any shift'||shiftName(j)===x)).length)).join('')+'</div><div class=block><strong>Hourly pay</strong>'+[0,100,125,150,175].map(x=>choice('pay',x,x?'₹'+x+' and above':'Any pay',pay,db.jobs.filter(j=>matches(j,'pay')&&j.pay>=x).length)).join('')+'</div><div class=block><strong>Days available</strong><select aria-label="Days available per week" name=max>'+[2,3,4,5,6,7].map(n=>'<option value="'+n+'" '+(maxdays===n?'selected':'')+'>'+n+' days a week</option>').join('')+'</select></div>'
 }
 function updateFilters(f){shift=f.elements.shift.value;pay=+f.elements.pay.value;maxdays=+f.elements.max.value;list()}
-function filters(){pop('Filter jobs','<form onsubmit="event.preventDefault();updateFilters(this);modal.close()">'+filterFields()+'<div class=between>'+btn('Clear all','modal.close();reset()','clear')+'<button class=primary>Show jobs</button></div></form>')}
+function filters(){pop('Filter jobs','<form onsubmit="event.preventDefault();updateFilters(this);modal.close();render()">'+filterFields()+'<div class=between>'+btn('Clear all','modal.close();reset()','clear')+'<button class=primary>Show jobs</button></div></form>')}
 function list(){
 if(!page){
-$('cats').innerHTML=cats.map((x,i)=>'<button aria-pressed="'+(cat===i)+'" class="'+(cat===i?'active':'')+'" onclick="cat='+i+';list()">'+ic(['grid','food','coffee','hotel','retail','star'][i])+x+'</button>').join('')
+$('cats').innerHTML=cats.map((x,i)=>{const count=db.jobs.filter(j=>!j.closed&&(!i||j.category===i)&&(city==='All cities'||j.city===city)).length;return '<button aria-pressed="'+(cat===i)+'" class="'+(cat===i?'active':'')+'" onclick="cat='+i+';list();showResults()">'+ic(['grid','food','coffee','hotel','retail','star'][i])+'<span><b>'+x+'</b><small>'+count+(count===1?' role':' roles')+'</small></span></button>'}).join('')
+discoveryTools()
 $('facets').innerHTML='<div class=between><b>'+ic('tune')+' Filters</b>'+btn('Clear all','reset()','clear')+'</div><form onchange="updateFilters(this)">'+filterFields()+'</form>'
 }
 let jobs=db.jobs.filter(j=>matches(j)).sort((a,b)=>sort==='Highest pay'?b.pay-a.pay:sort==='Fewest days'?a.min-b.min:sort==='Newest'?b.id-a.id:Number(!!a.sample)-Number(!!b.sample)||(a.sample?a.id-b.id:0))
-$('title').innerHTML=(page?'Saved jobs':city==='All cities'?'Part-time jobs':'Jobs in '+esc(city))+' <span class=count>'+jobs.length+'</span>'
+$('title').innerHTML=(page?'Saved jobs':q?'Results for “'+esc(q)+'”':city==='All cities'?'Part-time jobs':'Jobs in '+esc(city))+' <span class=count>'+jobs.length+'</span>'
 $('jobs').innerHTML=jobs.map(listing).join('')||'<div class="box empty"><h3>'+(page?'No saved jobs yet':'No matching jobs')+'</h3><p class=interest>'+(page?'Use the bookmark on a job to find it here.':'Try another city or change your filters.')+'</p>'+btn('Browse all jobs','reset()','active')+'</div>'
 }
 const samples=[
