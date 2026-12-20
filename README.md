@@ -1,1 +1,27 @@
-# Mokha
+# Mokha India
+
+A single repository for a part-time job portal, with a browser client, a Cloudflare Worker, D1 migrations, Google sign-in and optional interview invitations through Gmail.
+
+## Run with Node.js 24
+
+- Run `node build.mjs` followed by `node test.mjs` to build and test.
+- Run `node local.mjs` after the build. Open http://localhost:8174. The local database resets on restart.
+- GitHub Actions builds and tests the app on pushes to main, pull requests and manual runs. The live backend requires a Worker with a DB binding. GitHub Pages alone cannot run it.
+- Local tests use synthetic Google identities, a local signing key and SQLite. No actual Gmail message is sent.
+
+## Google configuration
+
+1. In an owner-controlled Google Cloud project, enable the Gmail API. Configure the OAuth consent screen and add test users while in testing.
+2. Create a Web application OAuth client. Add the exact HTTPS site origin and, for development, http://localhost:8174 to authorized JavaScript origins. The app uses popup mode.
+3. Set GOOGLE_CLIENT_ID in the hosting environment to the web client ID and redeploy. No client secret is needed. Set ADMIN_EMAIL privately to a verified Google account you control. Administrator access requires a verified Gmail or Google Workspace email.
+4. Guest browsing works without configuration. Sign-in verifies the Google ID token server-side. New Google identities are separate from legacy profiles. The app does not automatically link accounts by email.
+5. Gmail authorization is optional. Approved employers schedule an interview, preview the invitation, then choose Send with Gmail. The browser requests openid, email and gmail.send. The access token stays in memory. Check Sent before retrying a failed request. Complete Google verification as required before wider distribution.
+6. The privacy and terms information provided to Google must reflect actual operations, including applicant data sharing, retention and deletion. Review eligibility and privacy before accepting real applicants.
+
+## Contents
+
+- index.html and google-ui.js contain the browser interface.
+- worker.mjs and identity.mjs provide the API, authentication and access checks.
+- google-jose.mjs is a bundled subset of jose 6.3.1 with jwtVerify and createRemoteJWKSet, built using esbuild 0.28.2. See jose-LICENSE.md.
+- drizzle contains the database schema. Apply migrations in filename order. Keep the hosted database and secrets out of Git.
+- Example jobs are for browsing only. Approve a test employer and create a new job for a full application test.
