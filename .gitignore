@@ -1,4 +1,6 @@
 dist/
+.firebase/
+firebase-debug*.log
 *.sqlite*
 .env*
 node_modules/

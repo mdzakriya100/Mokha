@@ -1,0 +1,78 @@
+// Firebase Authentication owns the session. Never store Google access tokens in app data.
+let firebaseSession=null, authReady
+const sampleJobs=PUBLIC_CATALOG
+function googleProfile(identity){
+ const google=identity?.providerData?.find(p=>p.providerId==='google.com')
+ if(!google||!identity.emailVerified||!identity.email)return null
+ const photo=google.photoURL||''
+ return {uid:identity.uid,googleId:google.uid,name:google.displayName||identity.displayName||identity.email.split('@')[0],email:identity.email,role:'Applicant',
+ photo:/^https:\/\/([a-z0-9-]+\.)*googleusercontent\.com\//i.test(photo)?photo:''}
+}
+function bookmarks(){return 'mokha:saved:'+user.uid}
+async function api(op,data){
+ user=googleProfile(firebaseSession?.auth.currentUser)
+ mode=user?'Applicant':'Guest'
+ const ids=new Set()
+ if(user){
+  try{for(const id of JSON.parse(localStorage.getItem(bookmarks())||'[]'))if(Number.isInteger(id))ids.add(id)}catch{}
+  if(op==='save'){
+   if(ids.has(data.id))ids.delete(data.id);else ids.add(data.id)
+   localStorage.setItem(bookmarks(),JSON.stringify([...ids]))
+  }
+ }
+ if(op!=='state'&&!(op==='save'&&user))throw Error('Applications and job posting are closed for sample listings.')
+ db={jobs:sampleJobs,apps:[],profiles:{},user,isOwner:false,isSigned:!!user,saved:[...ids].map(id=>({id,user:user.email}))}
+}
+async function connectGoogle(){
+ const [config,app,sdk]=await Promise.all([
+  fetch('/__/firebase/init.json').then(r=>r.json()),
+  import('https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js'),
+  import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js')
+ ])
+ if(config.projectId!=='mokha-b4646')throw Error('Unexpected Firebase project.')
+ const auth=sdk.getAuth(app.initializeApp({...config,appId:'1:560076967747:web:03c7656a46d273368469f6'}))
+ await auth.authStateReady()
+ firebaseSession={auth,sdk}
+ sdk.onAuthStateChanged(auth,()=>{
+  if(user&&auth.currentUser?.uid!==user.uid){modal.close();page=0}
+  refresh()
+ })
+}
+function startAuth(){
+ if(!authReady)authReady=connectGoogle().catch(()=>{authReady=null;throw Error('Unable to reach Google sign-in. Check your connection and retry.')})
+ return authReady
+}
+async function login(role='Applicant',done){
+ if(role!=='Applicant')return pop('Employer access','<p>Employer posting is closed during the sample job preview.</p>')
+ if(user)return account()
+ pop('Sign in to Mokha','<div class=stack><p>Google shares your name, email and profile photo with Mokha. Saved jobs stay on this device.</p><button class="primary" id=googleContinue disabled>Continue with Google</button><small id=authStatus role=status>Connecting…</small></div>')
+ const button=$('googleContinue'),status=$('authStatus')
+ try{await startAuth()}catch(e){status.textContent=e.message;return}
+ button.disabled=false;status.textContent='No separate Mokha password needed.'
+ button.onclick=async()=>{
+  button.disabled=true;status.textContent='Finish signing in with Google…'
+  try{
+   const {sdk,auth}=firebaseSession
+   const result=await sdk.signInWithPopup(auth,new sdk.GoogleAuthProvider())
+   if(!googleProfile(result.user)){await sdk.signOut(auth);throw Error('Unverified profile')}
+   await refresh()
+   if(!user)throw Error('No session')
+   modal.close()
+   note('Signed in successfully. Welcome, '+user.name+'!')
+   if(done)done()
+  }catch(e){
+   button.disabled=false
+   status.textContent=({'auth/popup-closed-by-user':'Sign-in cancelled. You can try again.','auth/popup-blocked':'Allow pop-ups for Mokha and retry.','auth/unauthorized-domain':'This website is awaiting Google sign-in authorization.','auth/operation-not-allowed':'Google sign-in is awaiting activation.','auth/configuration-not-found':'Google sign-in is awaiting activation.'})[e.code]||'Sign-in failed. Please try again.'
+  }
+ }
+}
+function account(){
+ if(!user)return login()
+ pop('Your Mokha account','<div class=stack>'+(user.photo?'<img src="'+esc(user.photo)+'" alt="" width=64 height=64 style="border-radius:50%" referrerpolicy=no-referrer>':'')+'<h3>'+esc(user.name)+'</h3><p>'+esc(user.email)+'</p><small>Signed in with Google · Saved jobs are stored on this device.</small>'+btn('Saved jobs','modal.close();go(1)','outline')+btn('Sign out','signOut()','primary')+'</div>')
+}
+async function signOut(){
+ await firebaseSession.sdk.signOut(firebaseSession.auth)
+ await logout()
+ note('Signed out')
+}
+startAuth().catch(()=>{})

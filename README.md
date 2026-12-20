@@ -1,5 +1,15 @@
 # Mokha India
 
+## Firebase Hosting
+
+The Firebase build serves the sample catalogue on mokha.web.app. Google sign-in creates a Firebase Authentication account on first use. The page uses Google profile information to display the name, email and optional photo. Bookmarks are local to the browser and separated by Firebase user ID. No Gmail access, birth date or availability is requested at sign-in.
+
+Run `node firebase-test.mjs` to build and check the preview with simulated accounts. The production site loads its public Firebase settings from `/__/firebase/init.json`. Google must be enabled and mokha.web.app authorized in Firebase Authentication. To publish after verifying the GitHub commit, use `firebase deploy --only hosting --project mokha-b4646`.
+
+Applications and employer posting remain disabled on Firebase while the catalogue contains sample jobs.
+
+## Worker version
+
 A single repository for a part-time job portal, with a browser client, a Cloudflare Worker, D1 migrations, Google sign-in and optional interview invitations through Gmail.
 
 ## Run with Node.js 24

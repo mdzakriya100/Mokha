@@ -1,4 +1,5 @@
 import {DatabaseSync} from 'node:sqlite'
+import './firebase-test.mjs'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import worker from './dist/server/index.js'
