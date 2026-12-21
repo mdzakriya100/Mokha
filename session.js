@@ -6,6 +6,7 @@ function googleChooser(){
  return provider
 }
 function clearSession(){
+ clearOrganization()
  verifiedUid=null;accessVersion++;loadVersion++;deskVersion++
  stopSuspension();stopSuspension=()=>{};sessionUid=null
  stopMatches();watchKey=''
