@@ -51,7 +51,8 @@ function startAuth(){
 async function login(role='Applicant',done){
  if(role==='Employer')return employer()
  if(user)return account()
- pop('Sign in to Mokha','<div class=stack><p>Google shares your name, email and profile photo with Mokha. Saved jobs stay on this device.</p><button class="primary" id=googleContinue disabled>Continue with Google</button><small id=authStatus role=status>Connecting…</small></div>')
+ pendingLogin=done
+ pop('Sign in to Mokha','<div class=stack><p>Google shares your name, email and profile photo with Mokha. Saved jobs stay on this device.</p><button class="primary" id=googleContinue disabled>Continue with Google</button><small id=authStatus role=status>Connecting...</small><div class=signupLine>New to Mokha? <button type=button onclick="registerPage(pendingLogin)">Register for free</button></div></div>')
  const button=$('googleContinue'),status=$('authStatus')
  try{await startAuth()}catch(e){status.textContent=e.message;return}
  button.disabled=false;status.textContent='No separate Mokha password needed.'
@@ -65,6 +66,7 @@ async function login(role='Applicant',done){
    if(!user)throw Error('No session')
    modal.close()
    note('Signed in successfully. Welcome, '+user.name+'!')
+   pendingLogin=null
    if(done)done()
   }catch(e){
    button.disabled=false

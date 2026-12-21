@@ -18,7 +18,7 @@ async function readPortal(target,uid){
  if(uid)await settingsFor(target,uid)
 }
 function go(n){
- if(n>=2&&!user)return login('Applicant',()=>go(n))
+ if(n>=1&&!user)return login('Applicant',()=>go(n))
  if(window.location?.hash)window.history.replaceState(null,'',window.location.pathname+window.location.search)
  selectedJob=null;page=n;render();window.scrollTo(0,0)
 }
@@ -36,7 +36,7 @@ function readLink(){
  if(!found)page=returnPage
 }
 readLink()
-window.addEventListener('popstate',()=>{readLink();render()})
+window.addEventListener('popstate',()=>{syncRegistration();readLink();render()})
 function recommendations(j){
  const score=k=>4*(j.category===k.category)+3*(j.city===k.city)+2*(shiftName(j)===shiftName(k))+Number(fits(k))
  return db.jobs.filter(k=>k.id!==j.id&&!k.closed).sort((a,b)=>score(b)-score(a)||b.pay-a.pay).slice(0,3)
@@ -58,7 +58,7 @@ function dashboard(){
 }
 function profilePage(next){
  const p=profileOf()||{}
- main.innerHTML='<section class="box stack candidate"><div class=between><h2>My profile</h2>'+btn('Back',next!=null?'details('+next+')':'go(0)','outline')+'</div><p>'+esc(user.email)+' · '+completion(p)+'% complete</p><form id=profileForm class=stack>'+input('Full name','contact','text',p.contact||user.name,'maxlength=48')+'<div class=pair>'+input('Date of birth · ages 18–23','dob','date',p.dob||'')+'<label>City<select name=city>'+opts(cities.slice(1),p.city||(city==='All cities'?'Nellore':city))+'</select></label></div><label>College or training<input name=college maxlength=80 value="'+esc(p.college)+'"></label><label>Skills<input name=skills maxlength=160 placeholder="Customer service, billing, food preparation" value="'+esc(p.skills)+'"></label><label>About me<textarea name=bio maxlength=400>'+esc(p.bio)+'</textarea></label><h3>Weekly availability</h3><small>Choose at least two days. Times are in India Standard Time.</small>'+days.map((day,i)=>{let v=p.week?.[day];return '<div class=slot><label><input name="'+day+'" type=checkbox '+(v?'checked':'')+'>'+day+'</label><input type=time aria-label="'+day+' start" name="s'+i+'" value="'+(v?hhmm(v[0]):'16:00')+'"><input type=time aria-label="'+day+' end" name="e'+i+'" value="'+(v?hhmm(v[1]):'22:00')+'"></div>'}).join('')+'<label>Résumé · optional PDF up to 640 KB<input type=file accept=".pdf,application/pdf" name=resume></label>'+(p.resumeName?'<div>'+btn('Download '+esc(p.resumeName),'downloadCV()','outline')+'<label><input type=checkbox name=remove> Remove saved résumé</label></div>':'')+'<small>Your profile is private. You choose whether to attach a résumé to each real application.</small><p role=alert class=error id=profileError></p><button class=primary>Save profile'+(next!=null?' and continue':'')+'</button></form></section>'
+ main.innerHTML='<section class="box stack candidate"><div class=between><h2>My profile</h2>'+btn('Back',next!=null?'details('+next+')':'go(0)','outline')+'</div><p>'+esc(user.email)+' · '+completion(p)+'% complete</p><form id=profileForm class=stack>'+input('Full name','contact','text',p.contact||user.name,'maxlength=48')+'<div class=pair>'+input('Date of birth · ages 18–23','dob','date',p.dob||'')+'<label>City<select name=city>'+opts(cities.slice(1),p.city||(city==='All cities'?'Nellore':city))+'</select></label></div>'+privateFields(p)+'<label>College or training<input name=college maxlength=80 value="'+esc(p.college)+'"></label><label>Skills<input name=skills maxlength=160 placeholder="Customer service, billing, food preparation" value="'+esc(p.skills)+'"></label><label>About me<textarea name=bio maxlength=400>'+esc(p.bio)+'</textarea></label><h3>Weekly availability</h3><small>Choose at least two days. Times are in India Standard Time.</small>'+days.map((day,i)=>{let v=p.week?.[day];return '<div class=slot><label><input name="'+day+'" type=checkbox '+(v?'checked':'')+'>'+day+'</label><input type=time aria-label="'+day+' start" name="s'+i+'" value="'+(v?hhmm(v[0]):'16:00')+'"><input type=time aria-label="'+day+' end" name="e'+i+'" value="'+(v?hhmm(v[1]):'22:00')+'"></div>'}).join('')+'<label>Résumé · optional PDF up to 640 KB<input type=file accept=".pdf,application/pdf" name=resume></label>'+(p.resumeName?'<div>'+btn('Download '+esc(p.resumeName),'downloadCV()','outline')+'<label><input type=checkbox name=remove> Remove saved résumé</label></div>':'')+'<small>Your profile is private. You choose whether to attach a résumé to each real application.</small><p role=alert class=error id=profileError></p><button class=primary>Save profile'+(next!=null?' and continue':'')+'</button></form></section>'
  $('profileForm').onsubmit=async e=>{
   e.preventDefault();const b=e.submitter;b.disabled=true
   try{
@@ -95,7 +95,7 @@ async function saveCandidate(d,p){
   const pdf=f.Bytes.fromUint8Array(await pdfBytes(d.resume))
   batch.set(fileRef,{pdf});resumeName=d.resume.name.slice(0,120)
  }else if(d.remove){batch.delete(fileRef);resumeName=''}
- batch.set(ref,{contact:d.contact.trim(),dob:d.dob,city:d.city,college:d.college.trim(),skills:d.skills.trim(),bio:d.bio.trim(),week,resumeName})
+ batch.set(ref,{...privateValues(d,p),contact:d.contact.trim(),dob:d.dob,city:d.city,college:d.college.trim(),skills:d.skills.trim(),bio:d.bio.trim(),week,resumeName})
  await batch.commit()
 }
 async function downloadCV(){

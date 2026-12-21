@@ -46,8 +46,7 @@ context.runSearch('nothingmatches','Delhi')
 assert.match(el('jobs').innerHTML,/No matching jobs/)
 context.chooseCompany(0)
 assert.match(el('jobs').innerHTML,/Crew Member/)
-context.repeatSearch(2)
-assert.match(el('jobs').innerHTML,/Starbucks/)
+assert.equal(context.searches().length,0)
 context.clearHistory()
 assert.equal(el('recent').innerHTML,'')
 context.reset()
@@ -56,10 +55,29 @@ const auth={currentUser:null}
 const person={uid:'abc',emailVerified:true,email:'one@example.com',providerData:[{providerId:'google.com',uid:'oauth1',displayName:'Asha Rao'}]}
 const sdk={GoogleAuthProvider:class {},async signInWithPopup(){auth.currentUser=person;return {user:person}},async signOut(){auth.currentUser=null}}
 context.setup({auth,sdk})
-await context.login()
+
+for(const action of [()=>context.save(17),()=>context.go(1),()=>context.go(2),()=>context.go(5),()=>context.applyJob(17),context.recentJobs,context.alerts,context.forYou,context.resumePreview,context.employer]){
+ el('modal').innerHTML=''
+ await action()
+ assert.match(el('modal').innerHTML,/Register for free/)
+ assert.equal(context.current(),null)
+}
+assert.equal(store.has('sb-bookmarks'),false)
+context.registerPage()
+assert.match(el('main').innerHTML,/Create your Mokha profile/)
+assert.match(el('main').innerHTML,/Experienced/)
+context.leaveRegistration()
+await context.save(17)
 await el('googleContinue').onclick()
+assert.equal(store.get('mokha:saved:abc'),'[17]')
+await context.save(17)
+context.runSearch('barista','Pune')
+context.runSearch('Crew','Nellore')
+context.repeatSearch(1)
+assert.match(el('jobs').innerHTML,/Starbucks/)
+context.reset()
 assert.equal(context.current().name,'Asha Rao')
-assert.match(el('toast').textContent,/Signed in successfully/)
+assert.equal(context.current().uid,'abc')
 context.account()
 assert.match(el('modal').innerHTML,/one@example.com/)
 await context.save(1)
@@ -75,6 +93,12 @@ const batch={set:(k,v)=>writes.set(k,v),delete:k=>writes.delete(k),update:(k,v)=
 context.mockStore={store:'mock',f:{doc:(...parts)=>parts.join('/'),writeBatch:()=>batch,serverTimestamp:()=>({toDate:()=>new Date()}),Bytes:{fromUint8Array:x=>x}}}
 read('cloud=mockStore')
 const dob=(new Date().getUTCFullYear()-20)+'-01-01'
+const registration={contact:'Asha',dob,experience:'Fresher',city:'Nellore',mobile:'9876543210',Mon:true,Tue:true,start:'16:00',end:'22:00'}
+assert.equal(context.registrationValues(registration).s0,'16:00')
+assert.throws(()=>context.registrationValues({...registration,Mon:false}),/two/)
+assert.throws(()=>context.registrationValues({...registration,mobile:'10'}),/mobile/)
+assert.throws(()=>context.registrationValues({...registration,end:'15:00'}),/later/)
+assert.throws(()=>context.registrationValues({...registration,dob:'2019-02-01'}),/18.23/)
 const candidate={contact:'Asha',dob,city:'Pune',college:'ABC',bio:'Hello',skills:'Service',Mon:true,Tue:true,Wed:true,s0:'16:00',e0:'23:00',s1:'16:00',e1:'23:00',s2:'16:00',e2:'23:00',resume:{name:'test.pdf',size:6,arrayBuffer:async()=>Buffer.from('%PDF-1')}}
 await assert.rejects(context.saveCandidate({...candidate,dob:'2019-01-01'},{}),/18–23/)
 await assert.rejects(context.saveCandidate({...candidate,Tue:false,Wed:false},{}),/two days/)
@@ -170,6 +194,26 @@ read('cloud=null')
 await context.signOut()
 assert.equal(context.current(),null)
 assert.equal(context.googleProfile({...person,emailVerified:false}),null)
+
+read('cloud=mockStore')
+context.mockStore.f.getDoc=context.mockStore.f.getDocFromServer=async ref=>({exists:()=>writes.has(ref),data:()=>writes.get(ref)})
+context.FormData=class extends Map{constructor(){super(Object.entries(registration))}}
+writes.delete('mock/candidates/abc')
+await context.applyJob(17)
+context.registerPage(read('pendingLogin'))
+await el('joinForm').onsubmit({preventDefault(){},target:el('joinForm')})
+assert.equal(el('joinError').textContent,'')
+assert.equal(writes.get('mock/candidates/abc').experience,'Fresher')
+assert.equal(writes.get('mock/candidates/abc').city,'Nellore')
+assert.equal(writes.has('mock/candidates/abc/submissions/17'),false)
+assert.equal(read('joining'),false)
+assert.equal(context.current().uid,'abc')
+await context.signOut()
+writes.get('mock/candidates/abc').contact='Existing'
+context.registerPage()
+await el('joinForm').onsubmit({preventDefault(){},target:el('joinForm')})
+assert.equal(writes.get('mock/candidates/abc').contact,'Existing')
+await context.signOut()
 sdk.signInWithPopup=async()=>{throw {code:'auth/popup-closed-by-user'}}
 await context.login()
 await el('googleContinue').onclick()

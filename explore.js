@@ -23,9 +23,11 @@ function views(){
  try{return JSON.parse(localStorage.getItem(viewKey())||'[]').map(job).filter(j=>j&&!j.closed)}catch{return []}
 }
 function rememberJob(id){
+ if(!user)return
  try{localStorage.setItem(viewKey(),JSON.stringify([...new Set([id,...views().map(j=>j.id)])].slice(0,10)))}catch{}
 }
 function recentJobs(){
+ if(!user)return login("Applicant",recentJobs)
  pop('Recently viewed','<div class=stack>'+jobLinks(views(),'Open a job to see it here on this device.')+btn('Clear history','localStorage.removeItem(viewKey());recentJobs()','outline')+'</div>')
 }
 function forYou(){
