@@ -70,3 +70,19 @@ dialog .related:hover{background:var(--mk-wash)}
  dialog:has(#paper)>:not(#paper){display:none!important}
  #paper{border:0;margin:0;padding:0;color:var(--mk-ink)}
 }
+#head .account .employerTop{color:var(--mk-brand);font-weight:700;background:var(--mk-wash)}
+#head .account .employerTop:hover{background:var(--mk-brand);color:#fff}
+@media(min-width:1051px) and (max-width:1160px){
+ header #head:has(.employerTop){flex-wrap:wrap;gap:6px}
+ #head:has(.employerTop) nav{order:3;width:100%;justify-content:center}
+}
+@media(max-width:540px){
+ #head .account:has(.employerTop){gap:3px}
+ #head .account:has(.employerTop) button{font-size:12px;padding:9px 7px;white-space:nowrap}
+ #head .account:has(.employerTop) .primary{max-width:68px;overflow:hidden;text-overflow:ellipsis}
+ #head:has(.employerTop) .logo svg{width:82px}
+}
+@media(max-width:365px){
+ #head .account:has(.employerTop) button{font-size:11px;padding:8px 5px}
+ #head:has(.employerTop) .logo svg{width:70px}
+}

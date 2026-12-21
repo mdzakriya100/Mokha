@@ -29,7 +29,7 @@ const html=source
   .replace("filter(j=>!j.closed&&(!i", "filter(j=>!j.closed&&(!onlyLive||!j.sample)&&(!i")
   .replace("esc(j.company)+statusLabel(j)", "btn(esc(j.company),'companyPage('+j.id+')','orgLink')+statusLabel(j)")
   .replace("btn('Companies','directory()')","btn('Companies','directory()')+btn('Salaries','salaries()')")
-  .replace("btn('Employers','employer()','outline')", "btn(user?'My home':'Register',user?'go(6)':'registerPage()','outline')")
+  .replace("btn('Employers','employer()','outline')", "btn('Employers','employer()','employerTop')+btn(user?'My home':'Register',user?'go(6)':'registerPage()','outline')")
   .replace("'reset()','logo'","'homeCity()','logo'")
   .replace("city='All cities',q=", "city='Nellore',q=")
   .replace('[j.id]:[', '[j.id%12]||"#275be1":[')
