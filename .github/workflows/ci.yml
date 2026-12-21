@@ -17,3 +17,5 @@ jobs:
           node-version: '24'
       - run: node build.mjs
       - run: node test.mjs
+      - run: node phase-4-tests.mjs
+      - run: node comprehensive-test-suite.mjs
