@@ -36,7 +36,12 @@ function bar(title,actions=''){
 }
 function statRow(values){return '<div class=metrics>'+values.map(([n,t])=>'<div><strong>'+Number(n)+'</strong><small>'+esc(t)+'</small></div>').join('')+'</div>'}
 function taskError(e){note(e.code==='permission-denied'?'Access changed. Refresh and try again.':e.message||'Please retry.')}
-function desk(){return loadConsole(false).catch(taskError)}
+function desk(){return loadConsole(false).catch(e=>{
+ if(page===3&&user){
+  main.innerHTML='<section class="box stack"><h2>Employer dashboard unavailable</h2><p>Check your access and connection, then retry.</p>'+btn('Retry','desk()','primary')+(recruitingFor?btn('Exit recruiter view','leaveTeam()','outline'):'')+'</section>'
+ }
+ taskError(e)
+})}
 function openAdmin(){
  if(!user||!db.isOwner)return
  selectedJob=null;page=4
@@ -52,38 +57,48 @@ function admin(){
  return (db.rootAdmin&&staffTab?loadDirectory():loadConsole(true)).catch(staffError)
 }
 async function loadConsole(staff){
- const uid=user.uid,run=++deskVersion,{f}=cloud
- const valid=()=>run===deskVersion&&user?.uid===uid&&page===(staff?4:3)
+ const actor=user.uid,asRecruiter=!staff&&!!recruitingFor
+ const uid=asRecruiter?recruitingFor:actor,run=++deskVersion,{f}=cloud
+ pipelineRows=[];roles=[];team=[]
+ const valid=()=>run===deskVersion&&user?.uid===actor&&page===(staff?4:3)&&(!asRecruiter||recruitingFor===uid)
  main.innerHTML='<div class=panel>Loading dashboard…</div>'
- const org=await f.getDoc(record('employers',uid))
+ const org=asRecruiter?await f.getDocFromServer(record('employers',uid,'recruiters',user.email.toLowerCase())):await f.getDoc(record('employers',uid))
  if(!valid())return
+ if(asRecruiter&&!org.exists())return leaveTeam()
  const business=org.data()
+ orgProfile=staff||asRecruiter?null:business
  if(!staff&&!business)return registerCompany()
- if(!staff&&business.review!=='Approved'){
-  main.innerHTML='<section class=candidate>'+bar('Employer dashboard')+'<div class="box stack"><h3>'+esc(business.company)+'</h3><p>Verification status: '+esc(business.review)+'</p><p>'+(business.review==='Pending'?'Your registration is under review. You can post jobs after approval.':'Posting and applicant access are suspended.')+'</p></div></section>'
-  return
- }
+ if(!staff&&!asRecruiter&&business.review!=='Approved')return orgWaiting(business)
  const jobs=table('publishedJobs')
- const [list,people]=await Promise.all([f.getDocs(staff?jobs:f.query(jobs,f.where('employer','==',uid))),f.getDocs(staff?table('employers'):table('employers',uid,'inbox'))])
+ const [list,people,locations,members]=await Promise.all([
+  asRecruiter?{docs:[]}:f.getDocs(staff?jobs:f.query(jobs,f.where('employer','==',uid))),
+  f.getDocs(staff?table('employers'):table('employers',uid,'inbox')),
+  staff||asRecruiter?null:f.getDocs(table('employers',uid,'branches')),
+  staff||asRecruiter?null:f.getDocs(table('employers',uid,'recruiters'))
+ ])
  if(!valid())return
  const rows=staff?[]:await Promise.all(docs(people).map(async p=>{
   const ref=record('candidates',p.uid,'submissions',p.job)
   try{const d=await f.getDoc(ref);if(d.exists()&&d.data().employer===uid&&!d.data().practice)return {...d.data(),ref}}catch(e){if(e.code!=='permission-denied')throw e}
  }))
  if(!valid())return
- team=staff?docs(people).sort((a,b)=>Number(b.review==='Pending')-Number(a.review==='Pending')):[]
+ branches=locations?docs(locations):[]
+ recruiters=members?docs(members):[]
+ team=staff?docs(people).sort((a,b)=>Number(['Pending','Under review'].includes(b.review))-Number(['Pending','Under review'].includes(a.review))):[]
  pipelineRows=rows.filter(Boolean).sort((a,b)=>b.updated.toMillis()-a.updated.toMillis())
- roles=docs(list).sort((a,b)=>(staff?Number(b.review==='Pending')-Number(a.review==='Pending'):0)||Number(b.id)-Number(a.id))
+ roles=docs(list).sort((a,b)=>(staff?Number(['Pending','Under review'].includes(b.review))-Number(['Pending','Under review'].includes(a.review)):0)||Number(b.id)-Number(a.id))
  const pending=team.filter(x=>x.review==='Pending').length
- main.innerHTML='<section class=operations>'+bar(staff?'Administrator review':business.company,staff?btn('Test Gmail','testGmail()','outline'):btn('Post a job','postRole()','primary'))+
- (staff?staffNav():'')+statRow([[roles.length,'Listings'],[roles.filter(x=>x.open).length,'Open'],[roles.filter(x=>x.review==='Pending').length,'Pending review'],staff?[pending,'New employers']:[pipelineRows.length,'Applications']])+
- (staff?'<h3>Employer verification</h3><p>Verify business details and work email independently before approval. Suspending an employer blocks new applications and applicant access. Hide open listings separately.</p>'+team.map((o,i)=>'<article class="box stack"><b>'+esc(o.company)+' · '+esc(o.review)+'</b><p>'+esc(o.email)+' · '+esc(o.area)+'</p><p>'+esc([o.kind,o.contact,o.mobile,o.city,o.site].filter(Boolean).join(' / '))+'</p><div class="row break">'+(o.review!=='Approved'?btn('Approve employer','reviewItem(true,'+i+',1)','primary'):'')+(o.review!=='Suspended'?btn('Suspend','reviewItem(true,'+i+',0)','outline'):'')+'</div></article>').join('')+(team.length?'':'<p>No verification requests yet.</p>'):'')+
- '<h3>Job listings</h3>'+(roles.map((j,i)=>'<article class="box stack"><div class="between break"><b>'+esc(j.title)+' · '+esc(j.company)+'</b><span class=badge>'+esc(j.review)+'</span></div><p>'+esc(j.area)+', '+esc(j.city)+' · '+money(j.pay)+'/hr · '+hours(j)+' · '+j.min+' days/week</p><p>'+esc(j.desc)+'</p><div class="row break">'+(staff?(j.open?'':btn('Approve and publish','reviewItem(false,'+i+',1)','primary'))+btn('Hide','reviewItem(false,'+i+',0)','outline'):j.open?btn('Close listing','reviewItem(false,'+i+',0)','outline'):'')+'</div></article>').join('')||'<p>No listings yet.</p>')+
+ main.innerHTML='<section class=operations>'+bar(staff?'Administrator review':business.company,staff?btn('Test Gmail','testGmail()','outline'):asRecruiter?btn('Exit recruiter view','leaveTeam()','outline'):btn('Recruiter access','openTeam()','outline')+btn('Post a job','postRole()','primary'))+
+ (staff?staffNav():asRecruiter?'<p>Recruiter access · Applications only</p>':organizationPanel())+
+ (asRecruiter?'':statRow([[roles.length,'Listings'],[roles.filter(x=>x.open).length,'Open'],[roles.filter(x=>x.review==='Pending').length,'Pending review'],staff?[pending,'New employers']:[pipelineRows.length,'Applications']]))+
+ (staff?'<h3>Employer verification</h3><p>Verify business details and work email independently before approval. Suspending an employer blocks new applications and applicant access. Hide open listings separately.</p>'+team.map((o,i)=>'<article class="box stack"><b>'+esc(o.company)+' · '+esc(orgStatus(o.review))+'</b>'+companySummary(o)+(o.reason?'<p>'+esc(o.reason)+'</p>':'')+'<div class="row break">'+reviewBusinessButtons(o,i)+'</div></article>').join('')+(team.length?'':'<p>No verification requests yet.</p>'):'')+
+ (asRecruiter?'':'<h3>Job listings</h3>'+(roles.map((j,i)=>'<article class="box stack"><div class="between break"><b>'+esc(j.title)+' · '+esc(j.company)+'</b><span class=badge>'+esc(j.review)+'</span></div><p>'+esc(j.area)+', '+esc(j.city)+' · '+money(j.pay)+'/hr · '+hours(j)+' · '+j.min+' days/week</p><p>'+esc(j.desc)+'</p><div class="row break">'+(staff?(j.open?'':btn('Approve and publish','reviewItem(false,'+i+',1)','primary'))+btn('Hide','reviewItem(false,'+i+',0)','outline'):j.open?btn('Close listing','reviewItem(false,'+i+',0)','outline'):'')+'</div></article>').join('')||'<p>No listings yet.</p>'))+
  (staff?'':'<div class="between break panel"><h3>Applicants</h3><select aria-label="Filter applicants" id=appStage onchange="showPipeline(this.value)">'+opts(['All stages',...activeHiring,'Rejected'],'All stages')+'</select></div><input type=search id=appSearch placeholder="Search applicants by name or job" aria-label="Search applicants" oninput="showPipeline(document.getElementById(&quot;appStage&quot;).value)"><div id=pipeline></div>')+'</section>'
  if(!staff)showPipeline('All stages')
 }
-function postRole(){
- form('Post a part-time job',input('Job title','title','text','','maxlength=60')+'<label>Industry<select name=category>'+opts(cats.slice(1),cats[1])+'</select></label><label>City<select name=city>'+opts(cities.slice(1),'Nellore')+'</select></label>'+input('Neighbourhood','area','text','','maxlength=60')+input('Hourly pay in ₹','pay','number',125,'min=1 max=10000')+input('Minimum days per week','min','number',3,'min=2 max=7')+input('Start hour (0–23 IST)','start','number',17,'min=0 max=23')+input('End hour (1–24 IST)','end','number',22,'min=1 max=24')+'<label>Responsibilities<textarea required name=desc maxlength=600></textarea></label>','Submit for review',async d=>{
+function postRole(i){
+ const location=branches[i]||orgProfile||{}
+ form('Post a part-time job',input('Job title','title','text','','maxlength=60')+'<label>Industry<select name=category>'+opts(cats.slice(1),cats[1])+'</select></label><label>City<select name=city>'+opts(cities.slice(1),location.city||'Nellore')+'</select></label>'+input('Neighbourhood','area','text',(location.area||'').slice(0,60),'maxlength=60')+input('Hourly pay in ₹','pay','number',125,'min=1 max=10000')+input('Minimum days per week','min','number',3,'min=2 max=7')+input('Start hour (0–23 IST)','start','number',17,'min=0 max=23')+input('End hour (1–24 IST)','end','number',22,'min=1 max=24')+'<label>Responsibilities<textarea required name=desc maxlength=600></textarea></label>','Submit for review',async d=>{
  const {f}=cloud,uid=user.uid,biz=(await f.getDoc(record('employers',uid))).data()
  if(d.end-d.start<3||d.end-d.start>8)throw Error('Shifts must be 3–8 hours.')
  await f.setDoc(record('publishedJobs',String(Date.now())),{title:d.title.trim(),company:biz.company,employer:uid,city:d.city,area:d.area.trim(),category:cats.indexOf(d.category),min:+d.min,pay:+d.pay,start:+d.start,end:+d.end,desc:d.desc.trim(),review:'Pending',open:false})
@@ -103,11 +118,11 @@ function reviewItem(org,i,yes){
  })
 }
 function showPipeline(stage){
- $('pipeline').innerHTML=pipelineRows.map((a,i)=>(stage!=='All stages'&&a.status!==stage)||!normal(a.name+' '+a.title).includes(normal($('appSearch').value||''))?'':'<article class="box stack"><div class="between break"><b>'+esc(a.name)+' · '+esc(a.title)+'</b><span class=badge>'+esc(a.status)+'</span></div><p>'+esc(a.email)+' · '+a.days.map(esc).join(', ')+'</p><p>'+esc(a.letter)+'</p><p>'+esc(a.meeting||'')+'</p><div class="row break">'+(a.attached?btn('Download PDF','applicantFile('+i+')','outline'):'')+(activeHiring.includes(a.status)?btn('Update stage','advance('+i+')','primary'):'')+(a.status==='Interview'?btn('Invite via Gmail','inviteApplicant('+i+')','outline'):'')+'</div></article>').join('')||'<p>No applicants at this stage.</p>'
+ $('pipeline').innerHTML=pipelineRows.map((a,i)=>(stage!=='All stages'&&a.status!==stage)||!normal(a.name+' '+a.title).includes(normal($('appSearch').value||''))?'':'<article class="box stack"><div class="between break"><b>'+esc(a.name)+' · '+esc(a.title)+'</b><span class=badge>'+esc(a.status)+'</span></div><p>'+esc(a.email)+' · '+a.days.map(esc).join(', ')+'</p><p>'+esc(a.letter)+'</p><p>'+esc(a.meeting||'')+'</p><div class="row break">'+(a.attached?btn('Download PDF','applicantFile('+i+')','outline'):'')+(activeHiring.includes(a.status)?btn('Update stage','advance('+i+')','primary'):'')+(a.status==='Interview'&&!recruitingFor?btn('Invite via Gmail','inviteApplicant('+i+')','outline'):'')+'</div></article>').join('')||'<p>No applicants at this stage.</p>'
 }
 async function applicantFile(i){
  const a=pipelineRows[i],snap=await cloud.f.getDoc(cloud.f.doc(a.ref,'files','resume'))
- if(!snap.exists()||user?.uid!==a.employer)return
+ if(!snap.exists()||(recruitingFor||user?.uid)!==a.employer)return
  const link=document.createElement('a')
  link.href=URL.createObjectURL(new Blob([snap.data().pdf.toUint8Array()],{type:'application/octet-stream'}))
  link.download='Application.pdf';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000)

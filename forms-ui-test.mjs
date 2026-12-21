@@ -57,6 +57,7 @@ try {
   await click('Continue')
   await check('company')
   await field('company').fill('Example company')
+  await field('address').fill('Example registered address')
   await field('area').fill('Example address')
   await click('Back')
   assert.equal(await field('mobile').inputValue(),'9000000000')
