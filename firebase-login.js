@@ -67,7 +67,7 @@ async function login(role='Applicant',done){
    modal.close()
    note('Signed in successfully. Welcome, '+user.name+'!')
    pendingLogin=null
-   if(done)done()
+   if(done)done();else go(6)
   }catch(e){
    button.disabled=false
    status.textContent=({'auth/popup-closed-by-user':'Sign-in cancelled. You can try again.','auth/popup-blocked':'Allow pop-ups for Mokha and retry.','auth/unauthorized-domain':'This website is awaiting Google sign-in authorization.','auth/operation-not-allowed':'Google sign-in is awaiting activation.','auth/configuration-not-found':'Google sign-in is awaiting activation.'})[e.code]||'Sign-in failed. Please try again.'

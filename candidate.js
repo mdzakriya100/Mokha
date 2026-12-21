@@ -24,7 +24,7 @@ function go(n){
 }
 function details(id){
  if(!job(id))return
- if(selectedJob===null)returnPage=page===1?1:0
+ if(selectedJob===null)returnPage=page===6?6:page===1?1:0
  rememberJob(id)
  selectedJob=id
  if(window.location&&window.location.hash!=='#job-'+id)window.history.pushState(null,'','#job-'+id)
@@ -46,7 +46,7 @@ function jobPage(id){
  if(!j){main.innerHTML='<div class="box empty">This job is unavailable. '+btn('Browse jobs','go(0)','outline')+'</div>';return}
  const daily=j.pay*(j.end-j.start),a=application(id)
  const similar=recommendations(j).map(k=>'<button class=related onclick="details('+k.id+')">'+brand(k)+'<span><b>'+esc(k.title)+'</b><small>'+esc(k.company)+' · '+esc(k.city)+'</small><small>'+money(k.pay)+'/hr · '+(k.sample?'Sample job':'Open')+'</small></span></button>').join('')
- main.innerHTML='<div class="between panel">'+btn('← Back to '+(returnPage?'saved jobs':'jobs'),'go(returnPage)','outline')+btn(ic('save')+(saved(j)?'Saved':'Save job'),'save('+id+')','outline')+'</div><div class=detailGrid><article class="box stack">'+company(j)+btn('Company profile','companyPage('+id+')','orgLink')+'<h1>'+esc(j.title)+'</h1><div>'+statusLabel(j)+' '+esc(cats[j.category])+'</div><div class=pricebox>'+[[j.pay,'per hour'],[daily,'per shift'],[daily*j.min,'per week at minimum days']].map(([n,t])=>'<div><b>'+money(n)+'</b><small>'+t+'</small></div>').join('')+'</div><h3>What you’ll do</h3><p>'+esc(brief(j))+'</p><h3>Shift and eligibility</h3><p>'+hours(j)+' IST · '+j.min+' or more days a week · Ages 18–23</p>'+(profileOf()?'<p>'+fitDays(j).length+' of your available days cover this shift.</p>':'')+'<div class=source>'+(j.sample?'Practice only. This example was created by Mokha. No application is sent to '+esc(j.company)+'.':'Review your details before sending. Never pay to apply.')+'</div>'+btn(a?'View application':j.sample?'Practice applying':'Apply now',a?'go(2)':'applyJob('+id+')','primary')+'</article><aside class="box stack"><h2>Similar jobs</h2>'+similar+'</aside></div>'
+ main.innerHTML='<div class="between panel">'+btn('← Back to '+(returnPage===6?'my home':returnPage?'saved jobs':'jobs'),'go(returnPage)','outline')+btn(ic('save')+(saved(j)?'Saved':'Save job'),'save('+id+')','outline')+'</div><div class=detailGrid><article class="box stack">'+company(j)+btn('Company profile','companyPage('+id+')','orgLink')+'<h1>'+esc(j.title)+'</h1><div>'+statusLabel(j)+' '+esc(cats[j.category])+'</div><div class=pricebox>'+[[j.pay,'per hour'],[daily,'per shift'],[daily*j.min,'per week at minimum days']].map(([n,t])=>'<div><b>'+money(n)+'</b><small>'+t+'</small></div>').join('')+'</div><h3>What you’ll do</h3><p>'+esc(brief(j))+'</p><h3>Shift and eligibility</h3><p>'+hours(j)+' IST · '+j.min+' or more days a week · Ages 18–23</p>'+(profileOf()?'<p>'+fitDays(j).length+' of your available days cover this shift.</p>':'')+'<div class=source>'+(j.sample?'Practice only. This example was created by Mokha. No application is sent to '+esc(j.company)+'.':'Review your details before sending. Never pay to apply.')+'</div>'+btn(a?'View application':j.sample?'Practice applying':'Apply now',a?'go(2)':'applyJob('+id+')','primary')+'</article><aside class="box stack"><h2>Similar jobs</h2>'+similar+'</aside></div>'
 }
 function completion(p){
  if(!p)return 0

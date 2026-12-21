@@ -25,6 +25,7 @@ function leaveRegistration(signIn=false){
  render()
  if(signIn&&!user)return login('Applicant',next)
  if(signIn&&next)return next()
+ if(signIn&&user)go(6)
 }
 function privateFields(p){
  return '<div class=pair><label>Work status<select name=experience>'+opts(['','Fresher','Experienced'],p.experience||'')+'</select></label>'+phoneField(p.mobile)+'</div>'
