@@ -28,7 +28,7 @@ const html=source
   .replace("if(!page){\n$('cats')","if(!page){\n$('scope').innerHTML=scopeButtons();$('cats')")
   .replace("filter(j=>!j.closed&&(!i", "filter(j=>!j.closed&&(!onlyLive||!j.sample)&&(!i")
   .replace("esc(j.company)+statusLabel(j)", "btn(esc(j.company),'companyPage('+j.id+')','orgLink')+statusLabel(j)")
-  .replace("btn('Companies','directory()')","btn('Companies','directory()')+btn('Salaries','salaries()')")
+  .replace("btn('Companies','directory()')","btn('Companies','directory()')+btn('Salaries','salaries()')+(user&&db.isOwner?btn('Administrator','openAdmin()',page===4?'active':'adminLink'):'')")
   .replace("btn('Employers','employer()','outline')", "btn('Employers','employer()','employerTop')+btn(user?'My home':'Register',user?'go(6)':'registerPage()','outline')")
   .replace("'reset()','logo'","'homeCity()','logo'")
   .replace("city='All cities',q=", "city='Nellore',q=")
@@ -46,7 +46,7 @@ const html=source
   .replace("</p><small>Applied '","</p>'+((a.status==='Interview'&&a.meeting)?'<p>Interview · '+esc(a.meeting)+'</p>':'')+'<small>Applied '")
   .replace("onclick=\"login('Admin')\"","onclick=\"go(4)\"")
   .replace('!document.hidden&&!modal.open','!document.hidden&&!modal.open&&page!==5')
-  .replace("if(user?.role==='Admin'&&page===2)page=4", "if(selectedJob!==null)return jobPage(selectedJob);if(page===6&&user)return candidateHome();if(page===5&&user)return profilePage()")
+  .replace("if(user?.role==='Admin'&&page===2)page=4", "if(window.location?.hash==='#admin')return adminRoute();if(selectedJob!==null)return jobPage(selectedJob);if(page===6&&user)return candidateHome();if(page===5&&user)return profilePage()")
 
   .replace("' My availability','profile()'","' My profile','go(5)'")
   .replace("function runSearch(term,place,fresh=false){","function runSearch(term,place,fresh=false){if(selectedJob!==null)go(0)")

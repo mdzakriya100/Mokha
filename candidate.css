@@ -85,3 +85,7 @@ dialog .related:hover{background:var(--mk-wash)}
  #head .account:has(.employerTop) button{font-size:11px;padding:8px 5px}
  #head:has(.employerTop) .logo svg{width:70px}
 }
+
+#head .adminLink{color:var(--mk-brand);font-weight:700}
+#head nav:has(.adminLink),#head nav:has([onclick="openAdmin()"]){overflow-x:auto;justify-content:safe center}
+@media(max-width:1260px){#head:has([onclick="openAdmin()"]){flex-wrap:wrap}#head nav:has([onclick="openAdmin()"]){order:3;width:100%;display:flex}}

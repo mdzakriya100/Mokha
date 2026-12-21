@@ -9,13 +9,13 @@ async function resolveAccess(identity,employerLogin=false){
  const lookup=(...segments)=>cloud.f.getDocFromServer(record(...segments))
  let destination='candidate'
  if(employerLogin)destination='employer'
- else if(!(await lookup('candidates',uid)).exists()){
+ else {
   const admin=await lookup('private','admin').catch(e=>{
    if(e.code!=='permission-denied')throw e
    return null
   })
   if(admin?.exists())destination='admin'
-  else destination=(await lookup('employers',uid)).exists()?'employer':'register'
+  else if(!(await lookup('candidates',uid)).exists())destination=(await lookup('employers',uid)).exists()?'employer':'register'
  }
  if(version!==accessVersion||firebaseSession.auth.currentUser?.uid!==uid)return 'guest'
  employerOnly=destination==='employer'
@@ -100,7 +100,7 @@ async function finishGoogle(result,role,done){
    note('Signed in successfully. Welcome, '+user.name+'!')
    pendingLogin=null
    if(role==='Employer'&&employerRoute())return
-   if(done)await done();else go(route==='employer'?3:route==='admin'?4:6)
+   if(done)await done();else if(route==='admin')openAdmin();else go(route==='employer'?3:6)
 }
 async function login(role='Applicant',done){
  if(role==='Employer'&&user)return employer()
