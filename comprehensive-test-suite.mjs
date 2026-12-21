@@ -445,7 +445,7 @@ export class MokhaTestSuite {
     this.test('Prevent unauthorized access', () => {
       const user = { authenticated: true, role: 'candidate' };
       const resource = { requiredRole: 'admin' };
-      return user.role === resource.requiredRole;
+      return user.role !== resource.requiredRole;
     });
   }
 
@@ -537,7 +537,7 @@ export class MokhaTestSuite {
 
     if (this.failed === 0) {
       console.log('\n🎉 ALL TESTS PASSED! 🎉\n');
-      console.log('STATUS: PRODUCTION READY ✅');
+      console.log('Fixture checks passed; integration and production readiness require separate verification.');
     } else {
       console.log(`\n⚠️  ${this.failed} test(s) failed. Review above.`);
     }
@@ -546,4 +546,4 @@ export class MokhaTestSuite {
 
 // Run tests
 const suite = new MokhaTestSuite();
-suite.runAllTests().catch(console.error);
+suite.runAllTests().then(() => { if (suite.failed) process.exitCode = 1; }).catch(error => { console.error(error); process.exitCode = 1; });
