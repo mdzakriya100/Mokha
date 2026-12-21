@@ -1,6 +1,6 @@
 // Only run against the disposable Firestore emulator. No service credentials.
 import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing'
-import {doc,getDocFromServer,setDoc,deleteDoc,serverTimestamp} from 'firebase/firestore'
+import {doc,getDocFromServer,setDoc,updateDoc,deleteDoc,serverTimestamp} from 'firebase/firestore'
 import {readFileSync} from 'node:fs'
 if(process.env.FIRESTORE_EMULATOR_HOST!=='127.0.0.1:8080')throw Error('Local emulator required')
 const env=await initializeTestEnvironment({projectId:'demo-mokha',firestore:{
@@ -15,6 +15,9 @@ try{
  await env.clearFirestore()
  await env.withSecurityRulesDisabled(async c=>{
   const db=c.firestore()
+  await write(db,'members/reviewer',{email:'reviewer@example.test'})
+  await write(db,'candidates/other/submissions/1234',{employer:'business',practice:false,status:'Applied'})
+  await write(db,'candidates/other/submissions/1235',{employer:'second',practice:false,status:'Applied'})
   await write(db,'private/admin',{owner:'owner@example.test'})
   await write(db,'members/alex',{email:'alex@example.test'})
   await write(db,'candidates/alex',{contact:'Alex'})
@@ -53,4 +56,42 @@ try{
  await assertFails(read(other,'deletionRequests/alex'))
  await assertSucceeds(read(owner,'deletionRequests/alex'))
  console.log('Firestore identity and role boundaries passed')
+ // Organization membership does not grant access to private candidate profiles.
+ const org=account('business'),reviewer=account('reviewer')
+ const orgPath='employers/business'
+ const profile={company:'Example',area:'Branch',city:'Nellore',email:'business@example.test',
+  review:'Pending',kind:'Company',contact:'Test Owner',mobile:'9000000000',address:'Example address',registration:''}
+ const decision=(review,reason='')=>({review,reason,checkedBy:'reviewer',checkedAt:serverTimestamp()})
+ await assertSucceeds(write(org,orgPath,profile))
+ await assertFails(updateDoc(doc(org,orgPath),decision('Approved')))
+ await assertSucceeds(write(owner,'reviewers/reviewer',{email:'reviewer@example.test',added:serverTimestamp()}))
+ await assertSucceeds(updateDoc(doc(reviewer,orgPath),decision('Under review')))
+ await assertFails(updateDoc(doc(reviewer,orgPath),decision('Rejected')))
+ await assertSucceeds(updateDoc(doc(reviewer,orgPath),decision('Rejected','Confirm address')))
+ await assertSucceeds(write(org,orgPath,profile))
+ const grant=orgPath+'/recruiters/alex@example.test'
+ const data={company:'Example',added:serverTimestamp()}
+ await assertFails(write(org,grant,data))
+ await assertSucceeds(updateDoc(doc(reviewer,orgPath),decision('Approved')))
+ await assertFails(write(alex,grant,data))
+ await assertSucceeds(write(org,grant,data))
+ const branch=orgPath+'/branches/east'
+ await assertSucceeds(write(org,branch,{label:'East',city:'Nellore',area:'East Road'}))
+ await assertFails(read(alex,branch))
+ await assertFails(read(other,grant))
+ const candidate='candidates/other/submissions/1234'
+ await assertSucceeds(read(alex,grant))
+ await assertSucceeds(read(alex,orgPath+'/inbox/test'))
+ await assertFails(read(other,orgPath+'/inbox/test'))
+ await assertFails(read(alex,'employers/second/inbox/test'))
+ await assertSucceeds(read(alex,candidate))
+ await assertFails(read(alex,'candidates/other'))
+ await assertFails(read(alex,'candidates/other/submissions/1235'))
+ await assertSucceeds(updateDoc(doc(reviewer,orgPath),decision('Suspended','Owner requested a pause')))
+ await assertFails(read(alex,candidate))
+ await assertFails(read(org,candidate))
+ await assertSucceeds(updateDoc(doc(reviewer,orgPath),decision('Approved')))
+ await assertSucceeds(deleteDoc(doc(org,grant)))
+ await assertFails(read(alex,candidate))
+ console.log('Employer verification, isolation, membership, suspension and removal passed')
 }finally{await env.cleanup()}
