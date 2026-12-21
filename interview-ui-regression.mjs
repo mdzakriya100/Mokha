@@ -1,0 +1,21 @@
+// Isolated UI persistence contract; no browser, network, or Firebase accounts.
+import assert from 'node:assert/strict';
+import {InterviewUI} from './phase-4-interview-ui.js';
+const nodes=[];
+globalThis.document={createElement(){return {dataset:{},textContent:'',setAttribute(){}}}};
+const container={querySelector(selector){return selector==='form'?null:nodes[0]||null;},append(n){nodes.push(n)}};
+const ui=new InterviewUI(container);
+assert.equal(await ui.persist('scheduleInterview','application-1',{type:'technical'}),false);
+assert.match(nodes[0].textContent,/unavailable/);
+let calls=0;
+ui.service={async scheduleInterview(id,uid,data){calls++;assert.equal(id,'application-1');assert.equal(uid,'employer-1');assert.equal(data.type,'technical');return {status:'scheduled'}}};
+ui.identity={uid:'employer-1'};
+assert.equal(await ui.persist('scheduleInterview','application-1',{type:'technical'}),true);
+assert.equal(calls,1);
+assert.equal(nodes[0].textContent,'Saved successfully.');
+ui.service.scheduleInterview=async()=>{throw Error('Permission denied')};
+assert.equal(await ui.persist('scheduleInterview','application-1',{type:'technical'}),false);
+assert.match(nodes[0].textContent,/Permission denied/);
+ui.service=null;
+assert.equal(await ui.persist('respondToOffer','offer-1','accept'),false);
+console.log('4 UI persistence contract checks passed.');
