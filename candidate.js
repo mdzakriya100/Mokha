@@ -18,7 +18,8 @@ async function readPortal(target,uid){
  if(uid)await settingsFor(target,uid)
 }
 function go(n){
- if(n>=1&&!user)return login(n===3?'Employer':'Applicant',()=>go(n))
+ if(n===3&&!user)return employer()
+ if(n>=1&&!user)return login('Applicant',()=>go(n))
  if([1,2,5,6].includes(n)&&needsCandidate())return registerPage(()=>go(n))
  if(window.location?.hash)window.history.replaceState(null,'',window.location.pathname+window.location.search)
  selectedJob=null;page=n;render();window.scrollTo(0,0)

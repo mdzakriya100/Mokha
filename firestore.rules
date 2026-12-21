@@ -72,7 +72,7 @@ service cloud.firestore {
   function recipient(a){return !a.practice && isOwner(a.employer) && approved(a.employer) && a.status!='Withdrawn';}
   match /private/admin { allow get: if admin(); }
   function companyValid(e){
-   return e.keys().hasOnly(['company','area','email','review','site','checkedBy','checkedAt']) && text(e.company,60) && e.company.size()>0
+   return e.keys().hasOnly(['company','area','email','review','site','checkedBy','checkedAt','kind','contact','mobile','city']) && text(e.company,60) && e.company.size()>0
     && text(e.area,120) && e.area.size()>0 && text(e.email,320) && e.review in ['Pending','Approved','Suspended'];
   }
   match /employers/{uid}{
@@ -80,6 +80,10 @@ service cloud.firestore {
    allow list: if admin();
    allow create: if isOwner(uid) && companyValid(request.resource.data)
     && request.resource.data.email==request.auth.token.email && request.resource.data.review=='Pending'
+    && request.resource.data.kind in ['Company','Proprietor']
+    && text(request.resource.data.contact,80) && request.resource.data.contact.size()>=2
+    && text(request.resource.data.city,50) && request.resource.data.city.size()>0
+    && request.resource.data.mobile.matches('[6-9][0-9]{9}')
     && !request.resource.data.keys().hasAny(['checkedBy','checkedAt'])
     && text(request.resource.data.site,150) && request.resource.data.site.matches('https://[a-z0-9.-]+[.][a-z]{2,}');
    allow update: if admin() && companyValid(request.resource.data)

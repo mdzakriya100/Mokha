@@ -25,7 +25,7 @@ async function resolveAccess(identity,employerLogin=false){
 async function restoreAccess(identity){
  if(loginBusy||joinBusy)return
  try{
-  const destination=await resolveAccess(identity)
+  const destination=await resolveAccess(identity,employerRoute())
   if(identity!==firebaseSession.auth.currentUser||loginBusy||joinBusy)return
   if(destination==='register'&&!joining)return registerPage()
   if(destination==='employer'&&!joining&&selectedJob===null)page=3
@@ -87,7 +87,7 @@ async function login(role='Applicant',done){
  if(role==='Employer'&&user)return employer()
  if(user)return account()
  pendingLogin=done
- pop('Sign in to Mokha','<div class=stack><p>Google shares your name, email and profile photo with Mokha. Saved jobs stay on this device.</p><button class="primary" id=googleContinue disabled>Continue with Google</button><small id=authStatus role=status>Connecting...</small><div class=signupLine>New to Mokha? <button type=button onclick="registerPage(pendingLogin)">Register for free</button></div></div>')
+ if(role!=='Employer')pop('Sign in to Mokha','<div class=stack><p>Google shares your name, email and profile photo with Mokha. Saved jobs stay on this device.</p><button class="primary" id=googleContinue disabled>Continue with Google</button><small id=authStatus role=status>Connecting...</small><div class=signupLine>New to Mokha? <button type=button onclick="registerPage(pendingLogin)">Register for free</button></div></div>')
  const button=$('googleContinue'),status=$('authStatus')
  try{await startAuth()}catch(e){status.textContent=e.message;return}
  button.disabled=false;status.textContent='No separate Mokha password needed.'
@@ -110,6 +110,7 @@ async function login(role='Applicant',done){
    modal.close()
    note('Signed in successfully. Welcome, '+user.name+'!')
    pendingLogin=null
+   if(role==='Employer'&&employerRoute())return
    if(done)await done();else go(route==='employer'?3:route==='admin'?4:6)
   }catch(e){
    button.disabled=false

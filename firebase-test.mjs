@@ -10,9 +10,9 @@ for(const [,hex] of styles.matchAll(/(?:#|%23)([0-9a-f]{6})(?:[0-9a-f]{2})?\b/gi
  const [r,g,b]=hex.match(/../g).map(pair=>parseInt(pair,16))
  assert(!(g>r&&g>b),'Unexpected green page colour '+hex)
 }
-const elements={},el=id=>elements[id]??={innerHTML:'',showModal(){this.open=true},close(){this.open=false}}
+const elements={},el=id=>elements[id]??={innerHTML:'',querySelectorAll(){return []},setAttribute(k,v){this[k]=v},showModal(){this.open=true},close(){this.open=false}}
 const store=new Map(),storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}
-const context={window:{addEventListener(){},scrollTo(){}},document:{addEventListener(){},getElementById:el,querySelector:el},localStorage:storage,sessionStorage:storage,setTimeout(){},clearTimeout(){},console}
+const context={URL,window:{addEventListener(){},scrollTo(){}},document:{addEventListener(){},getElementById:el,querySelector:el},localStorage:storage,sessionStorage:storage,setTimeout(){},clearTimeout(){},console}
 const script=page.split('<script>')[1].split('</script>')[0].replace('startAuth().catch(()=>{})','')
 runInNewContext(script+'\nObject.assign(globalThis,{setup:s=>{firebaseSession=s;authReady=Promise.resolve()},current:()=>user})',context)
 await context.refresh()
@@ -70,12 +70,16 @@ context.existingStore={store:'mock',f:{
 }}
 read('cloud=existingStore')
 
-for(const action of [()=>context.save(17),()=>context.go(1),()=>context.go(2),()=>context.go(5),()=>context.applyJob(17),context.recentJobs,context.alerts,context.forYou,context.resumePreview,context.employer]){
+for(const action of [()=>context.save(17),()=>context.go(1),()=>context.go(2),()=>context.go(5),()=>context.applyJob(17),context.recentJobs,context.alerts,context.forYou,context.resumePreview]){
  el('modal').innerHTML=''
  await action()
  assert.match(el('modal').innerHTML,/Register for free/)
  assert.equal(context.current(),null)
 }
+await context.employer()
+assert.match(el('main').innerHTML,/Employer login/)
+assert.match(el('main').innerHTML,/Register as employer/)
+context.go(0)
 assert.equal(store.has('sb-bookmarks'),false)
 context.registerPage()
 assert.match(el('main').innerHTML,/Create your Mokha profile/)
@@ -170,7 +174,23 @@ assert.equal(writes.get('mock/candidates/abc/submissions/0').status,'Withdrawn')
 context.mockStore.f.getDoc=async()=>({data:()=>undefined})
 context.employer()
 await context.desk()
-assert.match(el('main').innerHTML,/Register business/)
+assert.match(el('main').innerHTML,/Basic details/)
+assert.match(el('main').innerHTML,/Individual \/ proprietor/)
+assert.equal(el('companyPane').hidden,true)
+context.businessStep(true)
+assert.equal(el('basicPane').hidden,true)
+context.businessStep(false)
+assert.equal(el('companyPane').hidden,true)
+const business={contact:'Demo User',mobile:'9876543210',kind:'Proprietor',company:'Example',city:'Nellore',area:'Central',site:'https://example.org/page'}
+const newCompany=context.businessRecord(business,person.email)
+assert.equal(newCompany.email,person.email)
+assert.equal(newCompany.review,'Pending')
+assert.equal(newCompany.site,'https://example.org')
+assert.throws(()=>context.businessRecord({...business,mobile:'123'},person.email),/mobile/)
+assert.throws(()=>context.businessRecord({...business,site:'http://example.org'},person.email),/HTTPS/)
+context.mockStore.f.getDoc=async()=>({data:()=>newCompany})
+await context.desk()
+assert.match(el('main').innerHTML,/under review/)
 read('db.isOwner=true;page=4')
 await context.admin()
 assert.match(el('main').innerHTML,/Employer verification/)
@@ -254,6 +274,21 @@ await context.refresh()
 context.go(6)
 assert.equal(read('joining'),true)
 context.leaveRegistration()
+await context.signOut()
+context.window.location={hash:'#employer',pathname:'/',search:''}
+context.window.history={replaceState(){context.window.location.hash=''}}
+await context.employerWelcome()
+await el('googleContinue').onclick()
+await context.desk()
+assert.match(el('main').innerHTML,/Register your business/)
+context.mockStore.f.setDoc=async (key,data)=>writes.set(key,data)
+context.FormData=class extends Map{constructor(){super(Object.entries(business))}}
+context.businessStep(true)
+await el('businessForm').onsubmit({preventDefault(){},target:el('businessForm'),submitter:{}})
+assert.equal(writes.get('mock/employers/abc').review,'Pending')
+assert.equal(writes.get('mock/employers/abc').email,person.email)
+assert.match(el('main').innerHTML,/under review/)
+context.go(0)
 await context.signOut()
 sdk.signInWithPopup=async()=>{throw {code:'auth/popup-closed-by-user'}}
 await context.login()
