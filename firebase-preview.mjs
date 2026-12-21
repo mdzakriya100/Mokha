@@ -1,25 +1,18 @@
-// Firebase Hosting uses Firebase Auth and the public sample catalogue.
+// Firebase Hosting uses Firebase Auth and approved Firestore listings.
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const read = path => readFileSync(path,'utf8')
-const jobs = JSON.parse(read('catalog.json')).seed.map(job=>({...job,sample:true,closed:false,hidden:false,paused:false,owner:null}))
-assert(jobs.length && jobs.every(j=>Number.isInteger(j.id)))
-for(const [id,area] of [[0,'Gachibowli'],[1,'Jubilee Hills'],[2,'Banjara Hills'],[3,'Kondapur'],[5,'Madhapur']]){
- jobs.push({...jobs[id],id:jobs.length,city:'Hyderabad',area})
-}
-
-for(const [id,area,company] of [
- [0,'Magunta Layout','Coastal Bites'],[1,'Dargamitta','Penny Coffee'],
- [2,'Mini Bypass','Riverfront Inn'],[3,'Vedayapalem','Playfield Sports'],
- [5,'Stonehousepet','Pennar Events'],[4,'Trunk Road','Coastal Bites']
-])jobs.push({...jobs[id],id:jobs.length,city:'Nellore',area,company})
-const catalog=JSON.stringify(jobs).replaceAll('<','\\u003c')
+const catalog='[]'
 const auth=read('one-tap.js')+'\n'+read('firebase-login.js').replace('PUBLIC_CATALOG',()=>catalog)
 const source=read('index.html').replaceAll('\r\n','\n')
 const gmail=read('google-ui.js')
-const hiring=read('employer.js')+'\n'+read('home.js')+'\n'+read('register.js')+'\n'+read('explore.js')+'\n'+read('hiring.js')+'\n'+gmail.slice(gmail.indexOf('function encode64'),gmail.indexOf('async function invite('))
+const hiring=read('employer.js')+'\n'+read('home.js')+'\n'+read('register.js')+'\n'+read('explore.js')+'\n'+read('hiring.js')+'\n'+read('administration.js')+'\n'+gmail.slice(gmail.indexOf('function encode64'),gmail.indexOf('async function invite('))
 const controls=source.slice(source.indexOf('const input='),source.indexOf('async function login('))
 const html=source
+  .replace(/const samples=\[[\s\S]*?const brief=/,'const samples=[]\nconst brief=')
+  .replace(/let marks=\[[\s\S]*?if\(!j.sample/,'let marks=[]\nif(!j.sample')
+  .replace('Sample listings are illustrative.', 'Only approved vacancies are published.')
+  .replace('<script>const $=', '<script>if(/^[/]admin[/]?$/.test(window.location?.pathname||""))window.history.replaceState(null,"","/#admin");const $=')
   .replace("Part-time jobs in India</title>","Part-time jobs in Nellore and across India</title>")
   .replace(/function directory\(\)\{[\s\S]*?\n\}/,'')
   .replace("if(page===1)return saved(j)","if(page===1)return saved(j);if(onlyLive&&j.sample)return false")

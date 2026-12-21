@@ -14,7 +14,7 @@ async function readPortal(target,uid){
   .filter(j=>Number.isSafeInteger(j.id)&&j.id>=1000&&j.company&&j.title&&j.employer&&Number.isInteger(j.pay)&&j.min>=2&&j.min<=7&&cats[j.category])
  target.jobs=[...live,...sampleJobs]
  if(profile?.exists())target.profiles[target.user.email]=profile.data()
- if(submissions)target.apps=submissions.docs.map(x=>x.data()).sort((a,b)=>b.updated.toMillis()-a.updated.toMillis())
+ if(submissions)target.apps=submissions.docs.map(x=>x.data()).filter(a=>!a.practice||sampleJobs.length).sort((a,b)=>b.updated.toMillis()-a.updated.toMillis())
  if(uid)await settingsFor(target,uid)
 }
 function go(n){

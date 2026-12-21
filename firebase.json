@@ -1,7 +1,8 @@
 {
-  "firestore": {"rules":"firestore.rules"},
+  "firestore": {"rules":"firestore.rules","indexes":"firestore.indexes.json"},
   "hosting": {
     "site": "mokha",
+    "rewrites": [{"source":"/admin","destination":"/index.html"},{"source":"/admin/","destination":"/index.html"}],
     "public": "dist/firebase",
     "predeploy": ["node firebase-preview.mjs"],
     "headers": [{

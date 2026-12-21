@@ -5,13 +5,13 @@ function cityIntro(){
  return '<div class="intro launch"><div><h1>Find part-time jobs <em>'+(city==='All cities'?'across India':'in '+esc(city))+'</em></h1><p>One opportunity changes everything.</p></div></div>'
 }
 function nearby(){
- return (city==='Nellore'?'<div class=places>'+localities.map((x,i)=>btn(x,'localSearch('+i+')','local')).join('')+'</div>':'')+'<p class=trust>Practice jobs are examples. Never pay to apply or share an OTP.</p>'
+ return (city==='Nellore'?'<div class=places>'+localities.map((x,i)=>btn(x,'localSearch('+i+')','local')).join('')+'</div>':'')+'<p class=trust>Never pay to apply or share an OTP.</p>'
 }
 function homeCity(){onlyLive=false;runSearch('','Nellore',true);window.scrollTo(0,0)}
 function localSearch(i){runSearch(localities[i],'Nellore',true)}
 function scopeButtons(){
  const live=db.jobs.filter(j=>inCity(j)&&!j.sample).length
- return '<div class=scope>'+btn('All listings','setScope(false)',onlyLive?'':'selected')+btn('Live only · '+live,'setScope(true)',onlyLive?'selected':'')+(!live?'<small>No live openings here yet. Save a job alert to check for new roles.</small>':'')+'</div>'
+ return '<div class=scope><small>'+(live?live+' approved opening'+(live===1?'':'s'):'No live openings here yet. Save a job alert to check for new roles.')+'</small></div>'
 }
 function setScope(v){onlyLive=v;list();showResults()}
 function jobLinks(rows,empty='No jobs to display.'){

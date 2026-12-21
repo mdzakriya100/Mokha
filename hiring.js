@@ -26,9 +26,9 @@ function watchMatches(){
 async function settingsFor(target,uid){
  const {f}=cloud
  const [admin,alert]=await Promise.all([
- f.getDocFromServer(record('private','admin')).then(d=>d.exists()).catch(()=>false),
+ staffLevel(uid),
  f.getDoc(record('candidates',uid,'alerts','search'))])
- target.isOwner=admin
+ target.isOwner=!!admin;target.rootAdmin=admin===2
  if(alert.exists())target.alert=alert.data()
 }
 function bar(title,actions=''){
@@ -45,11 +45,11 @@ function openAdmin(){
 }
 function adminRoute(){
  if(user&&db.isOwner){page=4;return admin()}
- main.innerHTML='<section class="box stack candidate"><h2>Administrator</h2>'+(user?'<p>This account does not have administrator access.</p>'+btn('Switch account','signOut()','outline'):'<p>Use the administrator Google account to review employers and jobs.</p>'+btn('Sign in with Google','login()','primary'))+btn('Browse jobs','go(0)','outline')+'</section>'
+ main.innerHTML='<section class="box stack candidate staffLogin"><span class=badge>Restricted access</span><h2>Administrator sign in</h2>'+(user||firebaseSession?.auth.currentUser?'<p>This account does not have administrator access.</p>'+btn('Switch account','signOut()','outline'):'<p>Use your authorized Google account to review employers and job listings.</p>'+btn('Sign in with Google','staffLogin(this)','primary'))+btn('Browse jobs','go(0)','outline')+'</section>'
 }
 function admin(){
  if(!user||!db.isOwner)return
- return loadConsole(true).catch(taskError)
+ return (db.rootAdmin&&staffTab?loadDirectory():loadConsole(true)).catch(staffError)
 }
 async function loadConsole(staff){
  const uid=user.uid,run=++deskVersion,{f}=cloud
@@ -76,7 +76,7 @@ async function loadConsole(staff){
  roles=docs(list).sort((a,b)=>(staff?Number(b.review==='Pending')-Number(a.review==='Pending'):0)||Number(b.id)-Number(a.id))
  const pending=team.filter(x=>x.review==='Pending').length
  main.innerHTML='<section class=operations>'+bar(staff?'Administrator review':business.company,staff?btn('Test Gmail','testGmail()','outline'):btn('Post a job','postRole()','primary'))+
- statRow([[roles.length,'Listings'],[roles.filter(x=>x.open).length,'Open'],[roles.filter(x=>x.review==='Pending').length,'Pending review'],staff?[pending,'New employers']:[pipelineRows.length,'Applications']])+
+ (staff?staffNav():'')+statRow([[roles.length,'Listings'],[roles.filter(x=>x.open).length,'Open'],[roles.filter(x=>x.review==='Pending').length,'Pending review'],staff?[pending,'New employers']:[pipelineRows.length,'Applications']])+
  (staff?'<h3>Employer verification</h3><p>Verify business details and work email independently before approval. Suspending an employer blocks new applications and applicant access. Hide open listings separately.</p>'+team.map((o,i)=>'<article class="box stack"><b>'+esc(o.company)+' · '+esc(o.review)+'</b><p>'+esc(o.email)+' · '+esc(o.area)+'</p><p>'+esc([o.kind,o.contact,o.mobile,o.city,o.site].filter(Boolean).join(' / '))+'</p><div class="row break">'+(o.review!=='Approved'?btn('Approve employer','reviewItem(true,'+i+',1)','primary'):'')+(o.review!=='Suspended'?btn('Suspend','reviewItem(true,'+i+',0)','outline'):'')+'</div></article>').join('')+(team.length?'':'<p>No verification requests yet.</p>'):'')+
  '<h3>Job listings</h3>'+(roles.map((j,i)=>'<article class="box stack"><div class="between break"><b>'+esc(j.title)+' · '+esc(j.company)+'</b><span class=badge>'+esc(j.review)+'</span></div><p>'+esc(j.area)+', '+esc(j.city)+' · '+money(j.pay)+'/hr · '+hours(j)+' · '+j.min+' days/week</p><p>'+esc(j.desc)+'</p><div class="row break">'+(staff?(j.open?'':btn('Approve and publish','reviewItem(false,'+i+',1)','primary'))+btn('Hide','reviewItem(false,'+i+',0)','outline'):j.open?btn('Close listing','reviewItem(false,'+i+',0)','outline'):'')+'</div></article>').join('')||'<p>No listings yet.</p>')+
  (staff?'':'<div class="between break panel"><h3>Applicants</h3><select aria-label="Filter applicants" id=appStage onchange="showPipeline(this.value)">'+opts(['All stages',...activeHiring,'Rejected'],'All stages')+'</select></div><input type=search id=appSearch placeholder="Search applicants by name or job" aria-label="Search applicants" oninput="showPipeline(document.getElementById(&quot;appStage&quot;).value)"><div id=pipeline></div>')+'</section>'
@@ -94,6 +94,7 @@ function reviewItem(org,i,yes){
  const row=(org?team:roles)[i],staff=page===4
  const review=org?(yes?'Approved':'Suspended'):yes?'Approved':staff?'Hidden':'Closed'
  if((org||staff)&&!db.isOwner)return
+ if(staff&&!org&&yes&&row.employer===user.uid)return note('Another admin must review your own listings.')
  if(org&&yes&&row.id===user.uid)return note('You cannot approve your own business.')
  const checks=org&&yes?'<label><input required type=checkbox name=verified> I checked the branch and confirmed this recruiter through independently sourced business contact details.</label>':yes?'<label><input required type=checkbox name=verified> I verified pay, shift details and that no candidate fee is required.</label>':''
  form('Confirm change',checks+'<p>'+esc(row.title||row.company)+' → '+review+'</p>','Confirm',async()=>{

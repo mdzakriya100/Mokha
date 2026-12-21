@@ -10,16 +10,13 @@ async function resolveAccess(identity,employerLogin=false){
  let destination='candidate'
  if(employerLogin)destination='employer'
  else {
-  const admin=await lookup('private','admin').catch(e=>{
-   if(e.code!=='permission-denied')throw e
-   return null
-  })
-  if(admin?.exists())destination='admin'
+  if(await staffLevel(uid))destination='admin'
+  else if(window.location?.hash==='#admin')destination='denied'
   else if(!(await lookup('candidates',uid)).exists())destination=(await lookup('employers',uid)).exists()?'employer':'register'
  }
  if(version!==accessVersion||firebaseSession.auth.currentUser?.uid!==uid)return 'guest'
  employerOnly=destination==='employer'
- if(destination!=='register')verifiedUid=uid
+ if(destination!=='register'&&destination!=='denied')verifiedUid=uid
  return destination
 }
 async function restoreAccess(identity){
@@ -75,6 +72,8 @@ async function connectGoogle(){
  firebaseSession={auth,sdk}
  cloud={f,store:f.getFirestore(auth.app)}
  sdk.onAuthStateChanged(auth,()=>{
+  recordActivity(true)
+  directoryRows=[];staffTab=0
   if(user&&auth.currentUser?.uid!==user.uid){modal.close();page=0;main.innerHTML='';fitOnly=false;pipelineRows=[];team=[];roles=[];deskVersion++;stopMatches()}
   restoreAccess(auth.currentUser).then(()=>{if(!auth.currentUser)offerGoogle()})
  })
@@ -87,6 +86,7 @@ async function finishGoogle(result,role,done){
    const {sdk,auth}=firebaseSession
    if(!googleProfile(result.user)){await sdk.signOut(auth);throw Error('Unverified profile')}
    const route=await resolveAccess(result.user,role==='Employer')
+   if(route==='denied'){modal.close();await refresh();return}
    if(route==='register'){
     pendingLogin=null
     registerPage(done)
@@ -129,6 +129,7 @@ function account(){
 }
 async function signOut(){
  suppressSuggestion()
+ recordActivity(false);directoryRows=[]
  verifiedUid=null;accessVersion++
  await firebaseSession.sdk.signOut(firebaseSession.auth)
  await logout()

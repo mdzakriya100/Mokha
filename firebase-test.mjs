@@ -13,7 +13,20 @@ for(const [,hex] of styles.matchAll(/(?:#|%23)([0-9a-f]{6})(?:[0-9a-f]{2})?\b/gi
 const elements={},el=id=>elements[id]??={innerHTML:'',querySelectorAll(){return []},setAttribute(k,v){this[k]=v},showModal(){this.open=true},close(){this.open=false}}
 const store=new Map(),storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}
 const context={URL,window:{addEventListener(){},scrollTo(){}},document:{addEventListener(){},getElementById:el,querySelector:el},localStorage:storage,sessionStorage:storage,setTimeout(){},clearTimeout(){},console}
-const script=page.split('<script>')[1].split('</script>')[0].replace('startAuth().catch(()=>{})','')
+const jobs = JSON.parse(readFileSync('catalog.json','utf8')).seed.map(job=>({...job,sample:true,closed:false,hidden:false,paused:false,owner:null}))
+assert(jobs.length && jobs.every(j=>Number.isInteger(j.id)))
+for(const [id,area] of [[0,'Gachibowli'],[1,'Jubilee Hills'],[2,'Banjara Hills'],[3,'Kondapur'],[5,'Madhapur']]){
+ jobs.push({...jobs[id],id:jobs.length,city:'Hyderabad',area})
+}
+
+for(const [id,area,company] of [
+ [0,'Magunta Layout','Coastal Bites'],[1,'Dargamitta','Penny Coffee'],
+ [2,'Mini Bypass','Riverfront Inn'],[3,'Vedayapalem','Playfield Sports'],
+ [5,'Stonehousepet','Pennar Events'],[4,'Trunk Road','Coastal Bites']
+])jobs.push({...jobs[id],id:jobs.length,city:'Nellore',area,company})
+assert(!page.includes('Coastal Bites'))
+assert(page.includes('const sampleJobs=[]'))
+const script=page.replace('const sampleJobs=[]',()=> 'const sampleJobs='+JSON.stringify(jobs)).split('<script>')[1].split('</script>')[0].replace('startAuth().catch(()=>{})','')
 runInNewContext(script+'\nObject.assign(globalThis,{setup:s=>{firebaseSession=s;authReady=Promise.resolve()},current:()=>user})',context)
 await context.refresh()
 assert.match(el('jobs').innerHTML,/Crew Member/)
@@ -357,3 +370,40 @@ assert.match(el('head').innerHTML,/Administrator/)
 assert.match(el('main').innerHTML,/Administrator review/)
 console.log('One Tap registration, returning users, route and sign-out tests passed')
 console.log('Firebase preview and simulated sign-in, bookmarks, sign-out and cancellation passed')
+
+assert.equal(read('db.rootAdmin'),true)
+const mf=context.mockStore.f
+mf.collection=(_,key)=>key
+mf.collectionGroup=(_,key)=>key
+mf.query=key=>key
+mf.getDocsFromServer=async key=>({docs:[{id:'second',data:()=>({
+ members:{email:'reviewer@example.com',name:'Asha',signedIn:true,seen:{toMillis:()=>Date.now()}},
+ candidates:{contact:'Test candidate',week:{Mon:[540,750]},bio:'<script>'},
+ submissions:{title:'Hiring assistant',company:'Real business',status:'Applied',days:['Thu']},
+ reviewers:{email:'reviewer@example.com'}
+})[key]}]})
+for(const [i,match] of [[1,/Recently active/],[2,/09:00 - 12:30/],[3,/Hiring assistant/],[4,/Remove admin/]]){
+ read('staffTab='+i)
+ await context.admin()
+ assert.match(el('records').innerHTML,match)
+ assert.doesNotMatch(el('records').innerHTML,/<script>/)
+}
+writes.delete('mock/private/admin')
+writes.set('mock/reviewers/abc',{email:person.email})
+assert.equal(await context.staffLevel('abc'),1)
+await context.refresh()
+await context.admin()
+assert.doesNotMatch(el('main').innerHTML,/switchStaff\(1\)/)
+writes.delete('mock/reviewers/abc')
+assert.equal(await context.staffLevel('abc'),0)
+console.log('Owner directory, reviewer and revoked access checks passed')
+
+const empty={...context,window:{location:{hash:'',pathname:'/'},scrollTo(){},addEventListener(){}},document:context.document}
+runInNewContext(page.split('<script>')[1].split('</script>')[0].replace('startAuth().catch(()=>{})',''),empty)
+await empty.refresh()
+assert.match(el('jobs').innerHTML,/No matching jobs/)
+assert.doesNotMatch(el('jobs').innerHTML,/Crew Member/)
+empty.window.location.hash='#admin'
+empty.render()
+assert.match(el('main').innerHTML,/Administrator sign in/)
+console.log('Empty production catalog and dedicated admin login passed')
