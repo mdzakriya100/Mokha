@@ -6,6 +6,8 @@
 
 ## Progress · India time
 
+- **21 Dec 2026, 23:32** — [PR #4 at 6419f51](https://github.com/mdzakriya100/Mokha/actions/runs/50863685663) passed all three CI jobs and a fresh local rerun, including recruiter revocation. Separately tested the 16 commits on main through [54bb0c2](https://github.com/mdzakriya100/Mokha/commit/54bb0c2) co-authored by Claude. Main calls interviews Phase 4. Its interview suite passed 46/47 and the combined suite 44/45. Both returned success despite failures. The Phase 2 suite failed to start in Node 24. Codex is checking integration and a separate permissions fix. Hold release pending review. No deployment.
+
 - **21 Dec 2026, 23:27** — Resolved the browser-to-emulator connection error by serving the test app on loopback. Local Chrome passed sign-up, reload, logout, employer approval, posting, suspension and restoration using synthetic identities. The combined run exposed two organizations with a Suspend button. Scoped the test to the intended organization and started a rerun including revocation. The earlier hosted integration run failed and needs a fresh commit. No production or staging changes.
 
 - **21 Dec 2026, 23:22** — Built company profiles, review feedback, resubmission, branch management and recruiter access in [PR #4](https://github.com/mdzakriya100/Mokha/pull/4). Firestore isolation tests passed at d59ea4d. The [f56255e workflow](https://github.com/mdzakriya100/Mokha/actions/runs/50862296992) passed Node and responsive Chrome tests. Full Auth plus Firestore browser verification is pending. Next are suspension checks and integration fixes. No staging or production release.
