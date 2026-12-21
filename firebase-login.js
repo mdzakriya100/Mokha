@@ -10,6 +10,7 @@ function googleProfile(identity){
 }
 function bookmarks(){return 'mokha:saved:'+user.uid}
 async function api(op,data){
+ const version=++loadVersion
  user=googleProfile(firebaseSession?.auth.currentUser)
  mode=user?'Applicant':'Guest'
  const ids=new Set()
@@ -20,21 +21,26 @@ async function api(op,data){
    localStorage.setItem(bookmarks(),JSON.stringify([...ids]))
   }
  }
- if(op!=='state'&&!(op==='save'&&user))throw Error('Applications and job posting are closed for sample listings.')
- db={jobs:sampleJobs,apps:[],profiles:{},user,isOwner:false,isSigned:!!user,saved:[...ids].map(id=>({id,user:user.email}))}
+ const target={jobs:sampleJobs,apps:[],profiles:{},user,isOwner:false,isSigned:!!user,saved:[...ids].map(id=>({id,user:user.email}))}
+ if(op==='save'&&user&&db.user?.uid===user.uid){db.saved=target.saved;return}
+ if(db.user?.uid!==user?.uid)db=target
+ if(cloud)try{await readPortal(target,user?.uid)}catch{note('Unable to load your data. Please refresh.');if(db.user?.uid===user?.uid&&db.user)return}
+ if(version===loadVersion)db=target
 }
 async function connectGoogle(){
- const [config,app,sdk]=await Promise.all([
+ const [config,app,sdk,f]=await Promise.all([
   fetch('/__/firebase/init.json').then(r=>r.json()),
   import('https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js'),
-  import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js')
+  import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'),
+  import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js')
  ])
  if(config.projectId!=='mokha-b4646')throw Error('Unexpected Firebase project.')
  const auth=sdk.getAuth(app.initializeApp({...config,appId:'1:560076967747:web:03c7656a46d273368469f6'}))
  await auth.authStateReady()
  firebaseSession={auth,sdk}
+ cloud={f,store:f.getFirestore(auth.app)}
  sdk.onAuthStateChanged(auth,()=>{
-  if(user&&auth.currentUser?.uid!==user.uid){modal.close();page=0}
+  if(user&&auth.currentUser?.uid!==user.uid){modal.close();page=0;main.innerHTML='';fitOnly=false}
   refresh()
  })
 }

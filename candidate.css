@@ -1,0 +1,16 @@
+.detailGrid{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(290px,1fr);gap:22px;align-items:start}
+.detailGrid .box{margin:0;min-width:0;overflow-wrap:anywhere;padding:26px}
+.detailGrid h1{font-size:clamp(26px,3vw,38px);letter-spacing:-.045em}
+.detailGrid h2,.candidate h2{font-size:22px;letter-spacing:-.035em}
+.related{justify-content:start;text-align:left;border-top:1px solid #dde9e3;border-radius:0;padding:14px 5px;gap:12px}
+.related small{display:block;font-weight:400;font-size:13px;color:#496359}
+.related .brand{height:40px;width:40px;flex:none}
+.candidate{width:min(740px,100%);margin:26px auto}
+.candidate .box,.candidate.box{padding:24px;overflow-wrap:anywhere}
+.candidate input,.candidate textarea,.candidate select,.candidate label,.candidate .stack{min-width:0;width:100%}
+.candidate input[type=checkbox]{width:auto}
+.candidate progress{accent-color:#007351;height:10px}
+.candidate .slot{display:grid;grid-template-columns:1fr 1.5fr 1.5fr;gap:9px}
+.candidate .slot label{display:flex;gap:6px}
+.candidate .pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:760px){.detailGrid,.candidate .pair{grid-template-columns:minmax(0,1fr)}.candidate.box,.candidate .box,.detailGrid .box{padding:16px}.candidate .slot input{padding:7px 2px}.candidate .slot{gap:4px}.candidate .slot label{font-size:13px}.detailGrid .pricebox{font-size:13px}}

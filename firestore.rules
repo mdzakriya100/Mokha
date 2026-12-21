@@ -1,0 +1,97 @@
+rules_version = '2';
+// publishedJobs/{id}: administrator-managed public openings. Numeric IDs >=1000,
+// open:boolean, employer:Firebase UID, min:int, title/company/city/area/desc:string,
+// pay/category/start/end:int. Only trusted administrators publish or update jobs.
+// candidates/{uid}: private profile, ISO DOB, contact/city/education/skills/bio strings,
+// week map of weekdays to [start,end] in minutes, resumeName string. All required.
+// files/resume: PDF bytes. submissions/{id}: immutable applicant snapshot, role,
+// owner, dates, weekday choices, optional letter (empty string allowed), status.
+// IDs 0..11 are private practice only. No client may advance a hiring decision.
+// submissions/{id}/files/resume is an optional copy shared only while active.
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function isAuthenticated(){
+    return request.auth!=null && request.auth.token.email_verified==true
+      && request.auth.token.firebase.sign_in_provider=='google.com';
+  }
+  function isOwner(uid){return isAuthenticated() && request.auth.uid==uid;}
+  function text(v,n){return v is string && v.size()<=n;}
+  function slot(w,k){
+   let v=w.get(k,[]);
+   return !(k in w) || (v is list && v.size()==2 && v[0] is int && v[1] is int
+    && v[0]>=0 && v[1]<=1440 && v[0]<v[1]);
+  }
+  function validWeek(w){
+   return w is map && w.keys().hasOnly(['Mon','Tue','Wed','Thu','Fri','Sat','Sun'])
+   && w.size()>=2 && slot(w,'Mon') && slot(w,'Tue') && slot(w,'Wed') && slot(w,'Thu')
+   && slot(w,'Fri') && slot(w,'Sat') && slot(w,'Sun');
+  }
+  function eligible(dob){
+   let now=request.time+duration.value(330,'m');
+   let born=timestamp.date(int(dob[0:4]),int(dob[5:7]),int(dob[8:10]));
+   let age=now.year()-born.year()-(now.month()*100+now.day()<born.month()*100+born.day()?1:0);
+   return dob.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && age>=18 && age<=23;
+  }
+  function validProfile(p){
+   return p.keys().hasOnly(['contact','city','dob','college','skills','bio','week','resumeName'])
+   && text(p.contact,48) && p.contact.size()>0 && text(p.city,50) && p.city.size()>0
+   && text(p.college,80) && text(p.skills,160) && text(p.bio,400) && text(p.resumeName,120)
+   && text(p.dob,10) && eligible(p.dob) && validWeek(p.week);
+  }
+  function validFile(f){
+   return f.keys().hasOnly(['pdf']) && f.pdf is bytes && f.pdf.size()>4 && f.pdf.size()<=655360;
+  }
+  function validSubmission(a){
+   return a.keys().hasOnly(['job','practice','title','company','employer','email','name','letter','days','status','created','updated','attached'])
+    && a.job is int && a.practice is bool && a.attached is bool && text(a.title,80)
+    && text(a.company,80) && text(a.employer,128) && text(a.email,320) && text(a.name,48)
+    && text(a.letter,300) && a.days is list && a.days.size()>=2 && a.days.size()<=7
+    && a.days.toSet().size()==a.days.size() && a.created is timestamp && a.updated==request.time;
+  }
+  function validOpening(id,a){
+   let j=get(/databases/$(database)/documents/publishedJobs/$(id)).data;
+   return j.open==true && j.employer==a.employer && j.title==a.title && j.company==a.company
+    && a.days.size()>=j.min;
+  }
+  function validNew(uid,id,a){
+   let p=get(/databases/$(database)/documents/candidates/$(uid)).data;
+   return validSubmission(a) && string(a.job)==id && a.created==request.time
+    && a.email==request.auth.token.email && a.name==p.contact && a.status=='Applied'
+    && eligible(p.dob) && a.days.hasOnly(p.week.keys())
+    && (a.practice ? (a.job>=0 && a.job<12 && a.employer=='' && !a.attached)
+       : (a.job>=1000 && validOpening(id,a)));
+  }
+  function recipient(a){return !a.practice && isOwner(a.employer) && a.status!='Withdrawn';}
+  match /publishedJobs/{id}{
+   allow get,list: if resource.data.open==true;
+  }
+  match /candidates/{uid}{
+   allow get: if isOwner(uid);
+   allow create,update: if isOwner(uid) && validProfile(request.resource.data);
+   match /files/resume{
+    allow get,delete: if isOwner(uid);
+    allow create,update: if isOwner(uid) && validFile(request.resource.data);
+   }
+   match /submissions/{id}{
+    allow get: if isOwner(uid) || recipient(resource.data);
+    allow list: if isOwner(uid);
+    allow create: if isOwner(uid) && validNew(uid,id,request.resource.data);
+    allow update: if isOwner(uid) && validSubmission(request.resource.data)
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updated'])
+      && resource.data.status in ['Applied','Shortlisted','Interview','Offered']
+      && request.resource.data.status=='Withdrawn';
+    allow delete: if isOwner(uid) && resource.data.practice;
+    match /files/resume{
+     function submission(){return get(/databases/$(database)/documents/candidates/$(uid)/submissions/$(id)).data;}
+     function attaching(){
+      let a=getAfter(/databases/$(database)/documents/candidates/$(uid)/submissions/$(id)).data;
+      return a.attached && a.created==request.time && !a.practice;
+     }
+     allow get: if isOwner(uid) || recipient(submission());
+     allow create: if isOwner(uid) && attaching() && validFile(request.resource.data);
+     allow delete: if isOwner(uid);
+    }
+   }
+  }
+ }
+}
