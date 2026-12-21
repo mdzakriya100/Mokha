@@ -2,8 +2,7 @@ let stageFilter='',onlyLive=false
 const localities=['Magunta Layout','Dargamitta','Mini Bypass','Vedayapalem','Stonehousepet','Trunk Road']
 const inCity=j=>!j.closed&&(city==='All cities'||j.city===city)
 function cityIntro(){
- const scene='<svg class="skyline" viewBox="0 0 360 164" aria-hidden="true"><circle cx="228" cy="81" r="68" fill="#bcd7ff"/><path fill="#8bb7fc" d="M0 109l50-21 55 6 32-25 44 31 83-25 96 30v40H0z"/><path fill="#6193ec" d="M0 124h360q-75 24-168 29T0 124"/><g stroke="#1c459e" stroke-width="4" fill="#f2f7ff"><path d="M26 101h306v11H26z"/>'+[60,120,180,240,300].map(x=>'<path d="M'+x+' 112v22h8v-22"/>').join('')+'</g><g fill="#13377f">'+[55,307].map((x,i)=>'<g transform="translate('+x+' '+(i?5:22)+') scale('+(i?-1:1)+' 1)"><path d="M0 120Q21 69 8 28Q29 70 11 120Z"/><path d="M10 32Q-14 6-33 39Q-19 31 10 32Q-21 38-15 65Q-6 42 10 32Q31 37 41 57Q44 31 10 32Q32 16 52 23Q33 2 10 32Q1 9-15 12Z"/></g>').join('')+'</g><path stroke="#153c90" fill="none" stroke-width="2.5" d="M106 37q9-4 15 4 7-8 15-4m9-14q7-3 12 3 6-6 12-3"/><path stroke="white" stroke-width="3" d="M87 138h60m9 5h74m14-10h34"/></svg>'
- return '<div class="intro launch"><div><strong>ONE OPPORTUNITY CHANGES EVERYTHING</strong><h1>Part-time jobs <em>'+(city==='All cities'?'across India':'in '+esc(city))+'</em></h1><p>Search by company, shift or hourly pay. For ages 18–23.</p></div>'+(city==='Nellore'?scene:'')+'</div>'
+ return '<div class="intro launch"><div><h1>Find part-time jobs <em>'+(city==='All cities'?'across India':'in '+esc(city))+'</em></h1><p>One opportunity changes everything. Explore shifts for ages 18-23.</p></div></div>'
 }
 function nearby(){
  return (city==='Nellore'?'<div class=places>'+localities.map((x,i)=>btn(x,'localSearch('+i+')','local')).join('')+'</div>':'')+'<p class=trust>Practice jobs are examples. Never pay to apply or share an OTP.</p>'

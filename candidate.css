@@ -23,13 +23,12 @@
 .operations .row,.operations .between{flex-wrap:wrap}
 @media(max-width:540px){.operations .metrics{display:grid;grid-template-columns:1fr 1fr}.portalTools{gap:5px}.portalTools button{font-size:13px;padding:8px}}
 
-.discover{background:linear-gradient(165deg,var(--mk-wash),var(--mk-wash) 60%,var(--mk-canvas) 94%);padding-top:26px}
-.discover .launch{display:flex;align-items:center;text-align:left;justify-content:space-between;max-width:1050px;margin:auto}
-.launch strong{font-size:11px;color:#204fae;letter-spacing:1.7px}
+.discover{background:linear-gradient(180deg,#f2f5ff,#fff 75%,var(--mk-canvas));padding-top:clamp(30px,5vw,72px)}
+.discover .launch{display:flex;justify-content:center;text-align:center;margin:auto}
+.discover .launch p{font-size:clamp(15px,1.3vw,19px);color:var(--mk-muted)}
 .discover .launch h1{font-size:clamp(32px,3.65vw,54px);line-height:1.1;letter-spacing:-.045em;margin:14px 0 10px}
 .discover .launch em{color:var(--mk-brand);display:inline;white-space:normal}
-.skyline{width:30%;flex:none}
-.discover .findbar{max-width:1050px;margin-top:14px;box-shadow:0 8px 22px #16233b13}
+.discover .findbar{max-width:950px;margin:32px auto 24px;box-shadow:0 12px 35px #16233b1a}
 .places{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:16px 0 8px}
 .places .local{font-size:12px;border-radius:24px;background:#ffffffad;border:1px solid #b6cffb;padding:7px 13px;color:var(--mk-ink)}
 .places .local:hover{background:var(--mk-ink);color:white}
@@ -37,7 +36,7 @@
 .discover .sectors{margin-top:16px}
 article.listing{border-radius:18px;box-shadow:0 4px 14px #16233b07}
 article.listing:hover{border-color:#82a7ef}
-@media(max-width:740px){.discover .launch{display:block;text-align:center}.launch strong{font-size:9px}.skyline{width:145px;margin:8px auto 0}.places{flex-wrap:nowrap;overflow:auto;justify-content:flex-start}.places .local{flex:none}.discover .findbar{border-radius:20px}.discover .trust{font-size:12px}}
+@media(max-width:740px){.discover .launch{display:block;text-align:center}.places{flex-wrap:nowrap;overflow:auto;justify-content:flex-start}.places .local{flex:none}.discover .findbar{border-radius:20px;margin:20px auto 12px}.discover .trust{font-size:12px}}
 .scope{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;margin:20px auto 8px}
 .scope button{padding:8px 15px;color:var(--mk-ink);border-radius:24px;background:var(--mk-wash);font-size:13px}
 .scope .selected{background:var(--mk-brand);color:white}

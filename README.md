@@ -4,6 +4,10 @@
 
 Open https://mokha.web.app/#employer with a work Google account. New employers enter their contact details and account type, then their company name, city, branch and website. Google verifies the email. The mobile number is self-reported. Each business requires administrator approval before posting.
 
+## Google One Tap
+
+The public homepage requests a Google account suggestion once per page load after Firebase restores the session. Automatic account selection is off. Keep https://mokha.web.app in the OAuth web client authorized JavaScript origins. Browser settings, Google session state and previous dismissals affect visibility. Manual sign-in stays available.
+
 ## Firebase Hosting
 
 The Firebase build serves the sample catalogue on mokha.web.app. Google sign-in creates a Firebase Authentication account on first use. The page uses Google profile information to display the name, email and optional photo. Bookmarks are local to the browser and separated by Firebase user ID. No Gmail access, birth date or availability is requested at sign-in.

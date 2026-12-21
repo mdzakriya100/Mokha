@@ -14,7 +14,7 @@ for(const [id,area,company] of [
  [5,'Stonehousepet','Pennar Events'],[4,'Trunk Road','Coastal Bites']
 ])jobs.push({...jobs[id],id:jobs.length,city:'Nellore',area,company})
 const catalog=JSON.stringify(jobs).replaceAll('<','\\u003c')
-const auth=read('firebase-login.js').replace('PUBLIC_CATALOG',()=>catalog)
+const auth=read('one-tap.js')+'\n'+read('firebase-login.js').replace('PUBLIC_CATALOG',()=>catalog)
 const source=read('index.html').replaceAll('\r\n','\n')
 const gmail=read('google-ui.js')
 const hiring=read('employer.js')+'\n'+read('home.js')+'\n'+read('register.js')+'\n'+read('explore.js')+'\n'+read('hiring.js')+'\n'+gmail.slice(gmail.indexOf('function encode64'),gmail.indexOf('async function invite('))
@@ -52,7 +52,8 @@ const html=source
   .replace("function runSearch(term,place,fresh=false){","function runSearch(term,place,fresh=false){if(selectedJob!==null)go(0)")
   .replace(/function guestSaved\(\)[\s\S]*?list\(\)\}/, '')
   .replace("guestSaved().includes(j.id)","false")
-  .replace("function render(){","function render(){if(employerRoute()){if(!user)return employerWelcome();page=3;selectedJob=null}if(joining)return drawRegistration()")
+  .replace("function pop(title,body){","function pop(title,body){cancelSuggestion();")
+  .replace("function render(){","function render(){if(!homepageGuest())cancelSuggestion();if(employerRoute()){if(!user)return employerWelcome();page=3;selectedJob=null}if(joining)return drawRegistration()")
   .replace("if(q||city!=='All cities')","if(user&&(q||city!=='All cities'))")
   .replace("function searches(){","function searches(){if(!user)return []")
   .replace("!modal.open&&page!==5","!modal.open&&!joining&&page!==5&&!main.querySelector?.('#businessForm')")
