@@ -26,16 +26,18 @@ function decideBusiness(i,review){
  const reason=['Rejected','Suspended'].includes(review)
  const field=reason?'<label>Reason shown to the employer<textarea required name=reason minlength=5 maxlength=280></textarea></label>':
  review==='Approved'?'<label><input required type=checkbox> I checked the company, branch and recruiter through independent business contact details.</label>':''
- form('Confirm '+orgStatus(review).toLowerCase()+' status','<p>'+esc(row.company)+'</p>'+field,'Confirm decision',async d=>{
+ form('Confirm '+orgStatus(review).toLowerCase()+' status','<p>'+esc(row.company)+'</p>'+(review==='Suspended'?'<p>Open listings in this review will be hidden. Restoring access does not republish them.</p>':'')+field,'Confirm decision',async d=>{
   const text=(d.reason||'').trim()
   if(reason&&text.length<5)throw Error('Give the employer a clear reason.')
   const {f,store}=cloud,ref=record('employers',row.id)
+  const open=review==='Suspended'?roles.filter(j=>j.employer===row.id&&j.open):[]
   await f.runTransaction(store,async tx=>{
    const latest=(await tx.get(ref)).data()
    if(!latest||latest.review!==row.review||latest.company!==row.company||latest.email!==row.email)throw Error('The employer record changed. Refresh and review it again.')
+   for(const job of open)tx.update(record('publishedJobs',job.id),{open:false,review:'Hidden'})
    tx.update(ref,{review,reason:text,checkedBy:user.uid,checkedAt:f.serverTimestamp()})
   })
-  modal.close();await refresh()
+  modal.close();await admin()
  })
 }
 function orgWaiting(o){

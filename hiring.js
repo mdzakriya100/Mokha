@@ -91,8 +91,8 @@ async function loadConsole(staff){
  main.innerHTML='<section class=operations>'+bar(staff?'Administrator review':business.company,staff?btn('Test Gmail','testGmail()','outline'):asRecruiter?btn('Exit recruiter view','leaveTeam()','outline'):btn('Recruiter access','openTeam()','outline')+btn('Post a job','postRole()','primary'))+
  (staff?staffNav():asRecruiter?'<p>Recruiter access · Applications only</p>':organizationPanel())+
  (asRecruiter?'':statRow([[roles.length,'Listings'],[roles.filter(x=>x.open).length,'Open'],[roles.filter(x=>x.review==='Pending').length,'Pending review'],staff?[pending,'New employers']:[pipelineRows.length,'Applications']]))+
- (staff?'<h3>Employer verification</h3><p>Verify business details and work email independently before approval. Suspending an employer blocks new applications and applicant access. Hide open listings separately.</p>'+team.map((o,i)=>'<article class="box stack"><b>'+esc(o.company)+' · '+esc(orgStatus(o.review))+'</b>'+companySummary(o)+(o.reason?'<p>'+esc(o.reason)+'</p>':'')+'<div class="row break">'+reviewBusinessButtons(o,i)+'</div></article>').join('')+(team.length?'':'<p>No verification requests yet.</p>'):'')+
- (asRecruiter?'':'<h3>Job listings</h3>'+(roles.map((j,i)=>'<article class="box stack"><div class="between break"><b>'+esc(j.title)+' · '+esc(j.company)+'</b><span class=badge>'+esc(j.review)+'</span></div><p>'+esc(j.area)+', '+esc(j.city)+' · '+money(j.pay)+'/hr · '+hours(j)+' · '+j.min+' days/week</p><p>'+esc(j.desc)+'</p><div class="row break">'+(staff?(j.open?'':btn('Approve and publish','reviewItem(false,'+i+',1)','primary'))+btn('Hide','reviewItem(false,'+i+',0)','outline'):j.open?btn('Close listing','reviewItem(false,'+i+',0)','outline'):'')+'</div></article>').join('')||'<p>No listings yet.</p>'))+
+ (staff?'<h3>Employer verification</h3><p>Verify business details and work email independently before approval. Suspending an employer blocks new applications and applicant access. Suspension also hides the current open listings shown here.</p>'+team.map((o,i)=>'<article class="box stack"><b>'+esc(o.company)+' · '+esc(orgStatus(o.review))+'</b>'+companySummary(o)+(o.reason?'<p>'+esc(o.reason)+'</p>':'')+'<div class="row break">'+reviewBusinessButtons(o,i)+'</div></article>').join('')+(team.length?'':'<p>No verification requests yet.</p>'):'')+
+ (asRecruiter?'':'<h3>Job listings</h3>'+(roles.map((j,i)=>'<article class="box stack"><div class="between break"><b>'+esc(j.title)+' · '+esc(j.company)+'</b><span class=badge>'+esc(j.review)+'</span></div><p>'+esc(j.area)+', '+esc(j.city)+' · '+money(j.pay)+'/hr · '+hours(j)+' · '+j.min+' days/week</p><p>'+esc(j.desc)+'</p><div class="row break">'+(staff?(j.open?'':btn('Approve and publish','reviewListing('+i+',1)','primary'))+btn('Hide','reviewListing('+i+',0)','outline'):j.open?btn('Close listing','reviewListing('+i+',0)','outline'):'')+'</div></article>').join('')||'<p>No listings yet.</p>'))+
  (staff?'':'<div class="between break panel"><h3>Applicants</h3><select aria-label="Filter applicants" id=appStage onchange="showPipeline(this.value)">'+opts(['All stages',...activeHiring,'Rejected'],'All stages')+'</select></div><input type=search id=appSearch placeholder="Search applicants by name or job" aria-label="Search applicants" oninput="showPipeline(document.getElementById(&quot;appStage&quot;).value)"><div id=pipeline></div>')+'</section>'
  if(!staff)showPipeline('All stages')
 }
@@ -105,16 +105,15 @@ function postRole(i){
  modal.close();await desk()
  })
 }
-function reviewItem(org,i,yes){
- const row=(org?team:roles)[i],staff=page===4
- const review=org?(yes?'Approved':'Suspended'):yes?'Approved':staff?'Hidden':'Closed'
- if((org||staff)&&!db.isOwner)return
- if(staff&&!org&&yes&&row.employer===user.uid)return note('Another admin must review your own listings.')
- if(org&&yes&&row.id===user.uid)return note('You cannot approve your own business.')
- const checks=org&&yes?'<label><input required type=checkbox name=verified> I checked the branch and confirmed this recruiter through independently sourced business contact details.</label>':yes?'<label><input required type=checkbox name=verified> I verified pay, shift details and that no candidate fee is required.</label>':''
- form('Confirm change',checks+'<p>'+esc(row.title||row.company)+' → '+review+'</p>','Confirm',async()=>{
- await cloud.f.updateDoc(record(org?'employers':'publishedJobs',row.id),org?{review,checkedBy:user.uid,checkedAt:cloud.f.serverTimestamp()}:{review,open:!!yes})
- modal.close();await refresh()
+function reviewListing(i,yes){
+ const row=roles[i],staff=page===4
+ if(!row||recruitingFor&&!staff||staff&&!db.isOwner)return
+ const review=yes?'Approved':staff?'Hidden':'Closed'
+ if(staff&&yes&&row.employer===user.uid)return note('Another admin must review your own listings.')
+ const checks=yes?'<label><input required type=checkbox name=verified> I verified pay, shift details and that no candidate fee is required.</label>':''
+ form('Confirm change',checks+'<p>'+esc(row.title)+' → '+review+'</p>','Confirm',async()=>{
+  await cloud.f.updateDoc(record('publishedJobs',row.id),{review,open:!!yes})
+  modal.close();await refresh()
  })
 }
 function showPipeline(stage){

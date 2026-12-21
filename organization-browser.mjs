@@ -1,4 +1,5 @@
 // Real Firebase SDK, Auth and Firestore emulators. No external network allowed.
+import {createServer} from 'node:http'
 import {chromium} from 'playwright'
 import {build} from 'esbuild'
 import {readFileSync} from 'node:fs'
@@ -13,21 +14,24 @@ const local=html.replace(/import\('https:\/\/www.gstatic.com\/firebasejs\/[^/]+\
 assert(!local.includes('www.gstatic.com/firebasejs'))
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
 const errors=[]
-const base='http://127.0.0.1:5000/'
+const guard=setTimeout(()=>{console.error('Emulator browser check exceeded 100 seconds');process.exit(1)},100000)
+const server=createServer((req,res)=>{
+ const js=req.url==='/sdk.js'
+ res.setHeader('Content-Type',js?'text/javascript':'text/html; charset=utf-8')
+ res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src http://127.0.0.1:8080 http://127.0.0.1:9099")
+ res.end(js?sdk.outputFiles[0].text:local)
+})
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+const base='http://127.0.0.1:'+server.address().port+'/'
 async function open(role){
  const page=await browser.newPage({viewport:{width:390,height:850}})
  page.setDefaultTimeout(12000)
  page.on('pageerror',e=>errors.push(e.name))
- await page.route('**/*',r=>{
-  const url=new URL(r.request().url())
-  if(url.hostname!=='127.0.0.1')return r.abort()
-  if(url.port==='5000')return url.pathname==='/sdk.js'?
-   r.fulfill({contentType:'text/javascript',body:sdk.outputFiles[0].text}):
-   r.fulfill({contentType:'text/html',body:local})
-  return ['8080','9099'].includes(url.port)?r.continue():r.abort()
- })
+
+  page.on('response',res=>{if(res.status()>=400)console.log('HTTP',res.status(),new URL(res.url()).origin)})
  await page.goto(base+role)
  await page.evaluate(()=>startAuth().then(()=>true))
+ console.log('Connected development app to emulators')
  return page
 }
 async function signIn(page,key){
@@ -40,9 +44,11 @@ async function signIn(page,key){
   }))
   await sdk.signInWithCredential(auth,credential)
  },key)
+ console.log('Submitted synthetic Google identity',key)
 }
 const submit=(page,name)=>page.getByRole('button',{name,exact:true}).click()
 try{
+ console.log('Opening development build for candidate')
  const candidate=await open('')
  await signIn(candidate,'candidate')
  await candidate.locator('#joinForm').waitFor()
@@ -79,7 +85,20 @@ try{
   })
  }finally{await env.cleanup()}
  await signIn(admin,'staff')
+ await submit(admin,'Reject')
+ await admin.fill('dialog [name=reason]','Please confirm the address')
+ await submit(admin,'Confirm decision')
+ await admin.getByText('Example Company · Rejected',{exact:true}).waitFor()
+ await owner.reload()
+ await submit(owner,'Correct and resubmit')
+ await submit(owner,'Continue')
+ assert.equal(await owner.inputValue('[name=address]'),'Example Street')
+ await owner.fill('[name=address]','Corrected Street')
+ await submit(owner,'Submit for review')
+ await owner.getByText('Pending',{exact:true}).first().waitFor()
+ await submit(admin,'Refresh')
  await submit(admin,'Start review');await submit(admin,'Confirm decision')
+ await admin.getByText('Example Company · Under review',{exact:true}).waitFor()
  await submit(admin,'Approve employer')
  await admin.locator('dialog input[type=checkbox]').check()
  await submit(admin,'Confirm decision')
@@ -93,7 +112,28 @@ try{
  await owner.locator('summary').filter({hasText:'Branches (2)'}).click()
  await submit(owner,'Post here')
  assert.equal(await owner.inputValue('dialog [name=area]'),'East Road')
- await owner.getByRole('button',{name:'Close',exact:true}).click()
+ await owner.fill('dialog [name=title]','Sample shift')
+ await owner.fill('dialog [name=desc]','Example duties for emulator test')
+ await submit(owner,'Submit for review')
+ await owner.getByText('Sample shift · Example Company',{exact:true}).waitFor()
+ await submit(admin,'Refresh')
+ await submit(admin,'Approve and publish')
+ await admin.locator('dialog input[type=checkbox]').check()
+ await submit(admin,'Confirm')
+ await admin.locator('article .badge').filter({hasText:'Approved'}).waitFor()
+ await admin.locator('article').filter({hasText:'Example Company · Verified'}).getByRole('button',{name:'Suspend',exact:true}).click()
+ await admin.fill('dialog [name=reason]','Example suspension message')
+ await submit(admin,'Confirm decision')
+ await admin.getByText('Example Company · Suspended',{exact:true}).waitFor()
+ await admin.getByText('Hidden',{exact:true}).waitFor()
+ await owner.reload()
+ await owner.getByText('Suspended',{exact:true}).waitFor()
+ assert.equal(await owner.getByRole('button',{name:'Post a job'}).count(),0)
+ await submit(admin,'Restore employer')
+ await admin.locator('dialog input[type=checkbox]').check()
+ await submit(admin,'Confirm decision')
+ await admin.getByText('Example Company · Verified',{exact:true}).waitFor()
+ console.log('Posting, publication, suspension and restoration passed')
  assert.equal(await owner.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
  console.log('Business registration, independent review, approval and branch prefill passed')
  const unrelated=await open('#employer')
@@ -107,4 +147,23 @@ try{
  assert.equal(await unrelated.locator('#pipeline').count(),0)
  assert.deepEqual(errors,[])
  console.log('Uninvited recruiter denied')
-}finally{await browser.close()}
+ // The owner uses the signed-in SDK to create a grant in the emulator.
+ // Google reauthentication popups remain a staging acceptance check.
+ await owner.evaluate(async()=>{
+  await cloud.f.setDoc(record('employers',user.uid,'recruiters','unrelated@example.test'),{
+   company:'Example Company',added:cloud.f.serverTimestamp()})
+ })
+ await submit(unrelated,'Open applicants')
+ await unrelated.locator('#pipeline').waitFor()
+ assert.equal(await unrelated.getByRole('button',{name:'Post a job'}).count(),0)
+ await owner.evaluate(()=>cloud.f.deleteDoc(record('employers',user.uid,'recruiters','unrelated@example.test')))
+ await unrelated.locator('#businessForm').waitFor()
+ assert.equal(await unrelated.locator('#pipeline').count(),0)
+ console.log('Authorized recruiter opened dashboard and revocation closed it')
+}catch(error){
+ for(const browserContext of browser.contexts())for(const p of browserContext.pages()){
+  console.log('UI state',await p.evaluate(()=>[document.querySelector('h2')?.textContent,
+   document.querySelector('#error')?.textContent?.slice(0,110),document.querySelector('article b')?.textContent]))
+ }
+ throw error
+}finally{await browser.close();server.close();clearTimeout(guard)}
