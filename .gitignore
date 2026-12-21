@@ -8,3 +8,5 @@ node_modules/
 *.key
 *.p12
 credentials*.json
+
+*-debug.log
