@@ -6,6 +6,8 @@
 
 ## Progress · India time
 
+- **21 Dec 2026, 23:17** — Chrome registration tests passed at 320, 360, 390, 640, 768 and 1440 CSS pixels with simulated Google and Firestore responses. Node and rules tests passed for [04793ed](https://github.com/mdzakriya100/Mokha/actions/runs/50861230158). Confirmed an edit generated issue #3 notification 7921153617. Started Phase 4 on `codex/phase-4-organizations` with organization isolation rules and verification tests in d59ea4d. Next are employer profiles, branch management and recruiter access. No deployment.
+
 - **21 Dec 2026, 23:12** — Took over frontend and backend. Verified [PR #2](https://github.com/mdzakriya100/Mokha/pull/2) at e13c6d9 passed the Node and Firestore emulator jobs. Compared the separate registration branch at 12e6bd4. Its role rules and OTP code are excluded from integration. Next up are accessible registration and employer forms, browser checks and session recovery. Live Google staging sign-in remains unverified.
 
 ## Prior work split · superseded
