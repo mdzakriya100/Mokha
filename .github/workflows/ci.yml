@@ -19,3 +19,5 @@ jobs:
       - run: node test.mjs
       - run: node phase-4-tests.mjs
       - run: node comprehensive-test-suite.mjs
+      - run: node phase-2-tests.mjs
+      - run: node interview-service-regression.mjs
