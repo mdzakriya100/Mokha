@@ -1,7 +1,7 @@
 body:has(.joinLayout){background:var(--mk-canvas);color:var(--mk-ink)}
 #head:has(.joinBrand){flex-wrap:nowrap}
 .joinBrand{color:#2258d5;font-size:32px;font-weight:900;letter-spacing:-1.6px;padding:0}
-.joinBrand span{color:#75a8ff}
+.joinBrand svg{display:block;width:136px;height:auto}@media(max-width:540px){.joinBrand svg{width:86px}#head:has(.joinBrand){flex-wrap:wrap}}
 .signupLine{font-size:14px;color:#4c5973}
 .signupLine button,.joinBack{color:#2359d6;background:none;font-weight:700;padding:5px}
 .joinLayout{display:grid;grid-template-columns:300px minmax(0,660px);gap:38px;align-items:start;justify-content:center;margin:40px auto}

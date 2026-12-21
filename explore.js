@@ -2,7 +2,7 @@ let stageFilter='',onlyLive=false
 const localities=['Magunta Layout','Dargamitta','Mini Bypass','Vedayapalem','Stonehousepet','Trunk Road']
 const inCity=j=>!j.closed&&(city==='All cities'||j.city===city)
 function cityIntro(){
- return '<div class="intro launch"><div><h1>Find part-time jobs <em>'+(city==='All cities'?'across India':'in '+esc(city))+'</em></h1><p>One opportunity changes everything. Explore shifts for ages 18-23.</p></div></div>'
+ return '<div class="intro launch"><div><h1>Find part-time jobs <em>'+(city==='All cities'?'across India':'in '+esc(city))+'</em></h1><p>One opportunity changes everything.</p></div></div>'
 }
 function nearby(){
  return (city==='Nellore'?'<div class=places>'+localities.map((x,i)=>btn(x,'localSearch('+i+')','local')).join('')+'</div>':'')+'<p class=trust>Practice jobs are examples. Never pay to apply or share an OTP.</p>'

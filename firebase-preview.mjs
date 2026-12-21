@@ -58,7 +58,6 @@ const html=source
   .replace("function searches(){","function searches(){if(!user)return []")
   .replace("!modal.open&&page!==5","!modal.open&&!joining&&page!==5&&!main.querySelector?.('#businessForm')")
   .replace("</style>",()=>read("employer.css")+read("home.css")+read("register.css")+"</style>")
-  .replace('Ages 18–23.</p>', 'Ages 18–23.</p><small>Sample jobs are for private practice only.</small>')
   .replace('onclick="go(4)"','hidden onclick="go(4)"')
   .replace('</style>',()=>read('candidate.css')+'</style>')
 assert(!html.includes("fetch('/api/") && html.includes('signInWithPopup') && html.includes('private practice'))

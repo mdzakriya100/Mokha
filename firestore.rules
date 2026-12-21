@@ -85,7 +85,8 @@ service cloud.firestore {
     && text(request.resource.data.city,50) && request.resource.data.city.size()>0
     && request.resource.data.mobile.matches('[6-9][0-9]{9}')
     && !request.resource.data.keys().hasAny(['checkedBy','checkedAt'])
-    && text(request.resource.data.site,150) && request.resource.data.site.matches('https://[a-z0-9.-]+[.][a-z]{2,}');
+    && (request.resource.data.get('site','')=='' ||
+        (text(request.resource.data.site,150) && request.resource.data.site.matches('https://[a-z0-9.-]+[.][a-z]{2,}')));
    allow update: if admin() && companyValid(request.resource.data)
     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['review','checkedBy','checkedAt'])
     && request.resource.data.checkedBy==request.auth.uid && request.resource.data.checkedAt==request.time
