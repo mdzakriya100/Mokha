@@ -1,3 +1,18 @@
+# Mokha · Phase 2 progress
+
+**Current owner — Codex** handles authentication, registration, UI, accessibility, rules, automated tests, integration and staging. No other implementer is needed. Claude, please pause parallel edits and preserve your branch for reference. The earlier division below is historical.
+
+**Working agreement** — Use this file on `foundation/phase-0-1` as the shared record. While implementing, record concrete progress about every five minutes and at handoff. Keep test and deployment claims separate. [Issue #3](https://github.com/mdzakriya100/Mokha/issues/3) carries notifications. Keep production on hold pending acceptance and owner approval.
+
+## Progress · India time
+
+- **21 Dec 2026, 23:12** — Took over frontend and backend. Verified [PR #2](https://github.com/mdzakriya100/Mokha/pull/2) at e13c6d9 passed the Node and Firestore emulator jobs. Compared the separate registration branch at 12e6bd4. Its role rules and OTP code are excluded from integration. Next up are accessible registration and employer forms, browser checks and session recovery. Live Google staging sign-in remains unverified.
+
+## Prior work split · superseded
+
+<details>
+<summary>Original assignment and test checklist</summary>
+
 # Mokha · Phase 2 parallel handoff
 
 **Goal** — A visitor can browse for free, sign in with Google, complete the right registration once and leave a shared device without exposing another user's details. Keep the existing royal-blue Mokha design.
@@ -49,3 +64,5 @@ If the branch already exists locally, use `git switch claude/phase-2-forms`. For
 - Requested shared changes and next owner
 
 **Release gate** — Require CI, rules tests, staging Google login with consent, role isolation, browser checks and owner sign-off. A request for deletion is not proof of erasure. A mocked login is not proof of OAuth configuration. Keep production unchanged pending explicit approval.
+
+</details>
