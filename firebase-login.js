@@ -1,5 +1,39 @@
 // Firebase Authentication owns the session. Never store Google access tokens in app data.
 let firebaseSession=null, authReady
+let employerOnly=false,verifiedUid=null,loginBusy=false,accessVersion=0
+async function resolveAccess(identity,employerLogin=false){
+ const version=++accessVersion
+ verifiedUid=null;employerOnly=false
+ if(!googleProfile(identity))return 'guest'
+ const uid=identity.uid
+ const lookup=(...segments)=>cloud.f.getDocFromServer(record(...segments))
+ let destination='candidate'
+ if(employerLogin)destination='employer'
+ else if(!(await lookup('candidates',uid)).exists()){
+  const admin=await lookup('private','admin').catch(e=>{
+   if(e.code!=='permission-denied')throw e
+   return null
+  })
+  if(admin?.exists())destination='admin'
+  else destination=(await lookup('employers',uid)).exists()?'employer':'register'
+ }
+ if(version!==accessVersion||firebaseSession.auth.currentUser?.uid!==uid)return 'guest'
+ employerOnly=destination==='employer'
+ if(destination!=='register')verifiedUid=uid
+ return destination
+}
+async function restoreAccess(identity){
+ if(loginBusy||joinBusy)return
+ try{
+  const destination=await resolveAccess(identity)
+  if(identity!==firebaseSession.auth.currentUser||loginBusy||joinBusy)return
+  if(destination==='register'&&!joining)return registerPage()
+  if(destination==='employer'&&!joining&&selectedJob===null)page=3
+  await refresh()
+ }catch{
+  note('Could not check your registration. Please sign in again.')
+ }
+}
 const sampleJobs=PUBLIC_CATALOG
 function googleProfile(identity){
  const google=identity?.providerData?.find(p=>p.providerId==='google.com')
@@ -11,7 +45,8 @@ function googleProfile(identity){
 function bookmarks(){return 'mokha:saved:'+user.uid}
 async function api(op,data){
  const version=++loadVersion
- user=googleProfile(firebaseSession?.auth.currentUser)
+ const identity=firebaseSession?.auth.currentUser
+ user=identity?.uid===verifiedUid?googleProfile(identity):null
  mode=user?'Applicant':'Guest'
  const ids=new Set()
  if(user){
@@ -41,7 +76,7 @@ async function connectGoogle(){
  cloud={f,store:f.getFirestore(auth.app)}
  sdk.onAuthStateChanged(auth,()=>{
   if(user&&auth.currentUser?.uid!==user.uid){modal.close();page=0;main.innerHTML='';fitOnly=false;pipelineRows=[];team=[];roles=[];deskVersion++;stopMatches()}
-  refresh()
+  restoreAccess(auth.currentUser)
  })
 }
 function startAuth(){
@@ -49,7 +84,7 @@ function startAuth(){
  return authReady
 }
 async function login(role='Applicant',done){
- if(role==='Employer')return employer()
+ if(role==='Employer'&&user)return employer()
  if(user)return account()
  pendingLogin=done
  pop('Sign in to Mokha','<div class=stack><p>Google shares your name, email and profile photo with Mokha. Saved jobs stay on this device.</p><button class="primary" id=googleContinue disabled>Continue with Google</button><small id=authStatus role=status>Connecting...</small><div class=signupLine>New to Mokha? <button type=button onclick="registerPage(pendingLogin)">Register for free</button></div></div>')
@@ -57,21 +92,29 @@ async function login(role='Applicant',done){
  try{await startAuth()}catch(e){status.textContent=e.message;return}
  button.disabled=false;status.textContent='No separate Mokha password needed.'
  button.onclick=async()=>{
-  button.disabled=true;status.textContent='Finish signing in with Google…'
+  button.disabled=true;loginBusy=true;status.textContent='Finish signing in with Google…'
   try{
    const {sdk,auth}=firebaseSession
    const result=await sdk.signInWithPopup(auth,new sdk.GoogleAuthProvider())
    if(!googleProfile(result.user)){await sdk.signOut(auth);throw Error('Unverified profile')}
+   const route=await resolveAccess(result.user,role==='Employer')
+   if(route==='register'){
+    pendingLogin=null
+    registerPage(done)
+    note('Finish registration to continue.')
+    return
+   }
+   if(route==='guest')throw Error('Session changed')
    await refresh()
    if(!user)throw Error('No session')
    modal.close()
    note('Signed in successfully. Welcome, '+user.name+'!')
    pendingLogin=null
-   if(done)done();else go(6)
+   if(done)await done();else go(route==='employer'?3:route==='admin'?4:6)
   }catch(e){
    button.disabled=false
-   status.textContent=({'auth/popup-closed-by-user':'Sign-in cancelled. You can try again.','auth/popup-blocked':'Allow pop-ups for Mokha and retry.','auth/unauthorized-domain':'This website is awaiting Google sign-in authorization.','auth/operation-not-allowed':'Google sign-in is awaiting activation.','auth/configuration-not-found':'Google sign-in is awaiting activation.'})[e.code]||'Sign-in failed. Please try again.'
-  }
+   status.textContent=({'unavailable':'Could not check your profile. Please retry.','auth/popup-closed-by-user':'Sign-in cancelled. You can try again.','auth/popup-blocked':'Allow pop-ups for Mokha and retry.','auth/unauthorized-domain':'This website is awaiting Google sign-in authorization.','auth/operation-not-allowed':'Google sign-in is awaiting activation.','auth/configuration-not-found':'Google sign-in is awaiting activation.'})[e.code]||'Sign-in failed. Please try again.'
+  }finally{loginBusy=false}
  }
 }
 function account(){
@@ -79,6 +122,7 @@ function account(){
  pop('Your Mokha account','<div class=stack>'+(user.photo?'<img src="'+esc(user.photo)+'" alt="" width=64 height=64 style="border-radius:50%" referrerpolicy=no-referrer>':'')+'<h3>'+esc(user.name)+'</h3><p>'+esc(user.email)+'</p><small>Signed in with Google · Saved jobs are stored on this device.</small>'+btn('Saved jobs','modal.close();go(1)','outline')+btn('Sign out','signOut()','primary')+'</div>')
 }
 async function signOut(){
+ verifiedUid=null;accessVersion++
  await firebaseSession.sdk.signOut(firebaseSession.auth)
  await logout()
  note('Signed out')

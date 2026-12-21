@@ -27,10 +27,12 @@ function rememberJob(id){
  try{localStorage.setItem(viewKey(),JSON.stringify([...new Set([id,...views().map(j=>j.id)])].slice(0,10)))}catch{}
 }
 function recentJobs(){
+ if(needsCandidate())return registerPage(recentJobs)
  if(!user)return login("Applicant",recentJobs)
  pop('Recently viewed','<div class=stack>'+jobLinks(views(),'Open a job to see it here on this device.')+btn('Clear history','localStorage.removeItem(viewKey());recentJobs()','outline')+'</div>')
 }
 function forYou(){
+ if(needsCandidate())return registerPage(forYou)
  if(!user)return login('Applicant',forYou)
  const p=profileOf()
  if(!p){modal.close();return go(5)}
@@ -72,6 +74,7 @@ function stageMenu(){
  return '<label class=panel>Application status <select onchange="stageFilter=this.value;track()"><option value="">All applications</option>'+opts([...new Set(db.apps.map(a=>a.status))],stageFilter)+'</select></label>'
 }
 function resumePreview(){
+ if(needsCandidate())return registerPage(resumePreview)
  if(!user)return login('Applicant',resumePreview)
  const p=profileOf()
  if(!p){modal.close();return go(5)}

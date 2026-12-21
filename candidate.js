@@ -18,7 +18,8 @@ async function readPortal(target,uid){
  if(uid)await settingsFor(target,uid)
 }
 function go(n){
- if(n>=1&&!user)return login('Applicant',()=>go(n))
+ if(n>=1&&!user)return login(n===3?'Employer':'Applicant',()=>go(n))
+ if([1,2,5,6].includes(n)&&needsCandidate())return registerPage(()=>go(n))
  if(window.location?.hash)window.history.replaceState(null,'',window.location.pathname+window.location.search)
  selectedJob=null;page=n;render();window.scrollTo(0,0)
 }
@@ -80,7 +81,7 @@ async function pdfBytes(file){
  if(String.fromCharCode(...bytes.slice(0,5))!=='%PDF-')throw Error('Choose a valid PDF résumé.')
  return bytes
 }
-async function saveCandidate(d,p){
+async function saveCandidate(d,p,uid=user.uid){
  verifyAge(d.dob)
  const week={}
  days.forEach((day,i)=>{if(d[day]){
@@ -89,7 +90,7 @@ async function saveCandidate(d,p){
  week[day]=[start,end]
  }})
  if(!d.contact.trim()||Object.keys(week).length<2)throw Error('Add your name and select at least two days.')
- const {store,f}=cloud,batch=f.writeBatch(store),ref=path(),fileRef=path('files','resume')
+ const {store,f}=cloud,batch=f.writeBatch(store),ref=record('candidates',uid),fileRef=record('candidates',uid,'files','resume')
  let resumeName=p.resumeName||''
  if(d.resume?.size){
   const pdf=f.Bytes.fromUint8Array(await pdfBytes(d.resume))
@@ -110,6 +111,7 @@ function applyJob(id){
  if(!j||j.closed)return note('This job is unavailable.')
  if(user&&j.employer===user.uid)return note('You cannot apply to your own listing.')
  if(!user)return login('Applicant',()=>applyJob(id))
+ if(needsCandidate())return registerPage(()=>applyJob(id))
  if(application(id))return go(2)
  const p=profileOf()
  if(!p){go(5);return profilePage(id)}

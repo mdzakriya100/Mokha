@@ -62,6 +62,13 @@ const auth={currentUser:null}
 const person={uid:'abc',emailVerified:true,email:'one@example.com',providerData:[{providerId:'google.com',uid:'oauth1',displayName:'Asha Rao'}]}
 const sdk={GoogleAuthProvider:class {},async signInWithPopup(){auth.currentUser=person;return {user:person}},async signOut(){auth.currentUser=null}}
 context.setup({auth,sdk})
+const read=code=>runInNewContext(code,context)
+context.existingStore={store:'mock',f:{
+ doc:(...parts)=>parts.join('/'),collection:()=>'',query:()=>'',limit:()=>0,where:()=>'',getDocs:async()=>({docs:[]}),
+ getDocFromServer:async ref=>({exists:()=>ref==='mock/candidates/abc'}),
+ getDoc:async()=>({exists:()=>false})
+}}
+read('cloud=existingStore')
 
 for(const action of [()=>context.save(17),()=>context.go(1),()=>context.go(2),()=>context.go(5),()=>context.applyJob(17),context.recentJobs,context.alerts,context.forYou,context.resumePreview,context.employer]){
  el('modal').innerHTML=''
@@ -100,7 +107,6 @@ assert.match(el('main').innerHTML,/Similar jobs/)
 assert.match(el('main').innerHTML,/Practice applying/)
 context.applyJob(0)
 assert.match(el('main').innerHTML,/Weekly availability/)
-const read=code=>runInNewContext(code,context)
 const writes=new Map()
 const batch={set:(k,v)=>writes.set(k,v),delete:k=>writes.delete(k),update:(k,v)=>writes.set(k,{...writes.get(k),...v}),commit:async()=>{}}
 context.mockStore={store:'mock',f:{doc:(...parts)=>parts.join('/'),writeBatch:()=>batch,serverTimestamp:()=>({toDate:()=>new Date()}),Bytes:{fromUint8Array:x=>x}}}
@@ -213,7 +219,11 @@ context.mockStore.f.getDoc=context.mockStore.f.getDocFromServer=async ref=>({exi
 context.FormData=class extends Map{constructor(){super(Object.entries(registration))}}
 writes.delete('mock/candidates/abc')
 await context.applyJob(17)
-context.registerPage(read('pendingLogin'))
+await el('googleContinue').onclick()
+assert.equal(read('joining'),true)
+assert.equal(context.current(),null)
+assert.match(el('main').innerHTML,/Create your Mokha profile/)
+assert.equal(writes.has('mock/candidates/abc'),false)
 await el('joinForm').onsubmit({preventDefault(){},target:el('joinForm')})
 assert.equal(el('joinError').textContent,'')
 assert.equal(writes.get('mock/candidates/abc').experience,'Fresher')
@@ -226,6 +236,24 @@ writes.get('mock/candidates/abc').contact='Existing'
 context.registerPage()
 await el('joinForm').onsubmit({preventDefault(){},target:el('joinForm')})
 assert.equal(writes.get('mock/candidates/abc').contact,'Existing')
+await context.signOut()
+await context.login()
+await el('googleContinue').onclick()
+assert.equal(read('joining'),false)
+assert.match(el('main').innerHTML,/Recommended jobs/)
+await context.signOut()
+writes.delete('mock/candidates/abc')
+auth.currentUser=person
+await context.restoreAccess(person)
+assert.equal(read('joining'),true)
+assert.equal(context.current(),null)
+context.leaveRegistration()
+auth.currentUser=person
+assert.equal(await context.resolveAccess(person,true),'employer')
+await context.refresh()
+context.go(6)
+assert.equal(read('joining'),true)
+context.leaveRegistration()
 await context.signOut()
 sdk.signInWithPopup=async()=>{throw {code:'auth/popup-closed-by-user'}}
 await context.login()

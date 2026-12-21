@@ -123,6 +123,7 @@ function alertMatches(a,j){
  return !j.sample&&!j.closed&&(!a.category||a.category===j.category)&&(a.city==='All cities'||j.city===a.city)&&j.pay>=a.pay&&j.min<=a.maxdays&&(a.shift==='Any shift'||shiftName(j)===a.shift)&&normal(a.term).split(/\s+/).every(x=>normal([j.title,j.company,j.area,j.city,cats[j.category],j.desc,shiftName(j)].join(' ')).includes(x))
 }
 function alerts(){
+ if(needsCandidate())return registerPage(alerts)
  if(!user)return login('Applicant',alerts)
  const a=db.alert,matched=a?db.jobs.filter(j=>alertMatches(a,j)):[]
  pop('My job alert','<div class=stack><p>Save your current search to see matching live jobs here on each visit. Sample roles are excluded.</p><strong>'+esc([q||'Any role',city,cats[cat],shift,money(pay)+'+/hr','up to '+maxdays+' days'].join(' · '))+'</strong>'+btn(a?'Replace saved alert':'Save this alert','setAlert(true)','primary')+(a?'<h3>'+matched.length+' matches</h3><small>'+esc([a.term||'Any role',a.city,cats[a.category],a.shift,money(a.pay)+'+/hr','up to '+a.maxdays+' days'].join(' · '))+'</small>'+matched.map(j=>btn(esc(j.title)+' · '+esc(j.company),'modal.close();details('+j.id+')','outline')).join('')+btn('Remove alert','setAlert(false)'):'')+'</div>')
