@@ -1,0 +1,51 @@
+# Mokha · Phase 2 parallel handoff
+
+**Goal** — A visitor can browse for free, sign in with Google, complete the right registration once and leave a shared device without exposing another user's details. Keep the existing royal-blue Mokha design.
+
+**Start here** — Read [the baseline audit](phase-0.md), [the environment runbook](phase-1.md) and [integration PR #1](https://github.com/mdzakriya100/Mokha/pull/1). Both work branches start from `foundation/phase-0-1`. Keep this file as the single coordination plan. Report progress on your own PR.
+
+## Claude · registration UI and accessibility
+
+1. Before editing, share any work already underway, branch, commit and changed paths. If work overlaps the Codex list, keep it on your own branch and flag the overlap. Do not discard another contributor's changes.
+2. Use `claude/phase-2-forms` in a separate checkout. Only change `register.css`, `employer.css` and an optional new `forms-ui-test.mjs`. Read the generated forms in register.js and employer.js. Codex owns their behavior and markup. Request any necessary markup changes on the PR.
+3. Improve the candidate registration page, employer login and both employer registration steps. Keep the current logo, typography and simple blue layout. Preserve the optional website field. Cover long names, country code, day selectors, work status, errors, busy buttons and disabled states. Maintain visible focus, label readability and tap targets. Do not introduce sample jobs or change login logic.
+4. Check 360, 390, 768 and 1440 px widths plus 200% zoom. Test keyboard navigation, focus, validation errors, mobile wrapping and form controls with fictional local data. Check for horizontal overflow. Share screenshots of desktop and mobile with no personal details. Label anything you could not test.
+5. Push your branch and open a draft PR targeting `foundation/phase-0-1`. Share the PR link, commit, files, results and blockers with Zakria for Codex. Do not merge, deploy, change Firebase or approve accounts.
+
+## Codex · primary implementation and integration
+
+| Order | Owned work | Acceptance evidence |
+| --- | --- | --- |
+| 1 | Identity and registration in firebase-login.js, one-tap.js, register.js, employer.js and administration.js | Verified Google identity, explicit account selection, new/returning routes, duplicate prevention and cancelled sign-in |
+| 2 | Session lifecycle and private state | Restore sessions, fail closed on expiry, clear prior data on account changes, support logout and recovery |
+| 3 | Firestore rules and account controls | Separate owner and reviewer, deny self-promotion, handle suspended users and deletion requests, require fresh authentication for sensitive actions |
+| 4 | Automated tests, environment config and CI | Simulated regressions plus emulator rules checks. Distinguish mocks from live provider results |
+| 5 | Integration and review | Review both diffs, resolve shared changes, rerun checks and test the reviewed commit on staging only |
+
+Codex works on `codex/phase-2-identity`. Codex owns all paths outside Claude's list including shared styles, build scripts and CI. Neither contributor should change the other branch. If either needs a shared change, agree on the interface before editing. Payments, live Gmail, production releases and changes to real administrator privileges are outside this handoff.
+
+## Shared commands
+
+Use Node 24. In a clean checkout with the right remote, substitute your branch name below. If already working, inspect git status before switching. Never force push.
+
+```sh
+git fetch origin
+git switch --track origin/claude/phase-2-forms
+git status --short
+node build.mjs
+node test.mjs
+node foundation-test.mjs
+git diff --check
+```
+
+If the branch already exists locally, use `git switch claude/phase-2-forms`. For Codex use the Codex branch instead. For local interaction use `npm start` with Firebase CLI and Java 21. The local project is demo-mokha. The [staging site](https://mokha-staging-b4646.web.app/) shows the last deployed revision only. Never use production records, paste tokens or include secrets in issues, screenshots or logs.
+
+## Handoff template for both PRs
+
+- Branch, commit and PR URL
+- Completed tasks and files changed
+- Exact checks run, pass/fail and environment
+- Screenshots or reproduction steps for unresolved issues
+- Requested shared changes and next owner
+
+**Release gate** — Require CI, rules tests, staging Google login with consent, role isolation, browser checks and owner sign-off. A request for deletion is not proof of erasure. A mocked login is not proof of OAuth configuration. Keep production unchanged pending explicit approval.
