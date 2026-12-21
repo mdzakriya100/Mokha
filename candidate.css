@@ -22,3 +22,19 @@
 .operations .metrics small{display:block}
 .operations .row,.operations .between{flex-wrap:wrap}
 @media(max-width:540px){.operations .metrics{display:grid;grid-template-columns:1fr 1fr}.portalTools{gap:5px}.portalTools button{font-size:13px;padding:8px}}
+
+.discover{background:linear-gradient(165deg,#e7faf1,#d9f4e9 60%,#f6f8fa 94%);padding-top:26px}
+.discover .launch{display:flex;align-items:center;text-align:left;justify-content:space-between;max-width:1050px;margin:auto}
+.launch strong{font-size:11px;color:#146345;letter-spacing:1.7px}
+.discover .launch h1{font-size:clamp(32px,3.65vw,54px);line-height:1.1;letter-spacing:-.045em;margin:14px 0 10px}
+.discover .launch em{color:#00794f;display:inline;white-space:normal}
+.skyline{width:30%;flex:none}
+.discover .findbar{max-width:1050px;margin-top:14px;box-shadow:0 8px 22px #16493513}
+.places{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:16px 0 8px}
+.places .local{font-size:12px;border-radius:24px;background:#ffffffad;border:1px solid #bcded0;padding:7px 13px;color:#144737}
+.places .local:hover{background:#104a36;color:white}
+.discover .trust{font-size:13px;color:#375b50;margin:12px 0}
+.discover .sectors{margin-top:16px}
+article.listing{border-radius:18px;box-shadow:0 4px 14px #153d2907}
+article.listing:hover{border-color:#77bd9e}
+@media(max-width:740px){.discover .launch{display:block;text-align:center}.launch strong{font-size:9px}.skyline{width:145px;margin:8px auto 0}.places{flex-wrap:nowrap;overflow:auto;justify-content:flex-start}.places .local{flex:none}.discover .findbar{border-radius:20px}.discover .trust{font-size:12px}}

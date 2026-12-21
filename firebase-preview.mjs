@@ -4,6 +4,9 @@ import assert from 'node:assert/strict'
 const read = path => readFileSync(path,'utf8')
 const jobs = JSON.parse(read('catalog.json')).seed.map(job=>({...job,sample:true,closed:false,hidden:false,paused:false,owner:null}))
 assert(jobs.length && jobs.every(j=>Number.isInteger(j.id)))
+for(const [id,area] of [[0,'Gachibowli'],[1,'Jubilee Hills'],[2,'Banjara Hills'],[3,'Kondapur'],[5,'Madhapur']]){
+ jobs.push({...jobs[id],id:jobs.length,city:'Hyderabad',area})
+}
 const catalog=JSON.stringify(jobs).replaceAll('<','\\u003c')
 const auth=read('firebase-login.js').replace('PUBLIC_CATALOG',()=>catalog)
 const source=read('index.html')
@@ -11,6 +14,12 @@ const gmail=read('google-ui.js')
 const hiring=read('hiring.js')+'\n'+gmail.slice(gmail.indexOf('function encode64'),gmail.indexOf('async function invite('))
 const controls=source.slice(source.indexOf('const input='),source.indexOf('async function login('))
 const html=source
+  .replace("city='All cities',q=", "city='Hyderabad',q=")
+  .replace('[j.id]:[', '[j.id%12]||"#13664f":[')
+  .replace(/<div class=intro>.*?<form class=findbar/,()=>"' + cityIntro() + '<form class=findbar")
+  .replace('<div id=recent>',"' + nearby() + '<div id=recent>")
+  .replace("Sample job</span>","Practice only</span>")
+  .replace("Employer approved</span>","Reviewed employer</span>")
   .replace(/async function api\([\s\S]*?\n\}/,'')
   .replace(/function details\(id\)[\s\S]*?\nrefresh\(\)\.catch/,()=>controls+'\nrefresh().catch')
   .replace(/function go\(n\).*?\n/,'')

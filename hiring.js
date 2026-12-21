@@ -61,21 +61,24 @@ async function loadConsole(staff){
  pipelineRows=rows.filter(Boolean).sort((a,b)=>b.updated.toMillis()-a.updated.toMillis())
  roles=docs(list).sort((a,b)=>Number(b.id)-Number(a.id))
  const pending=team.filter(x=>x.review==='Pending').length
- main.innerHTML='<section class=operations>'+bar(staff?'Administration':business.company,staff?'':btn('Post a job','postRole()','primary'))+
+ main.innerHTML='<section class=operations>'+bar(staff?'Administration':business.company,staff?btn('Test Gmail','testGmail()','outline'):btn('Post a job','postRole()','primary'))+
  statRow([[roles.length,'Listings'],[roles.filter(x=>x.open).length,'Open'],[roles.filter(x=>x.review==='Pending').length,'Pending review'],staff?[pending,'New employers']:[pipelineRows.length,'Applications']])+
- (staff?'<h3>Employer verification</h3><p>Verify business details and work email independently before approval. Suspending an employer blocks new applications and applicant access. Hide open listings separately.</p>'+team.map((o,i)=>'<article class="box stack"><b>'+esc(o.company)+' · '+esc(o.review)+'</b><p>'+esc(o.email)+' · '+esc(o.area)+'</p><div class="row break">'+(o.review!=='Approved'?btn('Approve','reviewItem(true,'+i+',1)','primary'):'')+(o.review!=='Suspended'?btn('Suspend','reviewItem(true,'+i+',0)','outline'):'')+'</div></article>').join('')+(team.length?'':'<p>No verification requests yet.</p>'):'')+
+ (staff?'<h3>Employer verification</h3><p>Verify business details and work email independently before approval. Suspending an employer blocks new applications and applicant access. Hide open listings separately.</p>'+team.map((o,i)=>'<article class="box stack"><b>'+esc(o.company)+' · '+esc(o.review)+'</b><p>'+esc(o.email)+' · '+esc(o.area)+'</p><p>'+esc(o.site||'Website missing')+'</p><div class="row break">'+(o.review!=='Approved'?btn('Approve','reviewItem(true,'+i+',1)','primary'):'')+(o.review!=='Suspended'?btn('Suspend','reviewItem(true,'+i+',0)','outline'):'')+'</div></article>').join('')+(team.length?'':'<p>No verification requests yet.</p>'):'')+
  '<h3>Job listings</h3>'+(roles.map((j,i)=>'<article class="box stack"><div class="between break"><b>'+esc(j.title)+' · '+esc(j.company)+'</b><span class=badge>'+esc(j.review)+'</span></div><p>'+esc(j.area)+', '+esc(j.city)+' · '+money(j.pay)+'/hr · '+hours(j)+' · '+j.min+' days/week</p><p>'+esc(j.desc)+'</p><div class="row break">'+(staff?(j.open?'':btn('Publish','reviewItem(false,'+i+',1)','primary'))+btn('Hide','reviewItem(false,'+i+',0)','outline'):j.open?btn('Close listing','reviewItem(false,'+i+',0)','outline'):'')+'</div></article>').join('')||'<p>No listings yet.</p>')+
  (staff?'':'<div class="between break panel"><h3>Applicants</h3><select aria-label="Filter applicants" onchange="showPipeline(this.value)">'+opts(['All stages',...activeHiring,'Rejected'],'All stages')+'</select></div><div id=pipeline></div>')+'</section>'
  if(!staff)showPipeline('All stages')
 }
 function registerCompany(){
- form('Register your business',input('Company name','company','text','','maxlength=60')+input('Branch and business website','area','text','','maxlength=120')+'<small>Your Google email is shared with the administrator for verification. Each listing also needs approval.</small>','Request verification',async d=>{
- await cloud.f.setDoc(record('employers',user.uid),{company:d.company.trim(),area:d.area.trim(),email:user.email,review:'Pending'})
+ form('Register your business',input('Company name','company','text','','maxlength=60')+input('Branch address','area','text','','maxlength=120')+input('Official website (https://)','site','url','https://','maxlength=150')+'<small>Your Google email is shared with the administrator for verification. Each listing also needs approval.</small>','Request verification',async d=>{
+
+ const url=new URL(d.site)
+ if(url.protocol!=='https:'||url.username||url.password||url.port||!/^([a-z0-9-]+[.])+[a-z]{2,}$/.test(url.hostname))throw Error('Enter the official HTTPS business website.')
+ await cloud.f.setDoc(record('employers',user.uid),{site:url.origin,company:d.company.trim(),area:d.area.trim(),email:user.email,review:'Pending'})
  modal.close();await desk()
  })
 }
 function postRole(){
- form('Post a part-time job',input('Job title','title','text','','maxlength=60')+'<label>Industry<select name=category>'+opts(cats.slice(1),cats[1])+'</select></label><label>City<select name=city>'+opts(cities.slice(1),cities[1])+'</select></label>'+input('Neighbourhood','area','text','','maxlength=60')+input('Hourly pay in ₹','pay','number',125,'min=1 max=10000')+input('Minimum days per week','min','number',3,'min=2 max=7')+input('Start hour (0–23 IST)','start','number',17,'min=0 max=23')+input('End hour (1–24 IST)','end','number',22,'min=1 max=24')+'<label>Responsibilities<textarea required name=desc maxlength=600></textarea></label>','Submit for review',async d=>{
+ form('Post a part-time job',input('Job title','title','text','','maxlength=60')+'<label>Industry<select name=category>'+opts(cats.slice(1),cats[1])+'</select></label><label>City<select name=city>'+opts(cities.slice(1),'Hyderabad')+'</select></label>'+input('Neighbourhood','area','text','','maxlength=60')+input('Hourly pay in ₹','pay','number',125,'min=1 max=10000')+input('Minimum days per week','min','number',3,'min=2 max=7')+input('Start hour (0–23 IST)','start','number',17,'min=0 max=23')+input('End hour (1–24 IST)','end','number',22,'min=1 max=24')+'<label>Responsibilities<textarea required name=desc maxlength=600></textarea></label>','Submit for review',async d=>{
  const {f}=cloud,uid=user.uid,biz=(await f.getDoc(record('employers',uid))).data()
  if(d.end-d.start<3||d.end-d.start>8)throw Error('Shifts must be 3–8 hours.')
  await f.setDoc(record('publishedJobs',String(Date.now())),{title:d.title.trim(),company:biz.company,employer:uid,city:d.city,area:d.area.trim(),category:cats.indexOf(d.category),min:+d.min,pay:+d.pay,start:+d.start,end:+d.end,desc:d.desc.trim(),review:'Pending',open:false})
@@ -85,8 +88,10 @@ function postRole(){
 function reviewItem(org,i,yes){
  const row=(org?team:roles)[i],staff=page===4
  const review=org?(yes?'Approved':'Suspended'):yes?'Approved':staff?'Hidden':'Closed'
- form('Confirm change','<p>'+esc(row.title||row.company)+' → '+review+'</p>','Confirm',async()=>{
- await cloud.f.updateDoc(record(org?'employers':'publishedJobs',row.id),org?{review}:{review,open:!!yes})
+ if(org&&yes&&row.id===user.uid)return note('You cannot approve your own business.')
+ const checks=org&&yes?'<label><input required type=checkbox name=verified> I checked the branch and confirmed this recruiter through independently sourced business contact details.</label>':yes?'<label><input required type=checkbox name=verified> I verified pay, shift details and that no candidate fee is required.</label>':''
+ form('Confirm change',checks+'<p>'+esc(row.title||row.company)+' → '+review+'</p>','Confirm',async()=>{
+ await cloud.f.updateDoc(record(org?'employers':'publishedJobs',row.id),org?{review,checkedBy:user.uid,checkedAt:cloud.f.serverTimestamp()}:{review,open:!!yes})
  modal.close();await refresh()
  })
 }
@@ -132,11 +137,15 @@ function toolsBar(){
  const n=db.alert?db.jobs.filter(j=>alertMatches(db.alert,j)).length:0
  return '<div class="row break portalTools">'+btn('For employers','employer()','outline')+btn(ic('star')+' Job alert'+(n?' ('+n+')':''),'alerts()','outline')+(db.isOwner?btn('Admin','go(4)','outline'):'')+'</div>'
 }
+function testGmail(){if(db.isOwner&&user)mailPreview({email:user.email,employer:user.uid},'TEST - Mokha interview invitation','Hyderabad delivery test. This is not a real interview. No action is required.',true)}
 function inviteApplicant(i){
  const a=pipelineRows[i]
  if(!a||a.practice||a.status!=='Interview'||!a.meeting||a.employer!==user.uid)return
  const subject='Interview invitation · '+a.title
  const body=['Hello '+a.name+',','',a.company+' invites you to interview for '+a.title+'.',a.meeting,'','Regards,',a.company].join('\n')
+ mailPreview(a,subject,body,false)
+}
+function mailPreview(a,subject,body,test){
  pop('Review invitation','<div class=stack><small>From '+esc(user.email)+'<br>To '+esc(a.email)+'</small><b>'+esc(subject)+'</b><p style="white-space:pre-wrap">'+esc(body)+'</p><button id=sendInvitation class=primary>Send via Gmail</button><small id=sendState role=status>Google will ask for send permission. No inbox access is requested.</small></div>')
  const b=$('sendInvitation'),msg=$('sendState')
  b.onclick=async()=>{
@@ -147,11 +156,25 @@ function inviteApplicant(i){
  provider.setCustomParameters({login_hint:user.email})
  const result=await sdk.reauthenticateWithPopup(auth.currentUser,provider)
  const token=sdk.GoogleAuthProvider.credentialFromResult(result)?.accessToken
+ if(!token||!modal.open||!b.isConnected||result.user.uid!==a.employer)throw Error()
+ if(test){if(!db.isOwner||result.user.email!==a.email)throw Error()}else{
  const row=(await cloud.f.getDocFromServer(a.ref)).data()
- if(!token||!modal.open||!b.isConnected||result.user.uid!==a.employer||!row.updated.isEqual(a.updated)||row.status!=='Interview')throw Error()
+ if(!row.updated.isEqual(a.updated)||row.status!=='Interview')throw Error()
+ }
  const r=await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({raw:rawMail(a.email,subject,body)})})
  if(!r.ok)throw Error()
  msg.textContent='Gmail accepted the invitation.';b.textContent='Sent'
  }catch{msg.textContent='Could not confirm delivery. Check Gmail Sent and your Google permissions before trying again.';b.disabled=false}
  }
 }
+
+function cityIntro(){
+ const hyd=city==='Hyderabad'
+ const arch='<svg class=skyline aria-hidden=true viewBox="0 0 340 170"><circle cx="201" cy="91" r="73" fill="#ffce75"/><g fill="#bce9d4" stroke="#176b54" stroke-width="2" stroke-linejoin="round"><path d="M0 158h24v-34h15v-18h19v52h12v-24h20v24h160v-40h20V82h19v76h9v-48h21v48h21"/><path fill="#ecfff3" fill-rule="evenodd" d="M108 158V77h120v81h-29v-27q0-18-31-34-31 16-31 34v27Z"/><path d="M109 84h119V67H109z"/>'+[108,228].map(x=>'<g transform="translate('+x+' 0)"><path fill="#eaffee" d="M-10 158V42H10v116ZM-10 42q-6-12 10-22 16 10 10 22Z"/><path d="M0 20V9M-14 42h28v6h-28zM-14 69h28v6h-28zM-14 101h28v6h-28zM-4 125v-10q4-6 8 0v10Z"/></g>').join('')+[133,150,167,184,201].map(x=>'<path d="M'+x+' 67v-8q6-12 12 0v8Z"/>').join('')+'<path fill="none" d="M48 52q9-4 14 4 5-8 14-4m184-17q7-4 12 3 4-7 11-3M1 158h338"/></g></svg>'
+ return '<div class="intro launch"><div><strong>ONE OPPORTUNITY CHANGES EVERYTHING</strong><h1>Part-time jobs <em>'+(city==='All cities'?'across India':'in '+esc(city))+'</em></h1><p>Find shifts that fit your week. For ages 18-23.</p></div>'+(hyd?arch:'')+'</div>'
+}
+function nearby(){
+ const places=['HITEC City','Gachibowli','Madhapur','Kondapur','Jubilee Hills']
+ return '<div class=places>'+(city==='Hyderabad'?places.map((x,i)=>btn(x,'localSearch('+i+')','local')).join(''):'')+'</div><p class=trust>Practice listings are examples. Never pay a fee to apply or share an OTP.</p>'
+}
+function localSearch(i){runSearch(['HITEC City','Gachibowli','Madhapur','Kondapur','Jubilee Hills'][i],'Hyderabad',true)}

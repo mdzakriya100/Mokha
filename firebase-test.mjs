@@ -11,8 +11,10 @@ runInNewContext(script+'\nObject.assign(globalThis,{setup:s=>{firebaseSession=s;
 await context.refresh()
 assert.match(el('jobs').innerHTML,/Crew Member/)
 assert.match(el('head').innerHTML,/Companies/)
-assert.match(el('cats').innerHTML,/12 roles/)
+assert.match(el('cats').innerHTML,/6 roles/)
 assert.match(el('roleHints').innerHTML,/Starbucks/)
+assert.match(el('main').innerHTML,/Gachibowli/)
+assert.doesNotMatch(el('jobs').innerHTML,/Hinjewadi/)
 context.directory()
 assert.match(el('modal').innerHTML,/Taj Hotels/)
 context.runSearch('barista','Pune')
@@ -110,6 +112,27 @@ read("pipelineRows=[{employer:'abc',name:'Guest',email:'test@example.com',title:
 context.inviteApplicant(0)
 assert.match(el('modal').innerHTML,/Review invitation/)
 assert.match(el('modal').innerHTML,/Send via Gmail/)
+
+context.testGmail()
+assert.match(el('modal').innerHTML,/TEST - Mokha interview invitation/)
+assert.match(el('modal').innerHTML,/To one@example.com/)
+Object.assign(context,{btoa,TextEncoder})
+sdk.GoogleAuthProvider=class {
+ addScope(scope){assert.equal(scope,'https://www.googleapis.com/auth/gmail.send')}
+ setCustomParameters(){}
+ static credentialFromResult(){return {accessToken:'mock'}}
+}
+sdk.reauthenticateWithPopup=async()=>({user:person})
+let delivery=[]
+context.fetch=async(url,options)=>{delivery.push([url,Buffer.from(JSON.parse(options.body).raw,'base64url').toString()]);return {ok:true}}
+el('sendInvitation').isConnected=true
+await el('sendInvitation').onclick()
+assert.equal(delivery.length,1)
+assert.match(delivery[0][1],/^To: one@example.com/)
+context.testGmail()
+sdk.reauthenticateWithPopup=async()=>({user:{...person,email:'other@example.com'}})
+await el('sendInvitation').onclick()
+assert.equal(delivery.length,1)
 read('page=0')
 read('cloud=null')
 await context.signOut()
