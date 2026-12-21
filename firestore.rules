@@ -6,7 +6,10 @@ rules_version = '2';
 // week map of weekdays to [start,end] in minutes, resumeName string. All required.
 // files/resume: PDF bytes. submissions/{id}: immutable applicant snapshot, role,
 // owner, dates, weekday choices, optional letter (empty string allowed), status.
-// IDs 0..11 are private practice only. No client may advance a hiring decision.
+// IDs 0..11 are private practice only. employers/{uid}: business, area, email, review.
+// employers/{uid}/inbox/{candidate_job}: atomic pointers to live submissions.
+// private/admin: owner email written through IAM. candidates/{uid}/alerts/search: preferences.
+// Jobs have immutable details and a moderation state. Employer decisions exclude practice.
 // submissions/{id}/files/resume is an optional copy shared only while active.
 service cloud.firestore {
  match /databases/{database}/documents {
@@ -42,7 +45,8 @@ service cloud.firestore {
    return f.keys().hasOnly(['pdf']) && f.pdf is bytes && f.pdf.size()>4 && f.pdf.size()<=655360;
   }
   function validSubmission(a){
-   return a.keys().hasOnly(['job','practice','title','company','employer','email','name','letter','days','status','created','updated','attached'])
+   return a.keys().hasOnly(['job','practice','title','company','employer','email','name','letter','days','status','created','updated','attached','meeting'])
+    && text(a.get('meeting',''),300)
     && a.job is int && a.practice is bool && a.attached is bool && text(a.title,80)
     && text(a.company,80) && text(a.employer,128) && text(a.email,320) && text(a.name,48)
     && text(a.letter,300) && a.days is list && a.days.size()>=2 && a.days.size()<=7
@@ -50,22 +54,70 @@ service cloud.firestore {
   }
   function validOpening(id,a){
    let j=get(/databases/$(database)/documents/publishedJobs/$(id)).data;
-   return j.open==true && j.employer==a.employer && j.title==a.title && j.company==a.company
+   return j.open==true && approved(j.employer) && j.employer!=request.auth.uid && j.employer==a.employer && j.title==a.title && j.company==a.company
     && a.days.size()>=j.min;
   }
   function validNew(uid,id,a){
    let p=get(/databases/$(database)/documents/candidates/$(uid)).data;
-   return validSubmission(a) && string(a.job)==id && a.created==request.time
+   return validSubmission(a) && !('meeting' in a) && string(a.job)==id && a.created==request.time
     && a.email==request.auth.token.email && a.name==p.contact && a.status=='Applied'
     && eligible(p.dob) && a.days.hasOnly(p.week.keys())
     && (a.practice ? (a.job>=0 && a.job<12 && a.employer=='' && !a.attached)
        : (a.job>=1000 && validOpening(id,a)));
   }
-  function recipient(a){return !a.practice && isOwner(a.employer) && a.status!='Withdrawn';}
+  function admin(){return isAuthenticated() && request.auth.token.email==get(/databases/$(database)/documents/private/admin).data.owner;}
+  function approved(uid){return get(/databases/$(database)/documents/employers/$(uid)).data.review=='Approved';}
+  function recipient(a){return !a.practice && isOwner(a.employer) && approved(a.employer) && a.status!='Withdrawn';}
+  match /private/admin { allow get: if admin(); }
+  function companyValid(e){
+   return e.keys().hasOnly(['company','area','email','review']) && text(e.company,60) && e.company.size()>0
+    && text(e.area,120) && e.area.size()>0 && text(e.email,320) && e.review in ['Pending','Approved','Suspended'];
+  }
+  match /employers/{uid}{
+   allow get: if isOwner(uid) || admin();
+   allow list: if admin();
+   allow create: if isOwner(uid) && companyValid(request.resource.data)
+    && request.resource.data.email==request.auth.token.email && request.resource.data.review=='Pending';
+   allow update: if admin() && companyValid(request.resource.data)
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['review']);
+   match /inbox/{key}{
+    function pointer(p){
+     let job=p.job;
+     let applicant=request.auth.uid;
+     let a=getAfter(/databases/$(database)/documents/candidates/$(applicant)/submissions/$(job)).data;
+     return p.keys().hasOnly(['uid','job']) && p.uid==applicant && job is string && job.matches('[1-9][0-9]{3,15}')
+       && key==applicant+'_'+job && !a.practice && a.created==request.time && a.employer==uid;
+    }
+    allow create: if isAuthenticated() && pointer(request.resource.data);
+    allow get,list: if isOwner(uid) && approved(uid);
+    allow delete: if isOwner(resource.data.uid);
+   }
+  }
+  function validJob(j,id){
+   return id.matches('[1-9][0-9]{3,14}') && j.keys().hasOnly(['employer','company','title','area','city','category','desc','start','end','min','pay','open','review'])
+    && text(j.employer,128) && text(j.company,60) && text(j.title,60) && j.title.size()>0 && text(j.desc,600)
+    && text(j.area,60) && text(j.city,50) && j.category is int && j.category>=1 && j.category<=5
+    && j.pay is int && j.pay>0 && j.pay<=10000 && j.min is int && j.min>=2 && j.min<=7
+    && j.start is int && j.end is int && j.start>=0 && j.end<=24 && j.end-j.start>=3 && j.end-j.start<=8
+    && j.review in ['Pending','Approved','Closed','Hidden'] && j.open==(j.review=='Approved');
+  }
   match /publishedJobs/{id}{
-   allow get,list: if resource.data.open==true;
+   allow get,list: if resource.data.open==true || isOwner(resource.data.employer) || admin();
+   allow create: if isAuthenticated() && validJob(request.resource.data,id) && isOwner(request.resource.data.employer)
+    && approved(request.auth.uid) && request.resource.data.review=='Pending'
+    && request.resource.data.company==get(/databases/$(database)/documents/employers/$(request.auth.uid)).data.company;
+   allow update: if validJob(request.resource.data,id) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['open','review'])
+    && ((admin() && (!request.resource.data.open || approved(resource.data.employer)))
+      || (isOwner(resource.data.employer) && resource.data.review=='Approved' && request.resource.data.review=='Closed'));
   }
   match /candidates/{uid}{
+   match /alerts/search {
+    function validAlert(a){return a.keys().hasOnly(['term','city','pay','shift','maxdays','category']) && text(a.term,100)
+      && text(a.city,50) && a.pay is int && a.shift in ['Any shift','Morning','Afternoon','Evening']
+      && a.maxdays is int && a.maxdays>=2 && a.maxdays<=7 && a.category is int && a.category>=0 && a.category<=5;}
+    allow get,delete: if isOwner(uid);
+    allow create,update: if isOwner(uid) && validAlert(request.resource.data);
+   }
    allow get: if isOwner(uid);
    allow create,update: if isOwner(uid) && validProfile(request.resource.data);
    match /files/resume{
@@ -73,6 +125,11 @@ service cloud.firestore {
     allow create,update: if isOwner(uid) && validFile(request.resource.data);
    }
    match /submissions/{id}{
+    allow update: if recipient(resource.data) && validSubmission(request.resource.data)
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','meeting','updated'])
+      && resource.data.status in ['Applied','Shortlisted','Interview','Offered']
+      && request.resource.data.status in ['Shortlisted','Interview','Offered','Rejected']
+      && (request.resource.data.status!='Interview' || request.resource.data.meeting.size()>0);
     allow get: if isOwner(uid) || recipient(resource.data);
     allow list: if isOwner(uid);
     allow create: if isOwner(uid) && validNew(uid,id,request.resource.data);

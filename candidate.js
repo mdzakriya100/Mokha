@@ -6,7 +6,6 @@ const fitDays=j=>days.filter(d=>{const v=profileOf()?.week[d];return v&&v[0]<=j.
 const fits=j=>profileOf()?.city===j.city&&fitDays(j).length>=j.min
 const application=id=>db.apps.find(a=>a.job===id)
 const path=(...parts)=>cloud.f.doc(cloud.store,'candidates',user.uid,...parts.map(String))
-function employer(){login('Employer')}
 async function readPortal(target,uid){
  const {f,store}=cloud
  const opened=f.query(f.collection(store,'publishedJobs'),f.where('open','==',true),f.limit(100))
@@ -16,9 +15,10 @@ async function readPortal(target,uid){
  target.jobs=[...live,...sampleJobs]
  if(profile?.exists())target.profiles[target.user.email]=profile.data()
  if(submissions)target.apps=submissions.docs.map(x=>x.data()).sort((a,b)=>b.updated.toMillis()-a.updated.toMillis())
+ if(uid)await settingsFor(target,uid)
 }
 function go(n){
- if((n===2||n===5)&&!user)return login('Applicant',()=>go(n))
+ if(n>=2&&!user)return login('Applicant',()=>go(n))
  if(window.location?.hash)window.history.replaceState(null,'',window.location.pathname+window.location.search)
  selectedJob=null;page=n;render();window.scrollTo(0,0)
 }
@@ -107,6 +107,7 @@ async function downloadCV(){
 function applyJob(id){
  const j=job(id)
  if(!j||j.closed)return note('This job is unavailable.')
+ if(user&&j.employer===user.uid)return note('You cannot apply to your own listing.')
  if(!user)return login('Applicant',()=>applyJob(id))
  if(application(id))return go(2)
  const p=profileOf()
@@ -137,6 +138,7 @@ async function submitJob(j,p,selected,letter,attached){
   batch.set(copy,doc.data())
  }
  batch.set(ref,data)
+ if(!j.sample)batch.set(record('employers',j.employer,'inbox',user.uid+'_'+j.id),{uid:user.uid,job:String(j.id)})
  await batch.commit()
 }
 function track(){
@@ -151,6 +153,7 @@ function changeEntry(id,remove){
  if(remove)batch.delete(ref)
  else{
   batch.update(ref,{status:'Withdrawn',updated:f.serverTimestamp()})
+  if(!a.practice)batch.delete(record('employers',a.employer,'inbox',user.uid+'_'+id))
   if(a.attached)batch.delete(path('submissions',id,'files','resume'))
  }
  await batch.commit();modal.close();await refresh()

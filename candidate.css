@@ -14,3 +14,11 @@
 .candidate .slot label{display:flex;gap:6px}
 .candidate .pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:760px){.detailGrid,.candidate .pair{grid-template-columns:minmax(0,1fr)}.candidate.box,.candidate .box,.detailGrid .box{padding:16px}.candidate .slot input{padding:7px 2px}.candidate .slot{gap:4px}.candidate .slot label{font-size:13px}.detailGrid .pricebox{font-size:13px}}
+.portalTools{justify-content:center;margin:16px 0;flex-wrap:wrap}
+.portalTools button{border-radius:28px;padding:8px 16px;color:#006449}
+.operations{max-width:960px;margin:auto;overflow-wrap:anywhere}
+.operations h3{margin:26px 0 10px}
+.operations .box{padding:20px}
+.operations .metrics small{display:block}
+.operations .row,.operations .between{flex-wrap:wrap}
+@media(max-width:540px){.operations .metrics{display:grid;grid-template-columns:1fr 1fr}.portalTools{gap:5px}.portalTools button{font-size:13px;padding:8px}}

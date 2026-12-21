@@ -25,7 +25,7 @@ async function api(op,data){
  if(op==='save'&&user&&db.user?.uid===user.uid){db.saved=target.saved;return}
  if(db.user?.uid!==user?.uid)db=target
  if(cloud)try{await readPortal(target,user?.uid)}catch{note('Unable to load your data. Please refresh.');if(db.user?.uid===user?.uid&&db.user)return}
- if(version===loadVersion)db=target
+ if(version===loadVersion){db=target;watchMatches()}
 }
 async function connectGoogle(){
  const [config,app,sdk,f]=await Promise.all([
@@ -40,7 +40,7 @@ async function connectGoogle(){
  firebaseSession={auth,sdk}
  cloud={f,store:f.getFirestore(auth.app)}
  sdk.onAuthStateChanged(auth,()=>{
-  if(user&&auth.currentUser?.uid!==user.uid){modal.close();page=0;main.innerHTML='';fitOnly=false}
+  if(user&&auth.currentUser?.uid!==user.uid){modal.close();page=0;main.innerHTML='';fitOnly=false;pipelineRows=[];team=[];roles=[];deskVersion++;stopMatches()}
   refresh()
  })
 }
@@ -49,7 +49,7 @@ function startAuth(){
  return authReady
 }
 async function login(role='Applicant',done){
- if(role!=='Applicant')return pop('Employer access','<p>Employer posting is closed during the sample job preview.</p>')
+ if(role==='Employer')return employer()
  if(user)return account()
  pop('Sign in to Mokha','<div class=stack><p>Google shares your name, email and profile photo with Mokha. Saved jobs stay on this device.</p><button class="primary" id=googleContinue disabled>Continue with Google</button><small id=authStatus role=status>Connecting…</small></div>')
  const button=$('googleContinue'),status=$('authStatus')
