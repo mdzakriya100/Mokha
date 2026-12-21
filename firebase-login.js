@@ -121,9 +121,19 @@ async function login(role='Applicant',done){
  pendingLogin=done
  if(role!=='Employer')pop('Sign in to Mokha','<div class=stack><p>Google shares your name, email and profile photo with Mokha. Saved jobs stay on this device.</p><button class="primary" id=googleContinue disabled>Continue with Google</button><small id=authStatus role=status>Connecting...</small><div class=signupLine>New to Mokha? <button type=button onclick="registerPage(pendingLogin)">Register for free</button></div></div>')
  const button=$('googleContinue'),status=$('authStatus')
- try{await startAuth()}catch(e){status.textContent=e.message;return}
+ const registerButton=role==='Employer'?$('employerRegister'):null
+ try{await startAuth()}catch(e){
+  status.textContent=e.message
+  button.textContent='Retry connection';button.disabled=false
+  button.onclick=()=>login(role,done)
+  return
+ }
+ if(registerButton)registerButton.disabled=false
+ button.textContent='Continue with Google'
  button.disabled=false;status.textContent='No separate Mokha password needed.'
  button.onclick=async()=>{
+  if(loginBusy)return
+  if(registerButton)registerButton.disabled=true
   button.disabled=true;loginBusy=true;status.textContent='Finish signing in with Google…'
   try{
    const {sdk,auth}=firebaseSession
@@ -132,7 +142,7 @@ async function login(role='Applicant',done){
   }catch(e){
    button.disabled=false
    status.textContent=({'unavailable':'Could not check your profile. Please retry.','auth/popup-closed-by-user':'Sign-in cancelled. You can try again.','auth/popup-blocked':'Allow pop-ups for Mokha and retry.','auth/unauthorized-domain':'This website is awaiting Google sign-in authorization.','auth/operation-not-allowed':'Google sign-in is awaiting activation.','auth/configuration-not-found':'Google sign-in is awaiting activation.'})[e.code]||'Sign-in failed. Please try again.'
-  }finally{loginBusy=false}
+  }finally{if(registerButton)registerButton.disabled=false;loginBusy=false}
  }
 }
 function account(){
