@@ -32,7 +32,7 @@ const html=source
   .replace("btn('Employers','employer()','outline')", "btn(user?'My home':'Register',user?'go(6)':'registerPage()','outline')")
   .replace("'reset()','logo'","'homeCity()','logo'")
   .replace("city='All cities',q=", "city='Nellore',q=")
-  .replace('[j.id]:[', '[j.id%12]||"#13664f":[')
+  .replace('[j.id]:[', '[j.id%12]||"#275be1":[')
   .replace(/<div class=intro>.*?<form class=findbar/,()=>"' + cityIntro() + '<form class=findbar")
   .replace('<div id=recent>',"' + nearby() + '<div id=recent>")
   .replace("Sample job</span>","Practice only</span>")

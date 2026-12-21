@@ -3,6 +3,13 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import assert from 'node:assert/strict'
 const page=readFileSync('dist/firebase/index.html','utf8')
+const styles=page.split('<style>')[1].split('</style>')[0]
+assert.match(styles,/--mk-brand:#275be1/)
+for(const [,key] of styles.matchAll(/var\((--mk-[a-z]+)\)/g))assert(styles.includes(key+':'),key)
+for(const [,hex] of styles.matchAll(/(?:#|%23)([0-9a-f]{6})(?:[0-9a-f]{2})?\b/gi)){
+ const [r,g,b]=hex.match(/../g).map(pair=>parseInt(pair,16))
+ assert(!(g>r&&g>b),'Unexpected green page colour '+hex)
+}
 const elements={},el=id=>elements[id]??={innerHTML:'',showModal(){this.open=true},close(){this.open=false}}
 const store=new Map(),storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}
 const context={window:{addEventListener(){},scrollTo(){}},document:{addEventListener(){},getElementById:el,querySelector:el},localStorage:storage,sessionStorage:storage,setTimeout(){},clearTimeout(){},console}
