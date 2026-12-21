@@ -84,18 +84,18 @@ async function submitRegistration(e){
   const d=registrationValues(Object.fromEntries(new FormData(form)))
   if(!firebaseSession){await startAuth();throw Error('Google is ready. Select Register again.')}
   const {sdk,auth}=firebaseSession
-  const identity=auth.currentUser||(await sdk.signInWithPopup(auth,new sdk.GoogleAuthProvider())).user
+  const identity=auth.currentUser||(await sdk.signInWithPopup(auth,googleChooser())).user
   if(!googleProfile(identity)){await sdk.signOut(auth);throw Error('Sign in with a verified Google account.')}
   if(!joining||auth.currentUser?.uid!==identity.uid||form!==$('joinForm'))return
-  const snapshot=await cloud.f.getDocFromServer(record('candidates',identity.uid))
+  await checkAccess(identity)
   if(!joining||auth.currentUser?.uid!==identity.uid||form!==$('joinForm'))return
-  if(!snapshot.exists())await saveCandidate(d,{},identity.uid)
+  const created=await saveCandidate(d,{},identity.uid,true)
   if(auth.currentUser?.uid!==identity.uid||!joining)return
   employerOnly=false;verifiedUid=identity.uid
   await refresh()
   if(!joining||user?.uid!==identity.uid)return
   joinBusy=false
-  note(snapshot.exists()?'Welcome back. Your existing profile was kept.':'Your profile is ready.')
+  note(!created?'Welcome back. Your existing profile was kept.':'Your profile is ready.')
   leaveRegistration(true)
  }catch(ex){
   error.textContent=ex.code==='auth/popup-closed-by-user'?'Google sign-in cancelled. Try again when ready.':ex.code==='auth/popup-blocked'?'Allow Google pop-ups and try again.':ex.code?'Could not finish registration. Check your connection and retry.':ex.message

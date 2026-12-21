@@ -6,6 +6,7 @@ async function resolveAccess(identity,employerLogin=false){
  verifiedUid=null;employerOnly=false
  if(!googleProfile(identity))return 'guest'
  const uid=identity.uid
+ await checkAccess(identity)
  const lookup=(...segments)=>cloud.f.getDocFromServer(record(...segments))
  let destination='candidate'
  if(employerLogin)destination='employer'
@@ -27,7 +28,9 @@ async function restoreAccess(identity){
   if(destination==='register'&&!joining)return registerPage()
   if(destination==='employer'&&!joining&&selectedJob===null)page=3
   await refresh()
- }catch{
+ }catch(e){
+  if(e.code==='mokha/suspended'||identity!==firebaseSession.auth.currentUser)return
+  if(identity)return invalidateSession('Session check failed. Please sign in again.')
   note('Could not check your registration. Please sign in again.')
  }
 }
@@ -56,7 +59,9 @@ async function api(op,data){
  const target={jobs:sampleJobs,apps:[],profiles:{},user,isOwner:false,isSigned:!!user,saved:[...ids].map(id=>({id,user:user.email}))}
  if(op==='save'&&user&&db.user?.uid===user.uid){db.saved=target.saved;return}
  if(db.user?.uid!==user?.uid)db=target
- if(cloud)try{await readPortal(target,user?.uid)}catch{note('Unable to load your data. Please refresh.');if(db.user?.uid===user?.uid&&db.user)return}
+ if(cloud)try{await readPortal(target,user?.uid)}catch(e){if(version!==loadVersion)return
+ if(user&&['permission-denied','unauthenticated'].includes(e.code))return invalidateSession('Your access changed. Sign in again.')
+ note('Unable to load your data. Please refresh.');if(db.user?.uid===user?.uid&&db.user)return}
  if(version===loadVersion){db=target;watchMatches()}
 }
 async function connectGoogle(){
@@ -77,9 +82,11 @@ async function connectGoogle(){
  firebaseSession={auth,sdk}
  cloud={f,store}
  sdk.onAuthStateChanged(auth,()=>{
+  if((sessionUid&&sessionUid!==auth.currentUser?.uid)||(user&&auth.currentUser?.uid!==user.uid))clearSession()
+  watchAccess(auth.currentUser)
   recordActivity(true)
   directoryRows=[];staffTab=0
-  if(user&&auth.currentUser?.uid!==user.uid){modal.close();page=0;main.innerHTML='';fitOnly=false;pipelineRows=[];team=[];roles=[];deskVersion++;stopMatches()}
+
   restoreAccess(auth.currentUser).then(()=>{if(!auth.currentUser)offerGoogle()})
  })
 }
@@ -120,7 +127,7 @@ async function login(role='Applicant',done){
   button.disabled=true;loginBusy=true;status.textContent='Finish signing in with Google…'
   try{
    const {sdk,auth}=firebaseSession
-   const result=await sdk.signInWithPopup(auth,new sdk.GoogleAuthProvider())
+   const result=await sdk.signInWithPopup(auth,googleChooser())
    await finishGoogle(result,role,done)
   }catch(e){
    button.disabled=false
@@ -130,14 +137,11 @@ async function login(role='Applicant',done){
 }
 function account(){
  if(!user)return login()
- pop('Your Mokha account','<div class=stack>'+(user.photo?'<img src="'+esc(user.photo)+'" alt="" width=64 height=64 style="border-radius:50%" referrerpolicy=no-referrer>':'')+'<h3>'+esc(user.name)+'</h3><p>'+esc(user.email)+'</p><small>Signed in with Google · Saved jobs are stored on this device.</small>'+btn('Saved jobs','modal.close();go(1)','outline')+btn('Sign out','signOut()','primary')+'</div>')
+ pop('Your Mokha account','<div class=stack>'+(user.photo?'<img src="'+esc(user.photo)+'" alt="" width=64 height=64 style="border-radius:50%" referrerpolicy=no-referrer>':'')+'<h3>'+esc(user.name)+'</h3><p>'+esc(user.email)+'</p><small>Signed in with Google · Saved jobs are stored on this device.</small>'+btn('Saved jobs','modal.close();go(1)','outline')+btn('Request deletion','requestClosure()','outline')+btn('Sign out','signOut()','primary')+'</div>')
 }
 async function signOut(){
  suppressSuggestion()
  recordActivity(false);directoryRows=[]
- verifiedUid=null;accessVersion++
- await firebaseSession.sdk.signOut(firebaseSession.auth)
- await logout()
- note('Signed out')
+ return invalidateSession('Signed out')
 }
 startAuth().catch(()=>{})

@@ -13,9 +13,30 @@ rules_version = '2';
 // submissions/{id}/files/resume is an optional copy shared only while active.
 service cloud.firestore {
  match /databases/{database}/documents {
-  function isAuthenticated(){
+  function verifiedGoogle(){
     return request.auth!=null && request.auth.token.email_verified==true
       && request.auth.token.firebase.sign_in_provider=='google.com';
+  }
+  function isAuthenticated(){
+   return verifiedGoogle() && !exists(/databases/$(database)/documents/suspensions/$(request.auth.uid));
+  }
+  function recent(){
+   return request.auth.token.auth_time is int &&
+    request.time.toMillis() - request.auth.token.auth_time * 1000 < 300000;
+  }
+  match /suspensions/{uid}{
+   allow get: if (verifiedGoogle() && uid==request.auth.uid) || rootAdmin();
+   allow list: if rootAdmin();
+   allow create: if rootAdmin() && recent() && uid!=request.auth.uid &&
+    exists(/databases/$(database)/documents/members/$(uid)) &&
+    request.resource.data.keys().hasOnly(['at']) && request.resource.data.at==request.time;
+   allow delete: if rootAdmin() && recent() && uid!=request.auth.uid;
+  }
+  match /deletionRequests/{uid}{
+   allow get: if isOwner(uid) || rootAdmin();
+   allow list: if rootAdmin();
+   allow create: if isOwner(uid) && recent() &&
+    request.resource.data.keys().hasOnly(['requested']) && request.resource.data.requested==request.time;
   }
   function isOwner(uid){return isAuthenticated() && request.auth.uid==uid;}
   function text(v,n){return v is string && v.size()<=n;}
@@ -77,8 +98,8 @@ service cloud.firestore {
   match /reviewers/{uid}{
    allow get: if rootAdmin() || isOwner(uid);
    allow list: if rootAdmin();
-   allow delete: if rootAdmin() && uid!=request.auth.uid;
-   allow create: if rootAdmin() && uid!=request.auth.uid
+   allow delete: if rootAdmin() && recent() && uid!=request.auth.uid;
+   allow create: if rootAdmin() && recent() && uid!=request.auth.uid
     && request.resource.data.keys().hasOnly(['email','added'])
     && request.resource.data.email==get(/databases/$(database)/documents/members/$(uid)).data.email
     && request.resource.data.added==request.time;
