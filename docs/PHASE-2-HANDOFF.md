@@ -6,6 +6,8 @@
 
 ## Progress · India time
 
+- **21 Dec 2026, 23:27** — Resolved the browser-to-emulator connection error by serving the test app on loopback. Local Chrome passed sign-up, reload, logout, employer approval, posting, suspension and restoration using synthetic identities. The combined run exposed two organizations with a Suspend button. Scoped the test to the intended organization and started a rerun including revocation. The earlier hosted integration run failed and needs a fresh commit. No production or staging changes.
+
 - **21 Dec 2026, 23:22** — Built company profiles, review feedback, resubmission, branch management and recruiter access in [PR #4](https://github.com/mdzakriya100/Mokha/pull/4). Firestore isolation tests passed at d59ea4d. The [f56255e workflow](https://github.com/mdzakriya100/Mokha/actions/runs/50862296992) passed Node and responsive Chrome tests. Full Auth plus Firestore browser verification is pending. Next are suspension checks and integration fixes. No staging or production release.
 
 - **21 Dec 2026, 23:17** — Chrome registration tests passed at 320, 360, 390, 640, 768 and 1440 CSS pixels with simulated Google and Firestore responses. Node and rules tests passed for [04793ed](https://github.com/mdzakriya100/Mokha/actions/runs/50861230158). Confirmed an edit generated issue #3 notification 7921153617. Started Phase 4 on `codex/phase-4-organizations` with organization isolation rules and verification tests in d59ea4d. Next are employer profiles, branch management and recruiter access. No deployment.
