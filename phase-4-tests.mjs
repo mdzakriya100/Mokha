@@ -241,7 +241,7 @@ Start Date: 2026-01-15
         hired: 2,
         rejected: 15
       };
-      return pipeline.applied >= pipeline.reviewed >= pipeline.hired;
+      return pipeline.applied >= pipeline.reviewed && pipeline.reviewed >= pipeline.hired;
     });
 
     // Test 2: Stage order validation
@@ -504,7 +504,7 @@ Start Date: 2026-01-15
 
     if (this.failed === 0) {
       console.log('\n🎉 ALL PHASE 4 TESTS PASSED! 🎉\n');
-      console.log('Phase 4 Status: PRODUCTION READY ✅');
+      console.log('Phase 4 fixture checks passed (not a production-readiness certification).');
     } else {
       console.log(`\n⚠️  ${this.failed} test(s) failed. Review above.`);
     }
@@ -513,4 +513,4 @@ Start Date: 2026-01-15
 
 // Run tests
 const suite = new Phase4TestSuite();
-suite.runAllPhase4Tests().catch(console.error);
+suite.runAllPhase4Tests().then(() => { if (suite.failed) process.exitCode = 1; }).catch(error => { console.error(error); process.exitCode = 1; });
