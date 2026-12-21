@@ -6,7 +6,7 @@ The Firebase build serves the sample catalogue on mokha.web.app. Google sign-in 
 
 Run `node firebase-test.mjs` to build and check the preview with simulated accounts. The production site loads its public Firebase settings from `/__/firebase/init.json`. Google must be enabled and mokha.web.app authorized in Firebase Authentication. To publish after verifying the GitHub commit, use `firebase deploy --only hosting --project mokha-b4646`.
 
-Deploy reviewed Firestore rules before hosting with `firebase deploy --only firestore:rules --project mokha-b4646`. Hyderabad is the initial search city. The Standard database is in Mumbai. The 17 examples accept private practice entries only.
+Deploy reviewed Firestore rules before hosting with `firebase deploy --only firestore:rules --project mokha-b4646`. Nellore is the initial search city. Recently viewed jobs are kept on this device. Pay ranges use live listings only. The printable resume excludes date of birth. The Standard database is in Mumbai. The 23 examples accept private practice entries only.
 
 Use a trusted project administrator account with IAM access to configure the owner field of private/admin with a verified Google email. Clients cannot write that document. The administrator checks the branch and recruiter through independent contact details, then reviews employer registrations and individual job listings before publication. Approved employers manage applications to their own listings. Candidates can save one search for in-app alerts.
 

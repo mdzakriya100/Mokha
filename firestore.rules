@@ -6,7 +6,7 @@ rules_version = '2';
 // week map of weekdays to [start,end] in minutes, resumeName string. All required.
 // files/resume: PDF bytes. submissions/{id}: immutable applicant snapshot, role,
 // owner, dates, weekday choices, optional letter (empty string allowed), status.
-// IDs 0..16 are private practice only. employers/{uid}: business, area, site, email, review.
+// IDs 0..22 are private practice only. employers/{uid}: business, area, site, email, review.
 // employers/{uid}/inbox/{candidate_job}: atomic pointers to live submissions.
 // private/admin: owner email written through IAM. candidates/{uid}/alerts/search: preferences.
 // Jobs have immutable details and a moderation state. Employer decisions exclude practice.
@@ -62,7 +62,7 @@ service cloud.firestore {
    return validSubmission(a) && !('meeting' in a) && string(a.job)==id && a.created==request.time
     && a.email==request.auth.token.email && a.name==p.contact && a.status=='Applied'
     && eligible(p.dob) && a.days.hasOnly(p.week.keys())
-    && (a.practice ? (a.job>=0 && a.job<17 && a.employer=='' && !a.attached)
+    && (a.practice ? (a.job>=0 && a.job<23 && a.employer=='' && !a.attached)
        : (a.job>=1000 && validOpening(id,a)));
   }
   function admin(){return isAuthenticated() && request.auth.token.email==get(/databases/$(database)/documents/private/admin).data.owner;}

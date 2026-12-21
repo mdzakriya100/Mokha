@@ -7,14 +7,31 @@ assert(jobs.length && jobs.every(j=>Number.isInteger(j.id)))
 for(const [id,area] of [[0,'Gachibowli'],[1,'Jubilee Hills'],[2,'Banjara Hills'],[3,'Kondapur'],[5,'Madhapur']]){
  jobs.push({...jobs[id],id:jobs.length,city:'Hyderabad',area})
 }
+
+for(const [id,area,company] of [
+ [0,'Magunta Layout','Coastal Bites'],[1,'Dargamitta','Penny Coffee'],
+ [2,'Mini Bypass','Riverfront Inn'],[3,'Vedayapalem','Playfield Sports'],
+ [5,'Stonehousepet','Pennar Events'],[4,'Trunk Road','Coastal Bites']
+])jobs.push({...jobs[id],id:jobs.length,city:'Nellore',area,company})
 const catalog=JSON.stringify(jobs).replaceAll('<','\\u003c')
 const auth=read('firebase-login.js').replace('PUBLIC_CATALOG',()=>catalog)
-const source=read('index.html')
+const source=read('index.html').replaceAll('\r\n','\n')
 const gmail=read('google-ui.js')
-const hiring=read('hiring.js')+'\n'+gmail.slice(gmail.indexOf('function encode64'),gmail.indexOf('async function invite('))
+const hiring=read('explore.js')+'\n'+read('hiring.js')+'\n'+gmail.slice(gmail.indexOf('function encode64'),gmail.indexOf('async function invite('))
 const controls=source.slice(source.indexOf('const input='),source.indexOf('async function login('))
 const html=source
-  .replace("city='All cities',q=", "city='Hyderabad',q=")
+  .replace("Part-time jobs in India</title>","Part-time jobs in Nellore and across India</title>")
+  .replace(/function directory\(\)\{[\s\S]*?\n\}/,'')
+  .replace("if(page===1)return saved(j)","if(page===1)return saved(j);if(onlyLive&&j.sample)return false")
+  .replace("function reset(){","function reset(){onlyLive=false;")
+  .replace("if(fresh){","if(fresh){onlyLive=false;")
+  .replace("if(!page){\n$('cats')","if(!page){\n$('scope').innerHTML=scopeButtons();$('cats')")
+  .replace("filter(j=>!j.closed&&(!i", "filter(j=>!j.closed&&(!onlyLive||!j.sample)&&(!i")
+  .replace("esc(j.company)+statusLabel(j)", "btn(esc(j.company),'companyPage('+j.id+')','orgLink')+statusLabel(j)")
+  .replace("btn('Companies','directory()')","btn('Companies','directory()')+btn('Salaries','salaries()')")
+  .replace("btn('Employers','employer()','outline')", "btn(user?'Profile':'Register',user?'go(5)':'login()','outline')")
+  .replace("'reset()','logo'","'homeCity()','logo'")
+  .replace("city='All cities',q=", "city='Nellore',q=")
   .replace('[j.id]:[', '[j.id%12]||"#13664f":[')
   .replace(/<div class=intro>.*?<form class=findbar/,()=>"' + cityIntro() + '<form class=findbar")
   .replace('<div id=recent>',"' + nearby() + '<div id=recent>")
@@ -30,7 +47,7 @@ const html=source
   .replace("onclick=\"login('Admin')\"","onclick=\"go(4)\"")
   .replace('!document.hidden&&!modal.open','!document.hidden&&!modal.open&&page!==5')
   .replace("if(user?.role==='Admin'&&page===2)page=4", "if(selectedJob!==null)return jobPage(selectedJob);if(page===5&&user)return profilePage()")
-  .replace("btn('Employers','employer()','outline')","btn('Profile','go(5)','outline')")
+
   .replace("' My availability','profile()'","' My profile','go(5)'")
   .replace("function runSearch(term,place,fresh=false){","function runSearch(term,place,fresh=false){if(selectedJob!==null)go(0)")
   .replace("await api('save',{id})\nlist()", "await api('save',{id})\nif(selectedJob!==null)return jobPage(id);list()")

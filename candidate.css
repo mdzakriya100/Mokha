@@ -38,3 +38,35 @@
 article.listing{border-radius:18px;box-shadow:0 4px 14px #153d2907}
 article.listing:hover{border-color:#77bd9e}
 @media(max-width:740px){.discover .launch{display:block;text-align:center}.launch strong{font-size:9px}.skyline{width:145px;margin:8px auto 0}.places{flex-wrap:nowrap;overflow:auto;justify-content:flex-start}.places .local{flex:none}.discover .findbar{border-radius:20px}.discover .trust{font-size:12px}}
+.scope{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;margin:20px auto 8px}
+.scope button{padding:8px 15px;color:#285144;border-radius:24px;background:#e4eee9;font-size:13px}
+.scope .selected{background:#074737;color:white}
+.scope small{margin-left:10px;color:#476058}
+.orgLink{display:inline-block;color:#00634a;padding:0;font-weight:650;font-size:inherit;text-align:left;overflow-wrap:anywhere}
+.orgLink:hover{text-decoration:underline}
+#companies .related,dialog .related{width:100%;color:#153d34;white-space:normal;overflow-wrap:anywhere}
+dialog .related small{display:block;color:#4f665f;margin-top:4px}
+dialog .related:hover{background:#eefaf4}
+#paper{padding:18px 0;margin:18px 0;border-block:1px solid #c7ded4;overflow-wrap:anywhere}
+#paper h1{font-size:30px;letter-spacing:-1px}
+#paper p{white-space:pre-line}
+#paper h3{margin-top:14px;color:#07543f}
+#appSearch{width:100%;margin:10px 0}
+@media(max-width:1050px){
+ header #head{flex-wrap:wrap;gap:6px}
+ #head nav{display:flex;order:3;width:100%;justify-content:safe center;gap:6px;overflow-x:auto}
+ #head nav button{flex:none;white-space:nowrap;padding:10px 7px}
+}
+@media(max-width:610px){
+ #head nav button{font-size:12px;padding:10px 3px}
+ #head nav button svg{display:none}
+ #head nav{justify-content:space-between}
+ .scope small{margin:5px auto 0;text-align:center}
+}
+@media print{
+ body:has(#paper)>:not(dialog){display:none!important}
+ dialog:has(#paper){position:static!important;overflow:visible!important;max-height:none!important;width:100%;max-width:none;margin:0;padding:0}
+ dialog:has(#paper)::backdrop{background:white}
+ dialog:has(#paper)>:not(#paper){display:none!important}
+ #paper{border:0;margin:0;padding:0;color:#162a23}
+}
