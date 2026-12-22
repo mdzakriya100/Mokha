@@ -9,7 +9,12 @@ const identity=target.outbound?read('one-tap.js'):read('one-tap.js').replace(/^.
 const auth='const runtime='+JSON.stringify(target)+';\n'+identity+'\n'+read('firebase-login.js').replace('PUBLIC_CATALOG',()=>catalog)
 const source=read('index.html').replaceAll('\r\n','\n')
 const gmail=read('google-ui.js')
-const hiring=read('employer.js')+'\n'+read('home.js')+'\n'+read('register.js')+'\n'+read('explore.js')+'\n'+read('hiring.js')+'\n'+read('administration.js')+'\n'+gmail.slice(gmail.indexOf('function encode64'),gmail.indexOf('async function invite('))
+const employerHiring = target.outbound ? read('hiring.js') : read('hiring.js').replace(
+ /function mailPreview\([^\n]*\{[\s\S]*?\n\}/,
+ "function mailPreview(){pop('Delivery disabled','<p>Test environment: Gmail delivery is disabled. No email was sent.</p>')}"
+)
+if(!target.outbound)assert(!employerHiring.includes('gmail.googleapis.com/gmail/v1/users/me/messages/send'))
+const hiring=read('employer.js')+'\n'+read('home.js')+'\n'+read('register.js')+'\n'+read('explore.js')+'\n'+employerHiring+'\n'+read('administration.js')+'\n'+gmail.slice(gmail.indexOf('function encode64'),gmail.indexOf('async function invite('))
 const controls=source.slice(source.indexOf('const input='),source.indexOf('async function login('))
 let html=source
   .replace(/const samples=\[[\s\S]*?const brief=/,'const samples=[]\nconst brief=')
