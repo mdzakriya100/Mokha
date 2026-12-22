@@ -1,12 +1,25 @@
 // Firebase Authentication owns the session. Never store Google access tokens in app data.
 let firebaseSession=null, authReady
 let employerOnly=false,verifiedUid=null,loginBusy=false,accessVersion=0
+async function ensureAccount(identity,employerLogin=false){
+ if(!googleProfile(identity)||firebaseSession?.auth.currentUser?.uid!==identity.uid)throw Error('Verified Google sign-in required.')
+ const {f,store}=cloud,ref=record('users',identity.uid)
+ await f.runTransaction(store,async tx=>{
+  const current=await tx.get(ref)
+  if(current.exists()){
+   if(current.data().status!=='active')throw Object.assign(Error('Your account is not active.'),{code:'mokha/suspended'})
+   return
+  }
+  tx.set(ref,{uid:identity.uid,email:identity.email,role:employerLogin?'employer':'candidate',status:'active',emailVerified:true,createdAt:f.serverTimestamp(),lastLoginAt:f.serverTimestamp(),loginCount:1})
+ })
+}
 async function resolveAccess(identity,employerLogin=false){
  const version=++accessVersion
  verifiedUid=null;employerOnly=false
  if(!googleProfile(identity))return 'guest'
  const uid=identity.uid
  await checkAccess(identity)
+ await ensureAccount(identity,employerLogin)
  const lookup=(...segments)=>cloud.f.getDocFromServer(record(...segments))
  let destination='candidate'
  if(employerLogin)destination='employer'
