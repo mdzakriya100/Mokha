@@ -204,9 +204,11 @@ service cloud.firestore {
    }
    allow read: if isOwner(uid) || isAdmin();
    allow create: if isOwner(uid) && userActive() && validCandidate(request.resource.data)
+    && request.resource.data.get('mobileVerified',false)==false
     && request.resource.data.userId==uid && request.resource.data.email==request.auth.token.email
     && request.resource.data.createdAt==request.time && request.resource.data.updatedAt==request.time;
    allow update: if isOwner(uid) && userActive() && validCandidate(request.resource.data)
+    && request.resource.data.get('mobileVerified',false)==resource.data.get('mobileVerified',false)
     && request.resource.data.userId==uid && request.resource.data.email==resource.data.email
     && request.resource.data.createdAt==resource.data.createdAt
     && request.resource.data.updatedAt==request.time;
