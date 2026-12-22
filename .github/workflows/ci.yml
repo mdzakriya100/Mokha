@@ -24,6 +24,7 @@ jobs:
       - run: node interview-ui-regression.mjs
       - run: node firebase-test.mjs
       - run: node foundation-test.mjs
+      - run: node forms-ui-test.mjs
   firestore-security:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -37,4 +38,4 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: npm install --ignore-scripts --no-save --no-audit --no-fund firebase-tools@14.22.0 firebase@12.4.0 @firebase/rules-unit-testing@5.0.0
-      - run: node_modules/.bin/firebase emulators:exec --only firestore --project demo-mokha --config firebase.local.json "node account-rules-test.mjs"
+      - run: node_modules/.bin/firebase emulators:exec --only firestore --project demo-mokha --config firebase.local.json "node account-rules-test.mjs && node rules-phase2.mjs"
