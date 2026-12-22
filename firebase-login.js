@@ -116,6 +116,7 @@ async function login(role='Applicant',done){
  const button=$('googleContinue'),status=$('authStatus')
  try{await startAuth()}catch(e){status.textContent=e.message;return}
  button.disabled=false;status.textContent='No separate Mokha password needed.'
+ if(role==='Employer'&&$('employerRegister'))$('employerRegister').disabled=false
  button.onclick=async()=>{
   button.disabled=true;loginBusy=true;status.textContent='Finish signing in with Google…'
   try{
