@@ -27,6 +27,7 @@ async function open(role){
  const page=await browser.newPage({viewport:{width:390,height:850}})
  page.setDefaultTimeout(12000)
  page.on('pageerror',e=>errors.push(e.name))
+ page.on('console',m=>{if(m.type()==='error')console.log('Browser error',m.text().slice(0,260))})
 
   page.on('response',res=>{if(res.status()>=400){const url=new URL(res.url());console.log('HTTP',res.status(),url.pathname.split('/').slice(0,5).join('/'))}})
  await page.goto(base+role)
@@ -57,7 +58,8 @@ try{
  await candidate.locator('[name=experience]').first().check()
  await candidate.check('[name=Mon]');await candidate.check('[name=Tue]')
  await candidate.click('#joinButton')
- console.log('Candidate registration result:',await candidate.locator('#joinError').textContent())
+ await candidate.waitForTimeout(800)
+ console.log('Candidate registration result:',await candidate.locator('#joinError').textContent(),await candidate.evaluate(()=>({auth:firebaseSession?.auth.currentUser?.uid,user:user?.uid,verifiedUid,joining})))
  await candidate.getByText('Recommended jobs',{exact:true}).first().waitFor()
  await candidate.reload()
  await candidate.waitForFunction(()=>profileOf()?.contact==='Test Candidate')
