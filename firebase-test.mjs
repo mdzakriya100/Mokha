@@ -79,8 +79,10 @@ const person={uid:'abc',emailVerified:true,email:'one@example.com',providerData:
 const sdk={GoogleAuthProvider:class {setCustomParameters(){}},async signInWithPopup(){auth.currentUser=person;return {user:person}},async signOut(){auth.currentUser=null}}
 context.setup({auth,sdk})
 const read=code=>runInNewContext(code,context)
+const accountWrites=new Map()
 context.existingStore={store:'mock',f:{
  doc:(...parts)=>parts.join('/'),collection:()=>'',query:()=>'',limit:()=>0,where:()=>'',getDocs:async()=>({docs:[]}),
+ serverTimestamp:()=>new Date(),runTransaction:async(store,fn)=>{const changes=[];const tx={get:async ref=>({exists:()=>accountWrites.has(ref),data:()=>accountWrites.get(ref)}),set:(ref,value)=>changes.push(()=>accountWrites.set(ref,value))};const result=await fn(tx);for(const change of changes)change();return result},
  getDocFromServer:async ref=>({exists:()=>ref==='mock/candidates/abc'}),
  getDoc:async()=>({exists:()=>false})
 }}
