@@ -28,7 +28,7 @@ async function open(role){
  page.setDefaultTimeout(12000)
  page.on('pageerror',e=>errors.push(e.name))
 
-  page.on('response',res=>{if(res.status()>=400)console.log('HTTP',res.status(),new URL(res.url()).origin)})
+  page.on('response',res=>{if(res.status()>=400){const url=new URL(res.url());console.log('HTTP',res.status(),url.pathname.split('/').slice(0,5).join('/'))}})
  await page.goto(base+role)
  await page.evaluate(()=>startAuth().then(()=>true))
  console.log('Connected development app to emulators')
@@ -57,6 +57,7 @@ try{
  await candidate.locator('[name=experience]').first().check()
  await candidate.check('[name=Mon]');await candidate.check('[name=Tue]')
  await candidate.click('#joinButton')
+ console.log('Candidate registration result:',await candidate.locator('#joinError').textContent())
  await candidate.getByText('Recommended jobs',{exact:true}).first().waitFor()
  await candidate.reload()
  await candidate.waitForFunction(()=>profileOf()?.contact==='Test Candidate')
