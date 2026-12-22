@@ -382,7 +382,7 @@ mf.getDocsFromServer=async key=>({docs:[{id:'second',data:()=>({
  submissions:{title:'Hiring assistant',company:'Real business',status:'Applied',days:['Thu']},
  reviewers:{email:'reviewer@example.com'}
 })[key]}]})
-for(const [i,match] of [[1,/Recently active/],[2,/09:00 - 12:30/],[3,/Hiring assistant/],[4,/Remove admin/]]){
+for(const [i,match] of [[1,/Suspended/],[2,/09:00 - 12:30/],[3,/Hiring assistant/],[4,/Remove admin/]]){
  read('staffTab='+i)
  await context.admin()
  assert.match(el('records').innerHTML,match)
