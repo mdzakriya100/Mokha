@@ -130,7 +130,7 @@ context.applyJob(0)
 assert.match(el('main').innerHTML,/Weekly availability/)
 const writes=new Map()
 const batch={set:(k,v)=>writes.set(k,v),delete:k=>writes.delete(k),update:(k,v)=>writes.set(k,{...writes.get(k),...v}),commit:async()=>{}}
-context.mockStore={store:'mock',f:{doc:(...parts)=>parts.join('/'),writeBatch:()=>batch,serverTimestamp:()=>({toDate:()=>new Date()}),Bytes:{fromUint8Array:x=>x}}}
+context.mockStore={store:'mock',f:{doc:(...parts)=>parts.join('/'),writeBatch:()=>batch,runTransaction:async(store,fn)=>{const changes=[];const tx={get:async key=>({exists:()=>writes.has(key),data:()=>writes.get(key)}),set:(key,value)=>changes.push(()=>writes.set(key,value)),update:(key,value)=>changes.push(()=>writes.set(key,{...writes.get(key),...value}))};const result=await fn(tx);for(const change of changes)change();return result},serverTimestamp:()=>({toDate:()=>new Date()}),Bytes:{fromUint8Array:x=>x}}}
 read('cloud=mockStore')
 const dob=(new Date().getUTCFullYear()-20)+'-01-01'
 const registration={contact:'Asha',dob,experience:'Fresher',city:'Nellore',mobile:'9876543210',Mon:true,Tue:true,start:'16:00',end:'22:00'}
