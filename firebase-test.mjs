@@ -76,11 +76,13 @@ context.reset()
 assert.doesNotMatch(el('main').innerHTML,/My availability/)
 const auth={currentUser:null}
 const person={uid:'abc',emailVerified:true,email:'one@example.com',providerData:[{providerId:'google.com',uid:'oauth1',displayName:'Asha Rao'}]}
-const sdk={GoogleAuthProvider:class {},async signInWithPopup(){auth.currentUser=person;return {user:person}},async signOut(){auth.currentUser=null}}
+const sdk={GoogleAuthProvider:class {setCustomParameters(){}},async signInWithPopup(){auth.currentUser=person;return {user:person}},async signOut(){auth.currentUser=null}}
 context.setup({auth,sdk})
 const read=code=>runInNewContext(code,context)
+const accountWrites=new Map()
 context.existingStore={store:'mock',f:{
  doc:(...parts)=>parts.join('/'),collection:()=>'',query:()=>'',limit:()=>0,where:()=>'',getDocs:async()=>({docs:[]}),
+ serverTimestamp:()=>new Date(),runTransaction:async(store,fn)=>{const changes=[];const tx={get:async ref=>({exists:()=>accountWrites.has(ref),data:()=>accountWrites.get(ref)}),set:(ref,value)=>changes.push(()=>accountWrites.set(ref,value))};const result=await fn(tx);for(const change of changes)change();return result},
  getDocFromServer:async ref=>({exists:()=>ref==='mock/candidates/abc'}),
  getDoc:async()=>({exists:()=>false})
 }}
@@ -103,7 +105,7 @@ assert.match(el('main').innerHTML,/Experienced/)
 context.leaveRegistration()
 await context.save(17)
 await el('googleContinue').onclick()
-assert.equal(store.get('mokha:saved:abc'),'[17]')
+assert.equal(store.get('mokha:saved:abc'),'[17]', 'Google popup flow: '+String(el('authStatus').textContent||'')+'; user='+String(context.current()?.uid||'none'))
 await context.save(17)
 context.runSearch('barista','Pune')
 context.runSearch('Crew','Nellore')
@@ -130,7 +132,7 @@ context.applyJob(0)
 assert.match(el('main').innerHTML,/Weekly availability/)
 const writes=new Map()
 const batch={set:(k,v)=>writes.set(k,v),delete:k=>writes.delete(k),update:(k,v)=>writes.set(k,{...writes.get(k),...v}),commit:async()=>{}}
-context.mockStore={store:'mock',f:{doc:(...parts)=>parts.join('/'),writeBatch:()=>batch,serverTimestamp:()=>({toDate:()=>new Date()}),Bytes:{fromUint8Array:x=>x}}}
+context.mockStore={store:'mock',f:{doc:(...parts)=>parts.join('/'),writeBatch:()=>batch,runTransaction:async(store,fn)=>{const changes=[];const tx={get:async key=>({exists:()=>writes.has(key),data:()=>writes.get(key)}),set:(key,value)=>changes.push(()=>writes.set(key,value)),update:(key,value)=>changes.push(()=>writes.set(key,{...writes.get(key),...value}))};const result=await fn(tx);for(const change of changes)change();return result},serverTimestamp:()=>({toDate:()=>new Date()}),Bytes:{fromUint8Array:x=>x}}}
 read('cloud=mockStore')
 const dob=(new Date().getUTCFullYear()-20)+'-01-01'
 const registration={contact:'Asha',dob,experience:'Fresher',city:'Nellore',mobile:'9876543210',Mon:true,Tue:true,start:'16:00',end:'22:00'}
@@ -382,7 +384,7 @@ mf.getDocsFromServer=async key=>({docs:[{id:'second',data:()=>({
  submissions:{title:'Hiring assistant',company:'Real business',status:'Applied',days:['Thu']},
  reviewers:{email:'reviewer@example.com'}
 })[key]}]})
-for(const [i,match] of [[1,/Recently active/],[2,/09:00 - 12:30/],[3,/Hiring assistant/],[4,/Remove admin/]]){
+for(const [i,match] of [[1,/Suspended/],[2,/09:00 - 12:30/],[3,/Hiring assistant/],[4,/Remove admin/]]){
  read('staffTab='+i)
  await context.admin()
  assert.match(el('records').innerHTML,match)

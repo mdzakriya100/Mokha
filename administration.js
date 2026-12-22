@@ -56,13 +56,15 @@ async function loadDirectory(){
  const fetchRows=async query=>docs(await f.getDocsFromServer(query))
  const source=[null,()=>table('members'),()=>table('candidates'),
   ()=>f.query(f.collectionGroup(store,'submissions'),f.where('practice','==',false)),()=>table('reviewers')]
- const [rows,people,admins]=await Promise.all([
+ const [rows,people,admins,blocked,requests]=await Promise.all([
   fetchRows(source[tab]()),tab===2?fetchRows(table('members')):[],
-  tab===1?fetchRows(table('reviewers')):[]])
+  tab===1?fetchRows(table('reviewers')):[],
+  tab===1?fetchRows(table('suspensions')):[],tab===1?fetchRows(table('deletionRequests')):[]])
  if(page!==4||run!==deskVersion||uid!==user?.uid||!db.rootAdmin)return
  const members=new Map(people.map(m=>[m.id,m.email]))
  const grants=new Set(admins.map(m=>m.id))
- directoryRows=rows.map(r=>({...r,memberEmail:members.get(r.id),reviewer:grants.has(r.id)}))
+ const suspended=new Set(blocked.map(m=>m.id)),deletions=new Map(requests.map(m=>[m.id,m.requested]))
+ directoryRows=rows.map(r=>({...r,suspended:suspended.has(r.id),requested:deletions.get(r.id),memberEmail:members.get(r.id),reviewer:grants.has(r.id)}))
  const stamp=r=>(r.seen||r.updated||r.added)?.toMillis?.()||0
  directoryRows.sort((a,b)=>stamp(b)-stamp(a))
  const hints=['','Activity is updated every four minutes on visible pages. Recently active means seen within five minutes. Tracking began with this release.','Open a profile to review contact details, skills and availability.','Live applications across all stages, including withdrawals.','To add an admin, open Users and choose a verified account. Admins can review employers and jobs. Only you can manage access and see private records.']
@@ -75,15 +77,16 @@ async function loadDirectory(){
 function drawRecords(term){
  if(!db.rootAdmin||page!==4)return
  const lines=directoryRows.map((r,i)=>{
-  const fields=staffTab===1?{Name:r.name,Email:r.email,Activity:memberStatus(r),'Last seen (IST)':staffDate(r.seen),Access:r.id===user.uid?'Owner':r.reviewer?'Admin':'Member'}:
+  const fields=staffTab===1?{Name:r.name,Email:r.email,Activity:r.suspended?'Suspended':memberStatus(r),'Deletion request (IST)':r.requested?staffDate(r.requested):'None','Last seen (IST)':staffDate(r.seen),Access:r.id===user.uid?'Owner':r.reviewer?'Admin':'Member'}:
    staffTab===2?{Name:r.contact,Email:r.memberEmail,City:r.city,Mobile:r.mobile,'Date of birth':r.dob,College:r.college,Experience:r.experience,Skills:r.skills,Bio:r.bio,Availability:Object.entries(r.week||{}).map(([day,v])=>day+' '+hhmm(v[0])+' - '+hhmm(v[1])).join(', '),Resume:r.resumeName}:
    staffTab===3?{Role:r.title,Company:r.company,Status:r.status,Applicant:r.name,Email:r.email,Days:r.days?.join(', '),Letter:r.letter,Interview:r.meeting,Resume:r.attached?'Attached':'None','Applied (IST)':staffDate(r.created),'Updated (IST)':staffDate(r.updated),'Job ID':r.job,'Employer ID':r.employer}:
    {Email:r.email,'Added (IST)':staffDate(r.added)}
   fields[staffTab===3?'Application ID':'User ID']=r.id
   const values=Object.values(fields)
   if(!normal(values.join(' ')).includes(normal(term)))return ''
-  const action=staffTab===4?btn('Remove admin','changeReviewer('+i+',false)','outline'):
-   staffTab===1&&r.id!==user.uid&&!r.reviewer?btn('Add admin','changeReviewer('+i+',true)','outline'):''
+  let action=staffTab===4?btn('Remove admin','changeReviewer('+i+',false)','outline'):
+   staffTab===1&&r.id!==user.uid&&!r.reviewer&&!r.suspended?btn('Add admin','changeReviewer('+i+',true)','outline'):''
+  if(staffTab===1&&r.id!==user.uid)action+=btn(r.suspended?'Restore access':'Suspend access','changeSuspension('+i+')','outline')
   return '<details class="box staffRecord"><summary>'+values.slice(0,3).filter(Boolean).map(esc).join(' &middot; ')+'</summary><dl>'+
     Object.entries(fields).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v||'Unavailable')+'</dd>').join('')+'</dl>'+action+'</details>'
  }).filter(Boolean)
@@ -94,9 +97,23 @@ function changeReviewer(i,grant){
  if(!db.rootAdmin||page!==4||staffTab!==(grant?1:4)||!row||row.id===user.uid)return
  const label=grant?'Add admin':'Remove admin'
  form(label,'<p>'+esc(row.email)+'</p><p>'+(grant?'This account can view employer contact details, approve or suspend employers and publish or hide jobs.':'This account will lose reviewer permissions.')+'</p>',label,async()=>{
+  await recheckAccount()
   const ref=record('reviewers',row.id),{f}=cloud
   if(grant)await f.setDoc(ref,{email:row.email,added:f.serverTimestamp()})
   else await f.deleteDoc(ref)
   modal.close();switchStaff(4)
+ })
+}
+
+function changeSuspension(i){
+ const row=directoryRows[i]
+ if(!db.rootAdmin||page!==4||staffTab!==1||!row||row.id===user.uid)return
+ const label=row.suspended?'Restore account access':'Suspend account access'
+ form(label,'<p>'+esc(row.email)+'</p><p>This changes access to private Mokha data. Public jobs remain visible. No records will be deleted.</p>','Confirm with Google',async()=>{
+  await recheckAccount()
+  const ref=record('suspensions',row.id),{f}=cloud
+  if(row.suspended)await f.deleteDoc(ref)
+  else await f.setDoc(ref,{at:f.serverTimestamp()})
+  modal.close();switchStaff(1)
  })
 }

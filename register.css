@@ -41,3 +41,28 @@ body:has(.joinLayout){background:var(--mk-canvas);color:var(--mk-ink)}
 #joinButton:disabled{opacity:.65}
 @media(max-width:870px){.joinLayout{grid-template-columns:minmax(0,660px);gap:18px;margin:20px auto}.joinLayout>aside{order:2;position:static;margin:0}.joinLayout aside svg{display:none}}
 @media(max-width:540px){.joinLayout>section,.joinLayout>aside{padding:20px 15px}.joinPair,.joinTypes{gap:8px}.joinDays{gap:3px}#joinForm .joinDays span{font-size:11px;padding:12px 0}#joinForm fieldset span{padding:10px 7px}#joinForm input,#joinForm select{font-size:14px;padding:10px 6px}.signupLine{font-size:12px}.joinBrand{font-size:25px}#joinForm>.joinPair:first-of-type{grid-template-columns:1fr}.joinTypes svg{display:none}}
+
+/* Keep focus and validation visible under the sticky header. */
+#joinForm,#joinForm label,#joinForm legend,.joinLayout>section,.joinLayout>aside{min-width:0}
+#joinForm{grid-template-columns:minmax(0,1fr)}
+#joinForm :is(input,select,button),#joinError{scroll-margin-block:150px 36px}
+#joinForm .joinDays span{min-height:44px;display:grid;place-items:center}
+#joinForm .joinTypes span{overflow-wrap:anywhere}
+#joinForm fieldset input{z-index:1}
+#joinForm fieldset input:focus-visible+span{outline:3px solid var(--mk-ring);outline-offset:2px}
+#joinError:not(:empty),.bizCard .error:not(:empty){padding:12px 14px;background:#fff3f2;border-left:4px solid currentColor;text-align:left;overflow-wrap:anywhere;border-radius:6px}
+#joinForm input:user-invalid,.bizCard input:user-invalid{border-color:#a92839}
+#joinForm[aria-busy=true] button,.bizCard button:disabled{cursor:wait;opacity:.7}
+#head:has(.joinBrand) button{min-height:44px}
+@media(max-width:600px){
+ #head:has(.joinBrand){flex-wrap:wrap;justify-content:space-between}
+ #head .signupLine{font-size:13px}
+ #joinForm :is(input,select){font-size:16px}
+ #joinForm .joinDays{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+ #joinForm .joinDays span{font-size:14px}
+ .joinLayout{margin-top:14px}
+}
+@media(max-width:380px){
+ .joinPair,.joinTypes{grid-template-columns:minmax(0,1fr)}
+ #head .signupLine{order:3;width:100%;text-align:center}
+}

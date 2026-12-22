@@ -35,5 +35,11 @@ try {
  await assertSucceeds(setDoc(candidateRef,candidateProfile))
  await assertFails(updateDoc(candidateRef,{mobileVerified:true,updatedAt:serverTimestamp()}))
 
- console.log('15 account and phone-verification checks passed')
+ const legacyActor=actor('legacycandidate')
+ await assertSucceeds(setDoc(doc(legacyActor,'users/legacycandidate'),profile('legacycandidate','candidate')))
+ await assertSucceeds(setDoc(doc(legacyActor,'candidates/legacycandidate'),{
+  mobile:'',experience:'Fresher',contact:'Test Candidate',dob:'2004-01-01',city:'Nellore',
+  college:'',skills:'',bio:'',week:{Mon:[960,1320],Tue:[960,1320]},resumeName:''
+ }))
+ console.log('17 account, legacy candidate and phone-verification checks passed')
 } finally {await env.cleanup()}
