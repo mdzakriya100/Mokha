@@ -23,6 +23,7 @@ jobs:
       - run: node interview-service-regression.mjs
       - run: node interview-ui-regression.mjs
       - run: node firebase-test.mjs
+      - run: node foundation-test.mjs
   firestore-security:
     runs-on: ubuntu-latest
     timeout-minutes: 10
