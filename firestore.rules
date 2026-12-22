@@ -261,6 +261,8 @@ service cloud.firestore {
     && c.status in ['incomplete','complete','suspended'] && c.createdAt is timestamp && c.updatedAt is timestamp;
    }
    allow read: if isOwner(uid) || isAdmin();
+   // Preserve the existing Hosting profile schema during migration.
+   allow create,update: if isOwner(uid) && userActive() && validProfile(request.resource.data);
    allow create: if isOwner(uid) && userActive() && validCandidate(request.resource.data)
     && request.resource.data.get('mobileVerified',false)==false
     && request.resource.data.userId==uid && request.resource.data.email==request.auth.token.email
