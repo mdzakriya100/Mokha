@@ -76,7 +76,7 @@ context.reset()
 assert.doesNotMatch(el('main').innerHTML,/My availability/)
 const auth={currentUser:null}
 const person={uid:'abc',emailVerified:true,email:'one@example.com',providerData:[{providerId:'google.com',uid:'oauth1',displayName:'Asha Rao'}]}
-const sdk={GoogleAuthProvider:class {},async signInWithPopup(){auth.currentUser=person;return {user:person}},async signOut(){auth.currentUser=null}}
+const sdk={GoogleAuthProvider:class {setCustomParameters(){}},async signInWithPopup(){auth.currentUser=person;return {user:person}},async signOut(){auth.currentUser=null}}
 context.setup({auth,sdk})
 const read=code=>runInNewContext(code,context)
 context.existingStore={store:'mock',f:{
