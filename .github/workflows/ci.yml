@@ -38,5 +38,5 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - run: npm install --ignore-scripts --no-save --no-audit --no-fund firebase-tools@14.22.0 firebase@12.4.0 @firebase/rules-unit-testing@5.0.0
-      - run: node_modules/.bin/firebase emulators:exec --only firestore --project demo-mokha --config firebase.local.json "node account-rules-test.mjs && node rules-phase2.mjs"
+      - run: npm install --ignore-scripts --no-save --no-audit --no-fund firebase-tools@14.22.0 firebase@12.4.0 @firebase/rules-unit-testing@5.0.0 esbuild@0.25.10 playwright@1.56.1
+      - run: node_modules/.bin/firebase emulators:exec --only auth,firestore --project demo-mokha --config firebase.local.json "node account-rules-test.mjs && node rules-phase2.mjs && node firebase-preview.mjs development && CHROME_PATH=\"$(command -v google-chrome)\" node organization-browser.mjs"
