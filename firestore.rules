@@ -106,15 +106,8 @@ service cloud.firestore {
 
   // Mobile verification: OTP verification state for phone numbers
   match /mobileVerification/{uid}{
-   function validVerification(v){
-    return v.keys().hasOnly(['uid','mobileNumber','otpHash','otpExpires','verified','attemptCount','createdAt'])
-    && validateMobile(v.mobileNumber) && v.otpExpires is timestamp && v.verified is bool
-    && v.attemptCount is int && v.createdAt is timestamp;
-   }
-   allow read: if isOwner(uid);
-   allow create,update: if isOwner(uid) && validVerification(request.resource.data)
-    && request.resource.data.uid==uid;
-   allow delete: if isOwner(uid) || isAdmin();
+   // Only a trusted server may issue and verify phone challenges.
+   allow read, write: if false;
   }
 
   // Audit logs: Immutable audit trail for security events
