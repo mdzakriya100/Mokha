@@ -42,6 +42,8 @@ try {
   assert.equal(await field('contact').inputValue(),'Test Candidate')
   await click('For employers')
   await check('employer login')
+  // The offline test cannot call Google's SDK; explicitly resolve simulated Auth readiness.
+  await page.evaluate(async()=>{startAuth=async()=>{};await login('Employer')})
   await click('Register as employer')
   assert.match(await page.locator('#authStatus').innerText(),/cancelled/i)
   await page.evaluate(()=>{
