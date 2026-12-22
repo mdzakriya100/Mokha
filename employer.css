@@ -32,3 +32,32 @@ body:has(.bizCard){background:linear-gradient(135deg,#fafbfc,#f0f6ff);min-height
 .bizStart{border-top:1px solid #e4e9f3;padding-top:22px}
 .bizStart p{font-size:14px;margin:8px auto 16px}
 @media(max-width:600px){.bizCard{padding:25px 18px}.bizSteps{gap:8px;margin-bottom:20px}.bizSteps span{font-size:13px;gap:6px}.bizSteps i{width:22px}.bizWrap{margin-top:24px}.bizCard h1{font-size:22px}.bizSteps span:before{width:13px;height:13px}}
+
+.bizCard,.bizCard :is(label,fieldset,form),.bizPhone,.bizSteps span{min-width:0;overflow-wrap:anywhere}
+.bizSteps span:before{flex:none}
+.bizCard :is(input,button,select,h1),#bizError{scroll-margin-block:150px 32px}
+.bizCard .bizKinds label,.bizButtons button,.bizCard small button{min-height:44px}
+.bizCard .bizKinds label{cursor:pointer}
+.bizKinds input{flex:none}
+.bizCard .bizPhone:focus-within{outline:3px solid var(--mk-ring);outline-offset:2px}
+.bizCard .bizPhone input:focus-visible{outline:none!important;box-shadow:none}
+.bizCard small button{padding:0 6px}
+.bizCard input[readonly]{text-overflow:ellipsis}
+@media(max-width:600px){
+ .bizCard input:not([type=radio]),.bizCard select{font-size:16px}
+ .bizSteps{align-items:flex-start}
+ .bizSteps i{margin-top:9px;flex-shrink:1}
+ .bizButtons{flex-wrap:wrap-reverse;gap:8px}
+ .bizButtons button{width:100%}
+ .bizLogin{margin:24px auto}
+}
+.orgPanel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start;margin:18px 0}
+.orgPanel .box{overflow-wrap:anywhere;min-width:0}
+.orgPanel summary{cursor:pointer;color:var(--mk-brand);font-weight:700;padding:6px 0}
+.orgPanel details[open]{grid-column:1/-1}
+.orgPanel details[open]>*,.orgLine{margin-block:12px}
+.orgLine{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--mk-line);padding-top:12px}
+.orgInfo{display:grid;grid-template-columns:minmax(86px,27%) minmax(0,1fr);gap:10px;overflow-wrap:anywhere;text-align:left}
+.orgInfo dd{margin:0}
+.orgInfo dt{color:var(--mk-muted)}
+@media(max-width:740px){.orgPanel{grid-template-columns:minmax(0,1fr)}}
