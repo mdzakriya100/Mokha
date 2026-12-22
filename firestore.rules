@@ -158,8 +158,8 @@ service cloud.firestore {
   match /reviewers/{uid}{
    allow get: if rootAdmin() || isOwner(uid);
    allow list: if rootAdmin();
-   allow delete: if rootAdmin() && uid!=request.auth.uid;
-   allow create: if rootAdmin() && uid!=request.auth.uid
+   allow delete: if rootAdmin() && recent() && uid!=request.auth.uid;
+   allow create: if rootAdmin() && recent() && uid!=request.auth.uid
     && request.resource.data.keys().hasOnly(['email','added'])
     && request.resource.data.email==get(/databases/$(database)/documents/members/$(uid)).data.email
     && request.resource.data.added==request.time;
