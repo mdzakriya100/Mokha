@@ -29,5 +29,11 @@ try {
  await assertSucceeds(getDocFromServer(doc(root,'users/other')))
  await assertSucceeds(updateDoc(doc(root,'users/other'),{status:'active'}))
  await assertFails(setDoc(doc(a,'mobileVerification/alex'),{uid:'alex',mobileNumber:'9000000000',verified:true,otpExpires:serverTimestamp(),attemptCount:0,createdAt:serverTimestamp()}))
- console.log('12 account checks passed')
+ const candidateRef=doc(a,'candidates/alex')
+ const candidateProfile={userId:'alex',email:'alex@example.test',mobileNumber:'',mobileVerified:false,status:'incomplete',createdAt:serverTimestamp(),updatedAt:serverTimestamp()}
+ await assertFails(setDoc(candidateRef,{...candidateProfile,mobileVerified:true}))
+ await assertSucceeds(setDoc(candidateRef,candidateProfile))
+ await assertFails(updateDoc(candidateRef,{mobileVerified:true,updatedAt:serverTimestamp()}))
+
+ console.log('15 account and phone-verification checks passed')
 } finally {await env.cleanup()}
