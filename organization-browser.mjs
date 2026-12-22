@@ -59,7 +59,7 @@ try{
  await candidate.check('[name=Mon]');await candidate.check('[name=Tue]')
  await candidate.click('#joinButton')
  await candidate.waitForTimeout(800)
- console.log('Candidate registration result:',await candidate.locator('#joinError').textContent(),await candidate.evaluate(()=>({auth:firebaseSession?.auth.currentUser?.uid,user:user?.uid,verifiedUid,joining})))
+ console.log('Candidate registration result:',await candidate.locator('#joinError').count()?await candidate.locator('#joinError').textContent():'form closed',await candidate.evaluate(()=>({signedIn:!!firebaseSession?.auth.currentUser,user:!!user,verified:!!verifiedUid,joining,page})))
  await candidate.getByText('Recommended jobs',{exact:true}).first().waitFor()
  await candidate.reload()
  await candidate.waitForFunction(()=>profileOf()?.contact==='Test Candidate')
