@@ -21,29 +21,28 @@ try {
  }
  await assertSucceeds(setDoc(ref,profile('alex','candidate')))
  await assertSucceeds(setDoc(doc(actor('business'),'users/business'),profile('business','employer')))
- await assertSucceeds(updateDoc(ref,{lastLoginAt:serverTimestamp(),loginCount:2}))
+ await assertFails(updateDoc(ref,{lastLoginAt:serverTimestamp(),loginCount:2}))
  await assertFails(updateDoc(ref,{role:'admin'}))
  await assertFails(updateDoc(doc(actor('other'),'users/other'),{status:'active'}))
  await assertFails(getDocFromServer(doc(actor('legacy'),'users/other')))
  await assertFails(getDocFromServer(doc(a,'users/other')))
  await assertSucceeds(getDocFromServer(doc(root,'users/other')))
- await assertSucceeds(updateDoc(doc(root,'users/other'),{status:'active'}))
+ await assertFails(updateDoc(doc(root,'users/other'),{status:'active'}))
  await assertFails(setDoc(doc(a,'mobileVerification/alex'),{uid:'alex',mobileNumber:'9000000000',verified:true,otpExpires:serverTimestamp(),attemptCount:0,createdAt:serverTimestamp()}))
  const candidateRef=doc(a,'candidates/alex')
  const candidateProfile={userId:'alex',email:'alex@example.test',mobileNumber:'',mobileVerified:false,status:'incomplete',createdAt:serverTimestamp(),updatedAt:serverTimestamp()}
  await assertFails(setDoc(candidateRef,{...candidateProfile,mobileVerified:true}))
- await assertSucceeds(setDoc(candidateRef,candidateProfile))
- await assertFails(updateDoc(candidateRef,{mobileVerified:true,updatedAt:serverTimestamp()}))
+ await assertFails(setDoc(candidateRef,candidateProfile))
 
  const legacyActor=actor('legacycandidate')
  await assertSucceeds(setDoc(doc(legacyActor,'users/legacycandidate'),profile('legacycandidate','candidate')))
  await assertSucceeds(setDoc(doc(legacyActor,'candidates/legacycandidate'),{
   mobile:'',experience:'Fresher',contact:'Test Candidate',city:'Nellore',
-  college:'',skills:'',bio:'',week:{Mon:[960,1320],Tue:[960,1320]},resumeName:''
+  college:'',skills:'',bio:'',week:{Mon:[960,1320],Tue:[960,1320]},resumeName:'',created:serverTimestamp(),updated:serverTimestamp()
  }))
  await assertFails(setDoc(doc(legacyActor,'candidates/legacycandidate'),{
   mobile:'',experience:'Fresher',contact:'Test Candidate',dob:'2004-01-01',city:'Nellore',
-  college:'',skills:'',bio:'',week:{Mon:[960,1320],Tue:[960,1320]},resumeName:''
+  college:'',skills:'',bio:'',week:{Mon:[960,1320],Tue:[960,1320]},resumeName:'',created:serverTimestamp(),updated:serverTimestamp()
  }))
- console.log('18 account, legacy candidate, birth-date and phone-verification checks passed')
+ console.log('Account, candidate profile, birth-date and phone-verification checks passed')
 } finally {await env.cleanup()}

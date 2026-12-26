@@ -48,7 +48,7 @@ try {
   assert.match(await page.locator('#authStatus').innerText(),/cancelled/i)
   await page.evaluate(()=>{
    user={uid:'test',name:'Test Employer',email:'a'.repeat(57)+'@example.test'}
-   cloud={f:{doc:(...parts)=>parts.join('/'),setDoc:async(_,data)=>{window.savedEmployer=data}}}
+   cloud={f:{serverTimestamp:()=>'server time',doc:(...parts)=>parts.join('/'),setDoc:async(_,data)=>{window.savedEmployer=data}}}
    registerCompany()
   })
   await check('basic')
@@ -73,6 +73,7 @@ try {
   const saved=await page.evaluate(()=>window.savedEmployer)
   assert.equal(saved.review,'Pending')
   assert.equal(saved.site,'')
+  assert.equal(saved.submitted,'server time')
   await page.close()
   console.log('Passed Chromium registration flows at '+width+' CSS pixels')
  }

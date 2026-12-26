@@ -14,7 +14,7 @@ const local=html.replace(/import\('https:\/\/www.gstatic.com\/firebasejs\/[^/]+\
 assert(!local.includes('www.gstatic.com/firebasejs'))
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH})
 const errors=[]
-const guard=setTimeout(()=>{console.error('Emulator browser check exceeded 100 seconds');process.exit(1)},100000)
+const guard=setTimeout(()=>{console.error('Emulator browser check exceeded 150 seconds');process.exit(1)},150000)
 const server=createServer((req,res)=>{
  const js=req.url==='/sdk.js'
  res.setHeader('Content-Type',js?'text/javascript':'text/html; charset=utf-8')
@@ -188,6 +188,90 @@ try{
  await admin.locator('article').filter({hasText:'Owner shift · Owner Company'}).getByText('Approved',{exact:true}).waitFor()
  assert.deepEqual(errors,[])
  console.log('Primary owner approved their own business and listing')
+ // Every decision above is in the owner's audit log, newest first.
+ const openTab=name=>admin.getByLabel('Administration').getByRole('button',{name,exact:true}).click()
+ await openTab('Audit log')
+ const entries=admin.locator('#records summary')
+ await entries.first().waitFor()
+ assert.match(await entries.first().textContent(),/Job review.*Owner shift.*Pending to Approved/)
+ assert.equal(await entries.count(),8)
+ await admin.fill('[aria-label="Search records"]','Suspended')
+ assert.equal(await entries.count(),2)
+ for(const tab of ['Users','Candidates','Applications','Admins']){
+  await openTab(tab)
+  await admin.getByRole('heading',{name:new RegExp('^'+tab+' ')}).waitFor()
+ }
+ console.log('Audit log and all owner tabs passed')
+ // Google's confirmation popup cannot run here. Everything after it is real.
+ await admin.evaluate(()=>{recheckAccount=async()=>user.uid})
+ for(const [tab,button,confirm,result] of [['Users','Add admin','Add admin','Admin added'],['Admins','Remove admin','Remove admin','Admin removed'],
+  ['Users','Suspend access','Confirm with Google','Account suspended'],['Users','Restore access','Confirm with Google','Account restored']]){
+  await openTab(tab)
+  const record=admin.locator('#records details').filter({hasText:'candidate@example.test'})
+  await record.locator('summary').click()
+  await record.getByRole('button',{name:button,exact:true}).click()
+  await admin.locator('#entry').getByRole('button',{name:confirm,exact:true}).click()
+  await admin.locator('dialog').waitFor({state:'hidden'})
+  await openTab('Audit log')
+  await entries.filter({hasText:result}).waitFor()
+ }
+ assert.equal(await entries.count(),12)
+ console.log('Admin access and account suspension changes are logged')
+ // Saved jobs: the old browser-only list moves to the account and appears on a second device.
+ const jobId=await own.evaluate(()=>roles[0].id)
+ const first=await open('')
+ await signIn(first,'candidate')
+ await first.waitForFunction(()=>profileOf()?.contact==='Test Candidate')
+ await first.evaluate(id=>localStorage.setItem('mokha:saved:'+user.uid,'['+id+',1700000000000]'),jobId)
+ await first.reload()
+ await first.waitForFunction(id=>db.saved.some(s=>s.id===+id)&&!localStorage.getItem('mokha:saved:'+user.uid),jobId)
+ const second=await open('')
+ await signIn(second,'candidate')
+ await second.waitForFunction(id=>db.saved.length===1&&db.saved[0].id===+id,jobId)
+ await second.evaluate(()=>go(1))
+ await second.getByRole('button',{name:'Save Owner shift',exact:true}).click()
+ await second.getByText('No saved jobs yet').waitFor()
+ await second.evaluate(()=>homeCity())
+ await second.getByRole('button',{name:'Save Owner shift',exact:true}).click()
+ await second.locator('button.save[aria-pressed=true]').waitFor()
+ await first.reload()
+ await first.waitForFunction(()=>db.saved.length===1)
+ console.log('Saved jobs migration and sync between devices passed')
+ // A real application, so the timestamped employer pointer and dashboard are covered.
+ await second.evaluate(()=>go(5))
+ await second.check('[name=Wed]')
+ for(const day of [0,1,2]){await second.fill('[name=s'+day+']','08:00');await second.fill('[name=e'+day+']','23:00')}
+ await submit(second,'Save profile')
+ await second.waitForFunction(()=>profileOf()?.week.Mon?.[0]===480)
+ await second.evaluate(id=>applyJob(id),+jobId)
+ console.log('Apply dialog:',(await second.locator('dialog').textContent()).slice(0,120))
+ if(await second.locator('#entry').count()){
+  await submit(second,'Send application')
+  await second.waitForFunction(()=>db.apps.length===1)
+  await submit(own,'Refresh')
+  await own.locator('#pipeline article').filter({hasText:'Test Candidate'}).waitFor()
+  await openTab('Applications')
+  await admin.locator('#records').getByText('Owner shift').first().waitFor()
+  console.log('Application reached the employer and the owner directory')
+ }else throw Error('Application form did not open')
+ // More listings than one page.
+ const bulk=await initializeTestEnvironment({projectId:'demo-mokha',firestore:{host:'127.0.0.1',port:8080}})
+ try{
+  await bulk.withSecurityRulesDisabled(async c=>{
+   const {Timestamp}=await import('firebase/firestore'),d=c.firestore()
+   await Promise.all(Array.from({length:105},(_,i)=>setDoc(doc(d,'publishedJobs',String(5000+i)),{employer:ownerId,company:'Example Company',title:'Bulk '+i,area:'Main',city:'Nellore',category:1,desc:'Duties',start:9,end:14,min:2,pay:100,open:true,review:'Approved',created:Timestamp.fromMillis(1700000000000+i),updated:Timestamp.now()})))
+  })
+ }finally{await bulk.cleanup()}
+ const visitor=await open('')
+ await visitor.waitForFunction(()=>db.jobs.length===100&&db.jobs.some(j=>j.title==='Owner shift'))
+ await submit(visitor,'Load more jobs')
+ await visitor.waitForFunction(()=>db.jobs.length===106)
+ assert.equal(await visitor.getByRole('button',{name:'Load more jobs'}).count(),0)
+ await openTab('Review queue')
+ await submit(admin,'Load more')
+ await admin.locator('article').filter({hasText:'Bulk 0 '}).first().waitFor()
+ assert.deepEqual(errors,[])
+ console.log('Paged job list and review queue passed')
 }catch(error){
  for(const browserContext of browser.contexts())for(const p of browserContext.pages()){
   console.log('UI state',await p.evaluate(()=>[document.querySelector('h2')?.textContent,

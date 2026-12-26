@@ -81,7 +81,8 @@ context.setup({auth,sdk})
 const read=code=>runInNewContext(code,context)
 const accountWrites=new Map()
 context.existingStore={store:'mock',f:{
- doc:(...parts)=>parts.join('/'),collection:()=>'',query:()=>'',limit:()=>0,where:()=>'',getDocs:async()=>({docs:[]}),
+ doc:(...parts)=>parts.join('/'),collection:()=>'',query:()=>'',limit:()=>0,where:()=>'',orderBy:()=>'',getDocs:async()=>({docs:[]}),
+ setDoc:async(ref,value)=>accountWrites.set(ref,value),deleteDoc:async ref=>accountWrites.delete(ref),
  serverTimestamp:()=>new Date(),runTransaction:async(store,fn)=>{const changes=[];const tx={get:async ref=>({exists:()=>accountWrites.has(ref),data:()=>accountWrites.get(ref)}),set:(ref,value)=>changes.push(()=>accountWrites.set(ref,value))};const result=await fn(tx);for(const change of changes)change();return result},
  getDocFromServer:async ref=>({exists:()=>ref==='mock/candidates/abc'}),
  getDoc:async()=>({exists:()=>false})
@@ -105,7 +106,7 @@ assert.match(el('main').innerHTML,/Experienced/)
 context.leaveRegistration()
 await context.save(17)
 await el('googleContinue').onclick()
-assert.equal(store.get('mokha:saved:abc'),'[17]', 'Google popup flow: '+String(el('authStatus').textContent||'')+'; user='+String(context.current()?.uid||'none'))
+assert.equal(accountWrites.get('mock/candidates/abc/savedJobs/17')?.job,17, 'Google popup flow: '+String(el('authStatus').textContent||'')+'; user='+String(context.current()?.uid||'none'))
 await context.save(17)
 context.runSearch('barista','Pune')
 context.runSearch('Crew','Nellore')
@@ -124,7 +125,21 @@ context.go(0)
 context.account()
 assert.match(el('modal').innerHTML,/one@example.com/)
 await context.save(1)
-assert.equal(store.get('mokha:saved:abc'),'[1]')
+assert.equal(accountWrites.get('mock/candidates/abc/savedJobs/1')?.job,1)
+assert.equal(accountWrites.has('mock/candidates/abc/savedJobs/17'),false)
+// Saved jobs from the old browser-only list move to the account once.
+storage.setItem('mokha:saved:abc','[1766700000000,3]')
+await context.migrateSaved()
+assert.equal(accountWrites.get('mock/candidates/abc/savedJobs/1766700000000')?.job,1766700000000)
+assert.equal(accountWrites.has('mock/candidates/abc/savedJobs/3'),false)
+assert.equal(store.has('mokha:saved:abc'),false)
+storage.setItem('mokha:saved:abc','[1766700000001]')
+const workingSet=context.existingStore.f.setDoc
+context.existingStore.f.setDoc=async()=>{throw Object.assign(Error('offline'),{code:'unavailable'})}
+await context.migrateSaved()
+assert.equal(store.get('mokha:saved:abc'),'[1766700000001]')
+context.existingStore.f.setDoc=workingSet
+storage.removeItem('mokha:saved:abc')
 context.details(0)
 assert.match(el('main').innerHTML,/Similar jobs/)
 assert.match(el('main').innerHTML,/Practice applying/)
@@ -186,7 +201,7 @@ context.go(2)
 assert.match(el('main').innerHTML,/Practice · private/)
 context.changeEntry(0,false)
 context.FormData=class extends Map{}
-Object.assign(context.mockStore.f,{collection:()=>'',query:()=>'',limit:()=>0,where:()=>'',getDocs:async()=>({docs:[]}),getDoc:async()=>({exists:()=>false})})
+Object.assign(context.mockStore.f,{orderBy:()=>'',collection:()=>'',query:()=>'',limit:()=>0,where:()=>'',getDocs:async()=>({docs:[]}),getDoc:async()=>({exists:()=>false})})
 await el('entry').onsubmit({preventDefault(){},target:null,submitter:{}})
 assert.equal(writes.get('mock/candidates/abc/submissions/0').status,'Withdrawn')
 context.mockStore.f.getDoc=async()=>({data:()=>undefined})
@@ -381,9 +396,10 @@ mf.getDocsFromServer=async key=>({docs:[{id:'second',data:()=>({
  members:{email:'reviewer@example.com',name:'Asha',signedIn:true,seen:{toMillis:()=>Date.now()}},
  candidates:{contact:'Test candidate',week:{Mon:[540,750]},bio:'<script>'},
  submissions:{title:'Hiring assistant',company:'Real business',status:'Applied',days:['Thu']},
- reviewers:{email:'reviewer@example.com'}
+ reviewers:{email:'reviewer@example.com'},
+ auditLogs:{action:'job.review',label:'<script>',from:'Pending',to:'Approved',actorEmail:person.email,reason:'',target:'1001'}
 })[key]}]})
-for(const [i,match] of [[1,/Suspended/],[2,/09:00 - 12:30/],[3,/Hiring assistant/],[4,/Remove admin/]]){
+for(const [i,match] of [[1,/Suspended/],[2,/09:00 - 12:30/],[3,/Hiring assistant/],[4,/Remove admin/],[5,/Job review.*Pending to Approved/s]]){
  read('staffTab='+i)
  await context.admin()
  assert.match(el('records').innerHTML,match)

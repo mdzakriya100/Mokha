@@ -10,7 +10,7 @@ function watchMatches(){
  stopMatches();watchKey=key
  if(!key)return
  const {f}=cloud
- const query=f.query(table('publishedJobs'),f.where('open','==',true),f.limit(100))
+ const query=f.query(table('publishedJobs'),f.where('open','==',true),f.orderBy('created','desc'),f.limit(PAGE))
  let initial=true
  stopMatches=f.onSnapshot(query,s=>{
   if(key!==watchKey||!user||!db.alert)return
@@ -34,7 +34,7 @@ async function settingsFor(target,uid){
 function bar(title,actions=''){
  return '<div class="between break panel"><h2>'+esc(title)+'</h2><div class="row break">'+actions+btn('Refresh','refresh()','outline')+'</div></div>'
 }
-function statRow(values){return '<div class=metrics>'+values.map(([n,t])=>'<div><strong>'+Number(n)+'</strong><small>'+esc(t)+'</small></div>').join('')+'</div>'}
+function statRow(values){return '<div class=metrics>'+values.map(([n,t])=>'<div><strong>'+esc(String(n))+'</strong><small>'+esc(t)+'</small></div>').join('')+'</div>'}
 function taskError(e){note(e.code==='permission-denied'?'Access changed. Refresh and try again.':e.message||'Please retry.')}
 function desk(){return loadConsole(false).catch(e=>{
  if(page===3&&user){
@@ -70,13 +70,19 @@ async function loadConsole(staff){
  if(!staff&&!business)return registerCompany()
  if(!staff&&!asRecruiter&&business.review!=='Approved')return orgWaiting(business)
  const jobs=table('publishedJobs')
- const [list,people,locations,members]=await Promise.all([
-  asRecruiter?{docs:[]}:f.getDocs(staff?jobs:f.query(jobs,f.where('employer','==',uid))),
-  f.getDocs(staff?table('employers'):table('employers',uid,'inbox')),
+ const latest=(source,...filters)=>f.getDocs(f.query(source,...filters,f.limit(rowLimit)))
+ const newest=f.orderBy('created','desc')
+ // Items waiting for review are loaded separately so older ones are never missed.
+ const [list,people,locations,members,waitingJobs,waitingPeople]=await Promise.all([
+  asRecruiter?{docs:[]}:staff?latest(jobs,newest):latest(jobs,f.where('employer','==',uid),newest),
+  staff?latest(table('employers')):latest(table('employers',uid,'inbox'),newest),
   staff||asRecruiter?null:f.getDocs(table('employers',uid,'branches')),
-  staff||asRecruiter?null:f.getDocs(table('employers',uid,'recruiters'))
+  staff||asRecruiter?null:f.getDocs(table('employers',uid,'recruiters')),
+  staff?latest(jobs,f.where('review','==','Pending')):{docs:[]},
+  staff?latest(table('employers'),f.where('review','in',['Pending','Under review'])):{docs:[]}
  ])
  if(!valid())return
+ const merge=(...lists)=>[...new Map(lists.flatMap(docs).map(x=>[x.id,x])).values()]
  const rows=staff?[]:await Promise.all(docs(people).map(async p=>{
   const ref=record('candidates',p.uid,'submissions',p.job)
   try{const d=await f.getDoc(ref);if(d.exists()&&d.data().employer===uid&&!d.data().practice)return {...d.data(),ref}}catch(e){if(e.code!=='permission-denied')throw e}
@@ -84,16 +90,18 @@ async function loadConsole(staff){
  if(!valid())return
  branches=locations?docs(locations):[]
  recruiters=members?docs(members):[]
- team=staff?docs(people).sort((a,b)=>Number(['Pending','Under review'].includes(b.review))-Number(['Pending','Under review'].includes(a.review))):[]
+ team=staff?merge(waitingPeople,people).sort((a,b)=>Number(['Pending','Under review'].includes(b.review))-Number(['Pending','Under review'].includes(a.review))):[]
  pipelineRows=rows.filter(Boolean).sort((a,b)=>b.updated.toMillis()-a.updated.toMillis())
- roles=docs(list).sort((a,b)=>(staff?Number(['Pending','Under review'].includes(b.review))-Number(['Pending','Under review'].includes(a.review)):0)||Number(b.id)-Number(a.id))
- const pending=team.filter(x=>x.review==='Pending').length
+ roles=merge(waitingJobs,list).sort((a,b)=>(staff?Number(['Pending','Under review'].includes(b.review))-Number(['Pending','Under review'].includes(a.review)):0)||Number(b.id)-Number(a.id))
+ const pending=capped(team.filter(x=>x.review==='Pending').length,rowLimit)
+ const more=[list,people,waitingJobs,waitingPeople].some(x=>x.docs.length>=rowLimit)
+ const partial=n=>list.docs.length>=rowLimit?n+'+':n
  main.innerHTML='<section class=operations>'+bar(staff?'Administrator review':business.company,staff?btn('Test Gmail','testGmail()','outline'):asRecruiter?btn('Exit recruiter view','leaveTeam()','outline'):btn('Recruiter access','openTeam()','outline')+btn('Post a job','postRole()','primary'))+
  (staff?staffNav():asRecruiter?'<p>Recruiter access · Applications only</p>':organizationPanel())+
- (asRecruiter?'':statRow([[roles.length,'Listings'],[roles.filter(x=>x.open).length,'Open'],[roles.filter(x=>x.review==='Pending').length,'Pending review'],staff?[pending,'New employers']:[pipelineRows.length,'Applications']]))+
- (staff?'<h3>Employer verification</h3><p>Verify business details and work email independently before approval. Suspending an employer blocks new applications and applicant access. Suspension also hides the current open listings shown here.</p>'+team.map((o,i)=>'<article class="box stack"><b>'+esc(o.company)+' · '+esc(orgStatus(o.review))+'</b>'+companySummary(o)+(o.reason?'<p>'+esc(o.reason)+'</p>':'')+'<div class="row break">'+reviewBusinessButtons(o,i)+'</div></article>').join('')+(team.length?'':'<p>No verification requests yet.</p>'):'')+
+ (asRecruiter?'':statRow([[partial(roles.length),'Listings'],[partial(roles.filter(x=>x.open).length),'Open'],[staff?capped(waitingJobs.docs.length,rowLimit):partial(roles.filter(x=>x.review==='Pending').length),'Pending review'],staff?[pending,'New employers']:[people.docs.length>=rowLimit?pipelineRows.length+'+':pipelineRows.length,'Applications']]))+
+ (staff?'<h3>Employer verification</h3><p>Verify business details and work email independently before approval. Suspending an employer blocks new applications and applicant access. Suspension also hides all open listings of that employer. Every decision is recorded in the audit log.</p>'+team.map((o,i)=>'<article class="box stack"><b>'+esc(o.company)+' · '+esc(orgStatus(o.review))+'</b>'+companySummary(o)+(o.reason?'<p>'+esc(o.reason)+'</p>':'')+'<div class="row break">'+reviewBusinessButtons(o,i)+'</div></article>').join('')+(team.length?'':'<p>No verification requests yet.</p>'):'')+
  (asRecruiter?'':'<h3>Job listings</h3>'+(roles.map((j,i)=>'<article class="box stack"><div class="between break"><b>'+esc(j.title)+' · '+esc(j.company)+'</b><span class=badge>'+esc(j.review)+'</span></div><p>'+esc(j.area)+', '+esc(j.city)+' · '+money(j.pay)+'/hr · '+hours(j)+' · '+j.min+' days/week</p><p>'+esc(j.desc)+'</p><div class="row break">'+(staff?(j.open?'':btn('Approve and publish','reviewListing('+i+',1)','primary'))+btn('Hide','reviewListing('+i+',0)','outline'):j.open?btn('Close listing','reviewListing('+i+',0)','outline'):'')+'</div></article>').join('')||'<p>No listings yet.</p>'))+
- (staff?'':'<div class="between break panel"><h3>Applicants</h3><select aria-label="Filter applicants" id=appStage onchange="showPipeline(this.value)">'+opts(['All stages',...activeHiring,'Rejected'],'All stages')+'</select></div><input type=search id=appSearch placeholder="Search applicants by name or job" aria-label="Search applicants" oninput="showPipeline(document.getElementById(&quot;appStage&quot;).value)"><div id=pipeline></div>')+'</section>'
+ (staff?'':'<div class="between break panel"><h3>Applicants</h3><select aria-label="Filter applicants" id=appStage onchange="showPipeline(this.value)">'+opts(['All stages',...activeHiring,'Rejected'],'All stages')+'</select></div><input type=search id=appSearch placeholder="Search applicants by name or job" aria-label="Search applicants" oninput="showPipeline(document.getElementById(&quot;appStage&quot;).value)"><div id=pipeline></div>')+(more?btn('Load more','loadMore()','outline'):'')+'</section>'
  if(!staff)showPipeline('All stages')
 }
 function postRole(i){
@@ -101,7 +109,7 @@ function postRole(i){
  form('Post a part-time job',input('Job title','title','text','','maxlength=60')+'<label>Industry<select name=category>'+opts(cats.slice(1),cats[1])+'</select></label><label>City<select name=city>'+opts(cities.slice(1),location.city||'Nellore')+'</select></label>'+input('Neighbourhood','area','text',(location.area||'').slice(0,60),'maxlength=60')+input('Hourly pay in ₹','pay','number',125,'min=1 max=10000')+input('Minimum days per week','min','number',3,'min=2 max=7')+input('Start hour (0–23 IST)','start','number',17,'min=0 max=23')+input('End hour (1–24 IST)','end','number',22,'min=1 max=24')+'<label>Responsibilities<textarea required name=desc maxlength=600></textarea></label><small>Before hiring, check that the person is 18 or over.</small>','Submit for review',async d=>{
  const {f}=cloud,uid=user.uid,biz=(await f.getDoc(record('employers',uid))).data()
  if(d.end-d.start<3||d.end-d.start>8)throw Error('Shifts must be 3–8 hours.')
- await f.setDoc(record('publishedJobs',String(Date.now())),{title:d.title.trim(),company:biz.company,employer:uid,city:d.city,area:d.area.trim(),category:cats.indexOf(d.category),min:+d.min,pay:+d.pay,start:+d.start,end:+d.end,desc:d.desc.trim(),review:'Pending',open:false})
+ await f.setDoc(record('publishedJobs',String(Date.now())),{title:d.title.trim(),company:biz.company,employer:uid,city:d.city,area:d.area.trim(),category:cats.indexOf(d.category),min:+d.min,pay:+d.pay,start:+d.start,end:+d.end,desc:d.desc.trim(),review:'Pending',open:false,created:f.serverTimestamp(),updated:f.serverTimestamp()})
  modal.close();await desk()
  })
 }
@@ -112,7 +120,17 @@ function reviewListing(i,yes){
  if(staff&&yes&&row.employer===user.uid&&!db.rootAdmin)return note('Another admin must review your own listings.')
  const checks=yes?'<label><input required type=checkbox name=verified> I verified pay, shift details and that no candidate fee is required.</label>':''
  form('Confirm change',checks+'<p>'+esc(row.title)+' → '+review+'</p>','Confirm',async()=>{
-  await cloud.f.updateDoc(record('publishedJobs',row.id),{review,open:!!yes})
+  const {f,store}=cloud,ref=record('publishedJobs',row.id)
+  await f.runTransaction(store,async tx=>{
+   const latest=(await tx.get(ref)).data()
+   if(!latest||latest.review!==row.review)throw Error('This listing changed. Refresh and review it again.')
+   const change={review,open:!!yes,updated:f.serverTimestamp()}
+   if(staff){
+    change.audit=auditId()
+    writeAudit(tx,change.audit,'job.review',row.id,latest.title,latest.review,review)
+   }
+   tx.update(ref,change)
+  })
   modal.close();await refresh()
  })
 }
@@ -151,7 +169,7 @@ function alerts(){
 }
 async function setAlert(save){
  const ref=path('alerts','search')
- if(save)await cloud.f.setDoc(ref,{term:q,city,pay,category:cat,shift,maxdays})
+ if(save)await cloud.f.setDoc(ref,{term:q,city,pay,category:cat,shift,maxdays,updated:cloud.f.serverTimestamp()})
  else await cloud.f.deleteDoc(ref)
  await refresh();alerts()
 }

@@ -1,0 +1,158 @@
+# Database schema
+
+Last updated: 26 December 2026. This describes the live Firestore database (`mokha-b4646`, Mumbai). The access rules are in [firestore.rules](firestore.rules) and the indexes in [firestore.indexes.json](firestore.indexes.json). Update all three together.
+
+There is no trusted server yet, because the project has no billing plan. Every write comes from a browser, so the rules are the only thing that protects the data. Anything not listed here is denied.
+
+## Principles
+
+- **Identity comes from Google sign-in.** Only verified Google accounts can read or write private data. A suspended account loses all private access immediately.
+- **Times come from the server.** The rules reject a creation, update or decision time chosen by the browser.
+- **IDs prevent duplicates.** One profile and one business per account, one application and one saved record per person per job.
+- **Private and public data are separate.** Only `publishedJobs` with `open: true` can be read without signing in. It contains no contact details.
+- **Protected fields cannot be changed by their owner.** This covers account role and status, employer verification, job approval and audit references.
+- **Every staff decision is logged.** The decision and its audit entry must be in the same commit. The rules reject either one alone.
+
+## Collections
+
+"Owner" means the primary Mokha owner named in `private/admin`. "Admin" means the owner or an account in `reviewers`.
+
+| Path | Holds | Who can read | Who can write |
+|---|---|---|---|
+| `users/{uid}` | Account identity, role, status, creation time | That person, owner | Created once by that person. Never changed |
+| `members/{uid}` | Name, email, last activity | Owner | That person |
+| `private/admin` | Owner's email | Owner | Nobody. Firebase console only |
+| `reviewers/{uid}` | Added admins | That person, owner | Owner, with a Google sign-in in the last five minutes |
+| `suspensions/{uid}` | Suspended accounts | That person, owner | Owner, with a recent sign-in |
+| `deletionRequests/{uid}` | Account deletion requests | That person, owner | That person, once, with a recent sign-in |
+| `auditLogs/{id}` | Staff decisions | Owner | Admin, only together with the change. Never edited or deleted |
+| `employers/{uid}` | Business details and verification | That business, admins | The business registers or resubmits. Admins change only the review fields |
+| `employers/{uid}/branches/{id}` | Extra locations | That business, admins | That business, once approved |
+| `employers/{uid}/recruiters/{email}` | Recruiter access | That business, that recruiter | That business, with a recent sign-in |
+| `employers/{uid}/inbox/{uid_job}` | Pointer to each application | Approved business and its recruiters | The applicant, in the same commit as the application |
+| `publishedJobs/{id}` | Listings | Everyone if open. Otherwise the employer and admins | The employer posts and closes. Admins approve or hide |
+| `candidates/{uid}` | Job seeker profile | That person, owner | That person |
+| `candidates/{uid}/savedJobs/{job}` | Saved jobs | That person | That person. The job must exist |
+| `candidates/{uid}/alerts/search` | One job alert | That person | That person |
+| `candidates/{uid}/files/resume` | PDF, up to 640 KB | That person | That person |
+| `candidates/{uid}/submissions/{job}` | Applications | That person, the approved employer and recruiters, owner | The applicant applies or withdraws. The employer changes only stage and interview |
+| `candidates/{uid}/submissions/{job}/files/resume` | PDF attached to that application | That person, the approved employer and recruiters | The applicant, when applying |
+
+## Fields
+
+"Time" means a server timestamp.
+
+| Record | Fields |
+|---|---|
+| Account | `uid`, `email`, `role` (`candidate` or `employer`), `status`, `emailVerified`, `createdAt`, `lastLoginAt`, `loginCount`. The last two are set at registration and are not updated. Use `members.seen` for activity |
+| Member | `email`, `name`, `signedIn`, `seen` (time) |
+| Admin | `email`, `added` (time), `audit` |
+| Suspension | `at` (time), `audit` |
+| Deletion request | `requested` (time) |
+| Audit entry | `actor`, `actorEmail`, `action`, `target`, `label`, `from`, `to`, `reason`, `at` (time) |
+| Employer | `company`, `kind`, `contact`, `mobile`, `email`, `city`, `area`, `address`, `registration`, `site`, `submitted` (time), `review`, `reason`, `checkedBy`, `checkedAt` (time), `audit` |
+| Branch | `label`, `city`, `area`, `updated` (time) |
+| Recruiter | `company`, `added` (time) |
+| Inbox pointer | `uid`, `job`, `created` (time) |
+| Job | `employer`, `company`, `title`, `area`, `city`, `category` (1 to 5), `desc`, `start`, `end`, `min`, `pay`, `open`, `review`, `created` (time), `updated` (time), `audit` |
+| Candidate | `contact`, `city`, `college`, `skills`, `bio`, `experience`, `mobile`, `week`, `resumeName`, `created` (time), `updated` (time). No birth date is stored |
+| Saved job | `job`, `saved` (time) |
+| Alert | `term`, `city`, `category`, `shift`, `pay`, `maxdays`, `updated` (time) |
+| Application | `job`, `employer`, `title`, `company`, `name`, `email`, `letter`, `days`, `attached`, `practice`, `status`, `meeting`, `created` (time), `updated` (time) |
+
+### Status values
+
+| Record | Values |
+|---|---|
+| Employer `review` | Pending, Under review, Approved, Rejected, Suspended |
+| Job `review` | Pending, Approved, Closed, Hidden. `open` is true only when Approved |
+| Application `status` | Applied, Shortlisted, Interview, Offered, Rejected, Withdrawn |
+| Audit `action` | `employer.review`, `job.review`, `admin.grant`, `admin.revoke`, `account.suspend`, `account.restore` |
+
+## Links between records
+
+- A job copies the company name from its approved employer. The rules check both when it is posted.
+- An application must match an open job, its employer, and the applicant's own name, email and available days.
+- An application and its inbox pointer are created in one commit. Withdrawing removes the pointer and the attached PDF.
+- Employer, job, admin and suspension records keep the ID of their latest audit entry in `audit`.
+- Suspending an employer hides all its open jobs in the same transaction, under one audit entry.
+- Removing an admin or a suspension is logged under the original entry's ID followed by `_end`.
+
+## Indexes and paging
+
+| Index | Used by |
+|---|---|
+| `publishedJobs`: `open`, `created` descending | Public job list, live alerts |
+| `publishedJobs`: `employer`, `created` descending | Employer dashboard |
+| `submissions` (all candidates): `practice`, `updated` descending | Owner's Applications tab |
+
+Lists load the newest 100 records, and "Load more" adds 100. Pending jobs and employers load separately, so old requests are never hidden. Counts show a plus sign when more records exist. A person's applications are capped at the latest 200 and saved jobs at the latest 100.
+
+Known limits:
+
+- "Load more" reads the earlier records again. This is fine at the current size.
+- Search and filters cover only the jobs already loaded. A proper search belongs in the job search phase.
+- The owner's Candidates tab is ordered by ID, because older profiles may have no `updated` time.
+- Admins, suspensions, deletion requests, branches and recruiters load in full. These lists are expected to stay small.
+
+## Changing the data model
+
+1. Add new fields as optional when reading, so older records keep working.
+2. Require them in the rules for new writes.
+3. Test an old record against the new rules in `database-rules-test.mjs`.
+4. Release indexes first, wait until they are ready, then release rules and website together.
+5. If existing records must be rewritten, take a backup first and test the script on the emulator with a copy.
+
+This release needed no server migration. No jobs, admins or suspensions existed, and the one existing employer record remains valid. Saved jobs used to be kept only in each browser. The app copies them to the account at the next sign-in, then clears the old list.
+
+## Backup and restore
+
+Google's scheduled backups and point-in-time recovery need a billing plan, so they are **off**. Until then:
+
+- Run `node firestore-backup.mjs mokha-b4646` after `firebase login`. It only reads, and saves one file to `mokha-backups` in the user's home folder.
+- The file contains personal data. Keep it private and never commit it. The tool refuses the repository and synced folders such as OneDrive.
+- Take one backup a week and one before any data change. Delete files older than 90 days.
+- Restore works on the local emulator only. Restoring production needs the owner's approval and a reviewed plan.
+- `backup-test.mjs` checks a full backup, erase and restore cycle on the emulator in every CI run.
+
+Backups are manual, so changes made since the last one would be lost.
+
+## Retention
+
+These are proposals. Nothing is deleted automatically, and they need legal review with the privacy policy.
+
+| Data | Proposed retention |
+|---|---|
+| Profile, resume, alerts, saved jobs | Until the person asks for deletion |
+| Applications | 12 months after the last change |
+| Closed or hidden jobs | 12 months |
+| Audit entries | 24 months. They contain staff and account email addresses |
+| Activity in `members` | Until account deletion |
+
+The app records deletion requests, but the owner must still process them by hand.
+
+## Collections from the brief
+
+The brief lists 32 record types. Empty collections for features that do not exist would add risk without value, so each one is created with its feature.
+
+| Brief name | Where it is now |
+|---|---|
+| users | `users`, `members` |
+| jobSeekers | `candidates` |
+| employers, companies | `employers`. One business per account |
+| companyMembers | `employers/{uid}/recruiters` |
+| administratorPermissions | `reviewers`. One permission level. Individual permissions are planned |
+| administratorInvitations | Not built. The owner picks an existing member |
+| jobs, jobReviews | `publishedJobs`, with its review history in `auditLogs` |
+| applications, interviews | `submissions`, with the interview in `meeting` |
+| savedJobs | `candidates/{uid}/savedJobs` |
+| recentlyViewedJobs | Kept in the browser. Not sent to the server, for privacy |
+| jobAlerts | `candidates/{uid}/alerts/search` |
+| resumes | `candidates/{uid}/files/resume` |
+| verificationRequests | `employers`, in `review` |
+| loginActivity | `members.seen`, latest activity only |
+| auditLogs | `auditLogs` |
+| accountDeletionRequests | `deletionRequests` |
+| notifications, reports, fraudCases, supportTickets, consentRecords, platformSettings, featureFlags | Not built. Each comes with its feature in a later phase |
+| verificationDocuments | Not built. Needs file storage, which needs a billing plan |
+| subscriptions, pricingPlans, payments, invoices, refunds | Not built. Needs a trusted server and a billing plan, so a browser can never mark a payment as paid |

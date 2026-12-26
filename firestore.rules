@@ -1,13 +1,6 @@
 rules_version = '2';
-// PHASE 2: Enhanced identity, registration and account security
-// users/{uid}: Firebase user account with role and status
-// candidates/{uid}: Candidate profile with education, skills, availability
-// employers/{uid}: Employer profile with verification status
-// organizations/{orgId}: Multi-member employer organization
-// roles/{roleId}: Role definitions with permissions
-// auditLogs/{logId}: Immutable audit trail of account actions
-// mobileVerification/{uid}: OTP verification state for mobile numbers
-// resumeFiles/{fileId}: Resume PDF storage with references
+// Every collection, field and access rule is described in DATABASE_SCHEMA.md.
+// Paths that are not matched below are denied.
 service cloud.firestore {
  match /databases/{database}/documents {
   function verifiedGoogle(){
@@ -26,8 +19,10 @@ service cloud.firestore {
    allow list: if rootAdmin();
    allow create: if rootAdmin() && recent() && uid!=request.auth.uid &&
     exists(/databases/$(database)/documents/members/$(uid)) &&
-    request.resource.data.keys().hasOnly(['at']) && request.resource.data.at==request.time;
-   allow delete: if rootAdmin() && recent() && uid!=request.auth.uid;
+    request.resource.data.keys().hasOnly(['at','audit']) && request.resource.data.at==request.time &&
+    logged(request.resource.data.audit,'account.suspend',uid,'active','suspended');
+   allow delete: if rootAdmin() && recent() && uid!=request.auth.uid &&
+    logged(resource.data.get('audit',uid)+'_end','account.restore',uid,'suspended','active');
   }
   match /deletionRequests/{uid}{
    allow get: if isOwner(uid) || rootAdmin();
@@ -37,16 +32,9 @@ service cloud.firestore {
   }
   function isOwner(uid){return isAuthenticated() && request.auth.uid==uid;}
   function getUser(){return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;}
-  function userRole(){return isAuthenticated() ? getUser().get('role','guest') : 'guest';}
-  function isSuperAdmin(){return rootAdmin();}
   function isAdmin(){return rootAdmin();}
-  function isCandidate(){return isAuthenticated() && userRole()=='candidate';}
-  function isEmployer(){return isAuthenticated() && userRole()=='employer';}
-  function isRecruiter(){return isAuthenticated() && userRole()=='recruiter';}
-  function isReviewer(){return isAuthenticated() && exists(/databases/$(database)/documents/reviewers/$(request.auth.uid));}
   function userActive(){return isAuthenticated() && getUser().get('status','active')=='active';}
   function validateEmail(email){return email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');}
-  function validateMobile(mobile){return mobile.matches('[6-9][0-9]{9}');}
   function text(v,n){return v is string && v.size()<=n;}
   function slot(w,k){
    let v=w.get(k,[]);
@@ -59,7 +47,8 @@ service cloud.firestore {
    && slot(w,'Fri') && slot(w,'Sat') && slot(w,'Sun');
   }
   function validProfile(p){
-   return p.keys().hasOnly(['contact','city','college','skills','bio','week','resumeName','experience','mobile'])
+   return p.keys().hasOnly(['contact','city','college','skills','bio','week','resumeName','experience','mobile','created','updated'])
+   && p.created is timestamp && p.updated==request.time
    && p.get('experience','') in ['','Fresher','Experienced']
    && (p.get('mobile','')=='' || p.mobile.matches('[6-9][0-9]{9}'))
    && text(p.contact,48) && p.contact.size()>0 && text(p.city,50) && p.city.size()>0
@@ -103,7 +92,7 @@ service cloud.firestore {
   // Users collection: Core user accounts with role-based access
   match /users/{uid}{
    function validUser(u){
-    return u.keys().hasOnly(['uid','email','googleId','displayName','photoUrl','role','status','emailVerified','createdAt','lastLoginAt','loginCount','metadata'])
+    return u.keys().hasOnly(['uid','email','googleId','displayName','photoUrl','role','status','emailVerified','createdAt','lastLoginAt','loginCount'])
     && u.uid==uid && validateEmail(u.email) && u.role in ['guest','candidate','employer']
     && u.status in ['active','suspended','deleted'] && u.emailVerified is bool
     && u.createdAt is timestamp && u.lastLoginAt is timestamp && u.loginCount is int;
@@ -116,15 +105,7 @@ service cloud.firestore {
     && request.resource.data.createdAt==request.time
     && request.resource.data.lastLoginAt==request.time
     && request.resource.data.loginCount==1;
-   allow update: if isOwner(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastLoginAt','loginCount','metadata'])
-    && request.resource.data.uid==uid && request.resource.data.email==resource.data.email;
-   allow update: if isAdmin() && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','metadata']))
-    && request.resource.data.status in ['active','suspended','deleted'];
-  }
-
-  // Roles collection: Role definitions with permissions
-  match /roles/{roleId}{
-   allow get,list: if isAuthenticated();
+   // Role, status and identity never change from the app. Suspension uses suspensions/{uid}.
   }
 
   // Mobile verification: OTP verification state for phone numbers
@@ -133,15 +114,42 @@ service cloud.firestore {
    allow read, write: if false;
   }
 
-  // Audit logs: Immutable audit trail for security events
-  match /auditLogs/{logId}{
-   function validAuditLog(log){
-    return log.keys().hasOnly(['userId','action','resourceType','resourceId','previousState','newState','timestamp','ipAddress','userAgent','status','errorMessage'])
-    && log.action is string && log.resourceType is string
-    && log.timestamp==request.time && log.status in ['success','failure'];
+  // Audit log. An entry and the change it describes must be in the same commit,
+  // so neither can exist without the other. Entries can never be edited or removed.
+  function logged(id,action,target,before,after){
+   let e=getAfter(/databases/$(database)/documents/auditLogs/$(id)).data;
+   return e.at==request.time && e.actor==request.auth.uid && e.action==action
+    && e.target==target && e.from==before && e.to==after;
+  }
+  match /auditLogs/{id}{
+   function employerAfter(e){
+    let o=getAfter(/databases/$(database)/documents/employers/$(e.target)).data;
+    return o.audit==id && o.company==e.label && o.reason==e.reason && o.review==e.to;
    }
-   allow create: if isAdmin() && validAuditLog(request.resource.data);
-   allow read,list: if isAdmin();
+   function jobAfter(e){
+    let j=getAfter(/databases/$(database)/documents/publishedJobs/$(e.target)).data;
+    return j.audit==id && j.title==e.label && j.review==e.to;
+   }
+   function started(e,kind){
+    return getAfter(/databases/$(database)/documents/$(kind)/$(e.target)).data.audit==id;
+   }
+   function ended(e,kind){
+    return exists(/databases/$(database)/documents/$(kind)/$(e.target))
+     && !existsAfter(/databases/$(database)/documents/$(kind)/$(e.target));
+   }
+   allow get,list: if rootAdmin();
+   allow create: if admin()
+    && request.resource.data.keys().hasOnly(['actor','actorEmail','action','target','label','from','to','reason','at'])
+    && request.resource.data.actor==request.auth.uid
+    && request.resource.data.actorEmail==request.auth.token.email
+    && request.resource.data.at==request.time
+    && text(request.resource.data.label,320) && text(request.resource.data.reason,280)
+    && ((request.resource.data.action=='employer.review' && employerAfter(request.resource.data))
+     || (request.resource.data.action=='job.review' && jobAfter(request.resource.data))
+     || (request.resource.data.action=='admin.grant' && started(request.resource.data,'reviewers'))
+     || (request.resource.data.action=='admin.revoke' && ended(request.resource.data,'reviewers'))
+     || (request.resource.data.action=='account.suspend' && started(request.resource.data,'suspensions'))
+     || (request.resource.data.action=='account.restore' && ended(request.resource.data,'suspensions')));
   }
 
   match /private/admin { allow get: if rootAdmin(); }
@@ -152,9 +160,11 @@ service cloud.firestore {
   match /reviewers/{uid}{
    allow get: if rootAdmin() || isOwner(uid);
    allow list: if rootAdmin();
-   allow delete: if rootAdmin() && recent() && uid!=request.auth.uid;
+   allow delete: if rootAdmin() && recent() && uid!=request.auth.uid
+    && logged(resource.data.get('audit',uid)+'_end','admin.revoke',uid,'admin','member');
    allow create: if rootAdmin() && recent() && uid!=request.auth.uid
-    && request.resource.data.keys().hasOnly(['email','added'])
+    && logged(request.resource.data.audit,'admin.grant',uid,'member','admin')
+    && request.resource.data.keys().hasOnly(['email','added','audit'])
     && request.resource.data.email==get(/databases/$(database)/documents/members/$(uid)).data.email
     && request.resource.data.added==request.time;
   }
@@ -170,7 +180,7 @@ service cloud.firestore {
    allow read: if rootAdmin() && resource.data.practice==false;
   }
   function companyValid(e){
-   return e.keys().hasOnly(['company','area','email','review','site','checkedBy','checkedAt','kind','contact','mobile','city','address','registration','reason']) && text(e.company,60) && e.company.size()>0
+   return e.keys().hasOnly(['company','area','email','review','site','checkedBy','checkedAt','kind','contact','mobile','city','address','registration','reason','submitted','audit']) && text(e.company,60) && e.company.size()>0
     && text(e.area,120) && e.area.size()>0 && text(e.email,320) && e.review in ['Pending','Under review','Approved','Rejected','Suspended']
     && text(e.get('address',''),180) && text(e.get('registration',''),80) && text(e.get('reason',''),280);
   }
@@ -184,7 +194,8 @@ service cloud.firestore {
     && text(request.resource.data.contact,80) && request.resource.data.contact.size()>=2
     && text(request.resource.data.city,50) && request.resource.data.city.size()>0
     && request.resource.data.mobile.matches('[6-9][0-9]{9}')
-    && !request.resource.data.keys().hasAny(['checkedBy','checkedAt','reason'])
+    && request.resource.data.submitted==request.time
+    && !request.resource.data.keys().hasAny(['checkedBy','checkedAt','reason','audit'])
     && (request.resource.data.get('site','')=='' ||
         (text(request.resource.data.site,150) && request.resource.data.site.matches('https://[a-z0-9.-]+[.][a-z]{2,}')));
    }
@@ -196,12 +207,14 @@ service cloud.firestore {
       || (resource.data.review=='Approved' && request.resource.data.review=='Suspended')
       || (resource.data.review=='Suspended' && request.resource.data.review=='Approved'))
     && (!(request.resource.data.review in ['Rejected','Suspended']) || request.resource.data.reason.size()>=5)
-    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['review','checkedBy','checkedAt','reason'])
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['review','checkedBy','checkedAt','reason','audit'])
+    && logged(request.resource.data.audit,'employer.review',uid,resource.data.review,request.resource.data.review)
     && request.resource.data.checkedBy==request.auth.uid && request.resource.data.checkedAt==request.time;
    match /branches/{branch}{
     allow read: if isOwner(uid)||admin();
     allow create,update: if isOwner(uid) && approved(uid)
-     && request.resource.data.keys().hasOnly(['label','city','area'])
+     && request.resource.data.keys().hasOnly(['label','city','area','updated'])
+     && request.resource.data.updated==request.time
      && text(request.resource.data.label,60) && request.resource.data.label.size()>0
      && text(request.resource.data.city,50) && request.resource.data.city.size()>0
      && text(request.resource.data.area,60) && request.resource.data.area.size()>0;
@@ -223,7 +236,7 @@ service cloud.firestore {
      let job=p.job;
      let applicant=request.auth.uid;
      let a=getAfter(/databases/$(database)/documents/candidates/$(applicant)/submissions/$(job)).data;
-     return p.keys().hasOnly(['uid','job']) && p.uid==applicant && job is string && job.matches('[1-9][0-9]{3,15}')
+     return p.keys().hasOnly(['uid','job','created']) && p.created==request.time && p.uid==applicant && job is string && job.matches('[1-9][0-9]{3,15}')
        && key==applicant+'_'+job && !a.practice && a.created==request.time && a.employer==uid;
     }
     allow create: if isAuthenticated() && pointer(request.resource.data);
@@ -232,7 +245,8 @@ service cloud.firestore {
    }
   }
   function validJob(j,id){
-   return id.matches('[1-9][0-9]{3,14}') && j.keys().hasOnly(['employer','company','title','area','city','category','desc','start','end','min','pay','open','review'])
+   return id.matches('[1-9][0-9]{3,14}') && j.keys().hasOnly(['employer','company','title','area','city','category','desc','start','end','min','pay','open','review','created','updated','audit'])
+    && j.created is timestamp && j.updated==request.time && text(j.get('audit',''),128)
     && text(j.employer,128) && text(j.company,60) && text(j.title,60) && j.title.size()>0 && text(j.desc,600)
     && text(j.area,60) && text(j.city,50) && j.category is int && j.category>=1 && j.category<=5
     && j.pay is int && j.pay>0 && j.pay<=10000 && j.min is int && j.min>=2 && j.min<=7
@@ -243,48 +257,44 @@ service cloud.firestore {
    allow get,list: if resource.data.open==true || isOwner(resource.data.employer) || admin();
    allow create: if isAuthenticated() && validJob(request.resource.data,id) && isOwner(request.resource.data.employer)
     && approved(request.auth.uid) && request.resource.data.review=='Pending'
+    && request.resource.data.created==request.time && !('audit' in request.resource.data)
     && request.resource.data.company==get(/databases/$(database)/documents/employers/$(request.auth.uid)).data.company;
-   allow update: if validJob(request.resource.data,id) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['open','review'])
-    && ((admin() && (!request.resource.data.open || ((resource.data.employer!=request.auth.uid || rootAdmin()) && !recruiter(resource.data.employer) && approved(resource.data.employer))))
-      || (isOwner(resource.data.employer) && resource.data.review=='Approved' && request.resource.data.review=='Closed'));
+   function changed(){return request.resource.data.diff(resource.data).affectedKeys();}
+   function staffDecision(){
+    return admin() && changed().hasOnly(['open','review','updated','audit'])
+     && (!request.resource.data.open || ((resource.data.employer!=request.auth.uid || rootAdmin()) && !recruiter(resource.data.employer) && approved(resource.data.employer)))
+     && (logged(request.resource.data.audit,'job.review',id,resource.data.review,request.resource.data.review)
+      // Suspending an employer hides its open listings under the one suspension entry.
+      || (request.resource.data.review=='Hidden'
+       && logged(request.resource.data.audit,'employer.review',resource.data.employer,'Approved','Suspended')));
+   }
+   allow update: if validJob(request.resource.data,id) && (staffDecision()
+     || (isOwner(resource.data.employer) && changed().hasOnly(['open','review','updated'])
+      && resource.data.review=='Approved' && request.resource.data.review=='Closed'));
   }
   match /candidates/{uid}{
-   function validCandidate(c){
-    return c.keys().hasOnly(['userId','email','fullName','mobileNumber','mobileVerified','currentCity','preferredLocality','education','skills','bio','experience','languages','availability','expectations','resume','profilePhoto','privacySettings','createdAt','updatedAt','status'])
-    && c.userId==uid && validateEmail(c.email) && (c.mobileNumber=='' || validateMobile(c.mobileNumber))
-    && c.status in ['incomplete','complete','suspended'] && c.createdAt is timestamp && c.updatedAt is timestamp;
-   }
    allow read: if isOwner(uid) || isAdmin();
-   // Preserve the existing Hosting profile schema during migration.
-   allow create,update: if isOwner(uid) && userActive() && validProfile(request.resource.data);
-   allow create: if isOwner(uid) && userActive() && validCandidate(request.resource.data)
-    && request.resource.data.get('mobileVerified',false)==false
-    && request.resource.data.userId==uid && request.resource.data.email==request.auth.token.email
-    && request.resource.data.createdAt==request.time && request.resource.data.updatedAt==request.time;
-   allow update: if isOwner(uid) && userActive() && validCandidate(request.resource.data)
-    && request.resource.data.get('mobileVerified',false)==resource.data.get('mobileVerified',false)
-    && request.resource.data.userId==uid && request.resource.data.email==resource.data.email
-    && request.resource.data.createdAt==resource.data.createdAt
-    && request.resource.data.updatedAt==request.time;
-   allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt']);
+   allow create: if isOwner(uid) && userActive() && validProfile(request.resource.data)
+    && request.resource.data.created==request.time;
+   allow update: if isOwner(uid) && userActive() && validProfile(request.resource.data)
+    && request.resource.data.created==resource.data.get('created',request.time);
+
+   // One record per job, so a job cannot be saved twice.
+   match /savedJobs/{job}{
+    allow read,delete: if isOwner(uid);
+    allow create: if isOwner(uid) && userActive()
+     && request.resource.data.keys().hasOnly(['job','saved'])
+     && request.resource.data.job is int && string(request.resource.data.job)==job
+     && request.resource.data.saved==request.time
+     && exists(/databases/$(database)/documents/publishedJobs/$(job));
+   }
 
    match /alerts/search {
-    function validAlert(a){return a.keys().hasOnly(['term','city','pay','shift','maxdays','category']) && text(a.term,100)
+    function validAlert(a){return a.keys().hasOnly(['term','city','pay','shift','maxdays','category','updated']) && a.updated==request.time && text(a.term,100)
       && text(a.city,50) && a.pay is int && a.shift in ['Any shift','Morning','Afternoon','Evening']
       && a.maxdays is int && a.maxdays>=2 && a.maxdays<=7 && a.category is int && a.category>=0 && a.category<=5;}
     allow get,delete: if isOwner(uid) && userActive();
     allow create,update: if isOwner(uid) && userActive() && validAlert(request.resource.data);
-   }
-
-   match /resumeFiles/{fileId}{
-    function validResume(f){
-     return f.keys().hasOnly(['fileId','fileName','mimeType','fileSize','uploadedAt','public'])
-     && f.fileSize is int && f.fileSize>0 && f.fileSize<=10485760 && f.uploadedAt is timestamp
-     && f.mimeType=='application/pdf' && f.public is bool;
-    }
-    allow read: if isOwner(uid) || (resource.data.public==true && isAuthenticated());
-    allow create,update: if isOwner(uid) && userActive() && validResume(request.resource.data);
-    allow delete: if isOwner(uid);
    }
 
    match /files/resume{

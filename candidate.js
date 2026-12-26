@@ -1,4 +1,6 @@
 let fitOnly=false,selectedJob=null,returnPage=0,cloud=null,loadVersion=0
+const PAGE=100
+let jobLimit=PAGE,rowLimit=PAGE
 const profileOf=()=>db.profiles[user?.email]||null
 const minutes=t=>+t.slice(0,2)*60+Number(t.slice(3))
 const hhmm=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')
@@ -6,23 +8,61 @@ const fitDays=j=>days.filter(d=>{const v=profileOf()?.week[d];return v&&v[0]<=j.
 const fits=j=>profileOf()?.city===j.city&&fitDays(j).length>=j.min
 const application=id=>db.apps.find(a=>a.job===id)
 const path=(...parts)=>cloud.f.doc(cloud.store,'candidates',user.uid,...parts.map(String))
+const asJob=item=>({...item.data(),id:Number(item.id),sample:false,closed:false,hidden:false})
+const showable=j=>j.open===true&&Number.isSafeInteger(j.id)&&j.id>=1000&&j.company&&j.title&&j.employer&&Number.isInteger(j.pay)&&j.min>=2&&j.min<=7&&cats[j.category]
+const capped=(n,max)=>n>=max?n+'+':n
+function loadMore(){
+ if(page===4||page===3){rowLimit+=PAGE;return page===4?admin():desk()}
+ jobLimit+=PAGE;return refresh()
+}
 async function readPortal(target,uid){
  const {f,store}=cloud
- const opened=f.query(f.collection(store,'publishedJobs'),f.where('open','==',true),f.limit(100))
- const [jobs,profile,submissions]=await Promise.all([f.getDocs(opened),uid&&f.getDoc(path()),uid&&f.getDocs(f.collection(path(),'submissions'))])
- const live=jobs.docs.map(item=>({...item.data(),id:Number(item.id),sample:false,closed:false,hidden:false}))
-  .filter(j=>Number.isSafeInteger(j.id)&&j.id>=1000&&j.company&&j.title&&j.employer&&Number.isInteger(j.pay)&&j.min>=2&&j.min<=7&&cats[j.category])
+ const opened=f.query(f.collection(store,'publishedJobs'),f.where('open','==',true),f.orderBy('created','desc'),f.limit(jobLimit))
+ const [jobs,profile,submissions,kept]=await Promise.all([f.getDocs(opened),uid&&f.getDoc(path()),
+  uid&&f.getDocs(f.query(f.collection(path(),'submissions'),f.orderBy('updated','desc'),f.limit(200))),
+  uid&&f.getDocs(f.query(f.collection(path(),'savedJobs'),f.orderBy('saved','desc'),f.limit(PAGE)))])
+ const live=jobs.docs.map(asJob).filter(showable)
+ target.moreJobs=jobs.docs.length>=jobLimit
+ if(kept){
+  target.saved=kept.docs.map(x=>({id:x.data().job,user:target.user.email}))
+  // A saved job may be older than the listings loaded above. Closed jobs are refused.
+  const missing=target.saved.filter(s=>s.id>=1000&&!live.some(j=>j.id===s.id))
+  for(const item of await Promise.all(missing.map(s=>f.getDoc(record('publishedJobs',String(s.id))).catch(()=>null))))
+   if(item?.exists()&&showable(asJob(item)))live.push(asJob(item))
+ }
  target.jobs=[...live,...sampleJobs]
  if(profile?.exists())target.profiles[target.user.email]=profile.data()
  if(submissions)target.apps=submissions.docs.map(x=>x.data()).filter(a=>!a.practice||sampleJobs.length).sort((a,b)=>b.updated.toMillis()-a.updated.toMillis())
  if(uid)await settingsFor(target,uid)
+}
+async function toggleSaved(id){
+ const {f}=cloud,uid=user.uid,ref=path('savedJobs',id),had=db.saved.some(s=>s.id===id)
+ if(had)await f.deleteDoc(ref)
+ else await f.setDoc(ref,{job:id,saved:f.serverTimestamp()})
+ if(user?.uid===uid&&db.user?.uid===uid)db.saved=had?db.saved.filter(s=>s.id!==id):[{id,user:user.email},...db.saved]
+}
+// Before 26 December 2026 saved jobs were kept only in this browser. Copy them once.
+async function migrateSaved(){
+ const uid=user?.uid,key='mokha:saved:'+uid,stored=uid&&localStorage.getItem(key)
+ if(!stored)return
+ let ids=[]
+ try{ids=JSON.parse(stored)}catch{}
+ const wanted=(Array.isArray(ids)?ids:[]).filter(id=>Number.isSafeInteger(id)&&id>=1000&&!db.saved.some(s=>s.id===id))
+ for(const id of new Set(wanted)){
+  try{await cloud.f.setDoc(record('candidates',uid,'savedJobs',String(id)),{job:id,saved:cloud.f.serverTimestamp()})}
+  // Refused means the job no longer exists. Any other error keeps the old list for a later try.
+  catch(e){if(e.code!=='permission-denied')return}
+  if(user?.uid!==uid)return
+ }
+ localStorage.removeItem(key)
+ if(wanted.length)await refresh()
 }
 function go(n){
  if(n===3&&!user)return employer()
  if(n>=1&&!user)return login('Applicant',()=>go(n))
  if([1,2,5,6].includes(n)&&needsCandidate())return registerPage(()=>go(n))
  if(window.location?.hash)window.history.replaceState(null,'',window.location.pathname+window.location.search)
- selectedJob=null;page=n;render();window.scrollTo(0,0)
+ selectedJob=null;page=n;rowLimit=PAGE;render();window.scrollTo(0,0)
 }
 function details(id){
  if(!job(id))return
@@ -91,7 +131,7 @@ async function saveCandidate(d,p,uid=user.uid,createOnly=false){
   const pdf=f.Bytes.fromUint8Array(await pdfBytes(d.resume))
   batch.set(fileRef,{pdf});resumeName=d.resume.name.slice(0,120)
  }else if(d.remove){batch.delete(fileRef);resumeName=''}
- const payload={...privateValues(d,p),contact:d.contact.trim(),city:d.city,college:d.college.trim(),skills:d.skills.trim(),bio:d.bio.trim(),week,resumeName}
+ const payload={...privateValues(d,p),contact:d.contact.trim(),city:d.city,college:d.college.trim(),skills:d.skills.trim(),bio:d.bio.trim(),week,resumeName,created:p.created||f.serverTimestamp(),updated:f.serverTimestamp()}
  if(createOnly)return f.runTransaction(store,async tx=>{
   if((await tx.get(ref)).exists())return false
   if(uid!==firebaseSession.auth.currentUser?.uid||!joining)throw Error('Registration cancelled.')
@@ -142,7 +182,7 @@ async function submitJob(j,p,selected,letter,attached){
   batch.set(copy,doc.data())
  }
  batch.set(ref,data)
- if(!j.sample)batch.set(record('employers',j.employer,'inbox',user.uid+'_'+j.id),{uid:user.uid,job:String(j.id)})
+ if(!j.sample)batch.set(record('employers',j.employer,'inbox',user.uid+'_'+j.id),{uid:user.uid,job:String(j.id),created:f.serverTimestamp()})
  await batch.commit()
 }
 function track(){

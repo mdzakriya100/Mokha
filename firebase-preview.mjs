@@ -40,6 +40,7 @@ let html=source
   .replace("Employer approved</span>","Reviewed employer</span>")
   .replace(/async function api\([\s\S]*?\n\}/,'')
   .replace(/function details\(id\)[\s\S]*?\nrefresh\(\)\.catch/,()=>controls+'\nrefresh().catch')
+  .replace("+btn('Browse all jobs','reset()','active')+'</div>'","+btn('Browse all jobs','reset()','active')+'</div>';if(!page&&db.moreJobs)$('jobs').innerHTML+=btn('Load more jobs','loadMore()','outline')")
   .replace(/function go\(n\).*?\n/,'')
   .replace('/* GOOGLE_UI */',()=>auth+'\n'+read('candidate.js')+'\n'+hiring)
   .replace("(!page?hero():'')","(!page?hero()+toolsBar():'')")
@@ -66,7 +67,7 @@ if(!target.outbound){
  assert(!html.includes('560076967747')&&!html.includes('mokha-b4646'))
 }
 assert(!html.includes("fetch('/api/") && html.includes('signInWithPopup') && html.includes('private practice'))
-assert(html.includes('function desk(')&&html.includes('function rawMail('))
+assert(html.includes('function desk(')&&html.includes('function rawMail(')&&html.includes('Load more jobs'))
 for(const name of ['login','account','go','details','applyJob','track'])assert.equal(html.split('function '+name+'(').length,2,name)
 assert(!html.includes('sb-bookmarks')&&html.includes('registerPage()'))
 new Function(html.split('<script>')[1].split('</script>')[0])

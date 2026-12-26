@@ -50,7 +50,7 @@ function registerCompany(previous=null){
   try{
    const data=businessRecord(Object.fromEntries(new FormData(form)),email)
    if(user?.uid!==uid)return
-   await cloud.f.setDoc(record('employers',uid),data)
+   await cloud.f.setDoc(record('employers',uid),{...data,submitted:cloud.f.serverTimestamp()})
    if(user?.uid===uid&&page===3)await desk()
   }catch(e){
    const error=$('bizError')

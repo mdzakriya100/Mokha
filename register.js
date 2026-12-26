@@ -14,7 +14,7 @@ async function save(id){
  if(!user)return login('Applicant',()=>save(id))
  if(needsCandidate())return registerPage(()=>save(id))
  if(!job(id))return note('This job is unavailable.')
- await api('save',{id})
+ try{await api('save',{id})}catch{return note('Could not update your saved jobs. Please retry.')}
  if(selectedJob!==null)jobPage(selectedJob)
  else list()
  note(saved(job(id))?'Job saved':'Removed from saved jobs')

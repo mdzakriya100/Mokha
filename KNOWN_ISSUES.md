@@ -8,9 +8,9 @@ Last updated: 26 December 2026. Evidence is in [PROJECT_AUDIT.md](PROJECT_AUDIT.
 |---|---|---|---|
 | KI-01 | Fixed in `main` | Earlier rules on `main` allowed self-assigned admin roles and blocked candidate registration. They were never live | Fixed by merging PR #7 and PR #8 |
 | KI-02 | High | A complete real Google sign-in has not been tested on the live site | Owner tests with consenting accounts |
-| KI-03 | High | No trusted backend. OTP, payments, posting quota, audit logs and platform email all need one | Decide on a billing plan, then build in later phases |
+| KI-03 | High | No trusted backend. OTP, payments, posting quota and platform email all need one. Staff decisions are now logged through Firestore rules | Decide on a billing plan, then build in later phases |
 | KI-04 | High | No privacy, terms or safety pages | Draft them and get a legal review |
-| KI-05 | High | No tested backup or restore. Point-in-time recovery and delete protection are off | Set up and test before launch |
+| KI-05 | High | No automatic backups. A manual backup tool exists and its restore is tested on the emulator only. Point-in-time recovery needs billing. Delete protection is off | Turn on delete protection, run weekly backups, then schedule them once billing is decided |
 
 ## Other issues
 
@@ -23,7 +23,7 @@ Last updated: 26 December 2026. Evidence is in [PROJECT_AUDIT.md](PROJECT_AUDIT.
 | KI-10 | Medium | Two backends exist: Firebase and the Cloudflare Worker |
 | KI-11 | Medium | Standalone interview, job and premium modules use a different data model from the app |
 | KI-12 | Medium | No Content-Security-Policy header on Firebase Hosting |
-| KI-13 | Medium | Saved jobs do not sync between devices |
+| KI-13 | Fixed | Saved jobs are kept in the account and sync between devices |
 | KI-14 | Medium | `mokha.in` does not resolve |
 | KI-15 | Low | `phase-2-tests.mjs` contains a web API key for a project named `mokha-test` |
 | KI-16 | Low | Page addresses such as `/jobs`, plus `robots.txt` and the sitemap, return 404 |

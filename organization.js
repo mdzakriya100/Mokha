@@ -26,16 +26,19 @@ function decideBusiness(i,review){
  const reason=['Rejected','Suspended'].includes(review)
  const field=reason?'<label>Reason shown to the employer<textarea required name=reason minlength=5 maxlength=280></textarea></label>':
  review==='Approved'?'<label><input required type=checkbox> I checked the company, branch and recruiter through independent business contact details.</label>':''
- form('Confirm '+orgStatus(review).toLowerCase()+' status','<p>'+esc(row.company)+'</p>'+(review==='Suspended'?'<p>Open listings in this review will be hidden. Restoring access does not republish them.</p>':'')+field,'Confirm decision',async d=>{
+ form('Confirm '+orgStatus(review).toLowerCase()+' status','<p>'+esc(row.company)+'</p>'+(review==='Suspended'?'<p>All open listings of this employer will be hidden. Restoring access does not republish them.</p>':'')+field,'Confirm decision',async d=>{
   const text=(d.reason||'').trim()
   if(reason&&text.length<5)throw Error('Give the employer a clear reason.')
   const {f,store}=cloud,ref=record('employers',row.id)
-  const open=review==='Suspended'?roles.filter(j=>j.employer===row.id&&j.open):[]
+  // Read the listings again: the screen may not show all of them.
+  const open=review==='Suspended'?docs(await f.getDocsFromServer(f.query(table('publishedJobs'),f.where('employer','==',row.id),f.where('open','==',true),f.limit(400)))):[]
   await f.runTransaction(store,async tx=>{
    const latest=(await tx.get(ref)).data()
    if(!latest||latest.review!==row.review||latest.company!==row.company||latest.email!==row.email)throw Error('The employer record changed. Refresh and review it again.')
-   for(const job of open)tx.update(record('publishedJobs',job.id),{open:false,review:'Hidden'})
-   tx.update(ref,{review,reason:text,checkedBy:user.uid,checkedAt:f.serverTimestamp()})
+   const audit=auditId()
+   for(const job of open)tx.update(record('publishedJobs',job.id),{open:false,review:'Hidden',audit,updated:f.serverTimestamp()})
+   tx.update(ref,{review,reason:text,checkedBy:user.uid,checkedAt:f.serverTimestamp(),audit})
+   writeAudit(tx,audit,'employer.review',row.id,latest.company,latest.review,review,text)
   })
   modal.close();await admin()
  })
@@ -65,7 +68,7 @@ function branchForm(i){
  form(row.id?'Edit branch':'Add branch',input('Branch name','label','text',row.label||'','maxlength=60')+
  '<label>City<select name=city>'+opts(cities.slice(1),row.city||orgProfile.city)+'</select></label>'+
  input('Neighbourhood','area','text',row.area||'','maxlength=60')+'<small>Existing job listings keep their original address.</small>','Save branch',async d=>{
-  const data={label:d.label.trim(),area:d.area.trim(),city:d.city}
+  const data={label:d.label.trim(),area:d.area.trim(),city:d.city,updated:cloud.f.serverTimestamp()}
   if(!data.label||!data.area)throw Error('Enter a branch name and location.')
   const ref=row.id?record('employers',uid,'branches',row.id):cloud.f.doc(table('employers',uid,'branches'))
   await cloud.f.setDoc(ref,data);modal.close();await desk()

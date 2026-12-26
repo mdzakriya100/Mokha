@@ -55,27 +55,21 @@ function googleProfile(identity){
  return {uid:identity.uid,googleId:google.uid,name:google.displayName||identity.displayName||identity.email.split('@')[0],email:identity.email,role:'Applicant',
  photo:/^https:\/\/([a-z0-9-]+\.)*googleusercontent\.com\//i.test(photo)?photo:''}
 }
-function bookmarks(){return 'mokha:saved:'+user.uid}
 async function api(op,data){
  const version=++loadVersion
  const identity=firebaseSession?.auth.currentUser
  user=identity?.uid===verifiedUid?googleProfile(identity):null
  mode=user?'Applicant':'Guest'
- const ids=new Set()
- if(user){
-  try{for(const id of JSON.parse(localStorage.getItem(bookmarks())||'[]'))if(Number.isInteger(id))ids.add(id)}catch{}
-  if(op==='save'){
-   if(ids.has(data.id))ids.delete(data.id);else ids.add(data.id)
-   localStorage.setItem(bookmarks(),JSON.stringify([...ids]))
-  }
+ if(op==='save'&&user){
+  await toggleSaved(data.id)
+  if(db.user?.uid===user?.uid)return
  }
- const target={jobs:sampleJobs,apps:[],profiles:{},user,isOwner:false,isSigned:!!user,saved:[...ids].map(id=>({id,user:user.email}))}
- if(op==='save'&&user&&db.user?.uid===user.uid){db.saved=target.saved;return}
+ const target={jobs:sampleJobs,apps:[],profiles:{},user,isOwner:false,isSigned:!!user,saved:[]}
  if(db.user?.uid!==user?.uid)db=target
  if(cloud)try{await readPortal(target,user?.uid)}catch(e){if(version!==loadVersion)return
  if(user&&['permission-denied','unauthenticated'].includes(e.code))return invalidateSession('Your access changed. Sign in again.')
  note('Unable to load your data. Please refresh.');if(db.user?.uid===user?.uid&&db.user)return}
- if(version===loadVersion){db=target;watchMatches()}
+ if(version===loadVersion){db=target;watchMatches();migrateSaved().catch(()=>{})}
 }
 async function connectGoogle(){
  const [config,app,sdk,f]=await Promise.all([
@@ -132,7 +126,7 @@ async function login(role='Applicant',done){
  if(user)return account()
  cancelSuggestion()
  pendingLogin=done
- if(role!=='Employer')pop('Sign in to Mokha','<div class=stack><p>Google shares your name, email and profile photo with Mokha. Saved jobs stay on this device.</p><button class="primary" id=googleContinue disabled>Continue with Google</button><small id=authStatus role=status>Connecting...</small><div class=signupLine>New to Mokha? <button type=button onclick="registerPage(pendingLogin)">Register for free</button></div></div>')
+ if(role!=='Employer')pop('Sign in to Mokha','<div class=stack><p>Google shares your name, email and profile photo with Mokha.</p><button class="primary" id=googleContinue disabled>Continue with Google</button><small id=authStatus role=status>Connecting...</small><div class=signupLine>New to Mokha? <button type=button onclick="registerPage(pendingLogin)">Register for free</button></div></div>')
  const button=$('googleContinue'),status=$('authStatus')
  const registerButton=role==='Employer'?$('employerRegister'):null
  try{await startAuth()}catch(e){
@@ -160,7 +154,7 @@ async function login(role='Applicant',done){
 }
 function account(){
  if(!user)return login()
- pop('Your Mokha account','<div class=stack>'+(user.photo?'<img src="'+esc(user.photo)+'" alt="" width=64 height=64 style="border-radius:50%" referrerpolicy=no-referrer>':'')+'<h3>'+esc(user.name)+'</h3><p>'+esc(user.email)+'</p><small>Signed in with Google · Saved jobs are stored on this device.</small>'+btn('Saved jobs','modal.close();go(1)','outline')+btn('Request deletion','requestClosure()','outline')+btn('Sign out','signOut()','primary')+'</div>')
+ pop('Your Mokha account','<div class=stack>'+(user.photo?'<img src="'+esc(user.photo)+'" alt="" width=64 height=64 style="border-radius:50%" referrerpolicy=no-referrer>':'')+'<h3>'+esc(user.name)+'</h3><p>'+esc(user.email)+'</p><small>Signed in with Google · Saved jobs are kept in your account.</small>'+btn('Saved jobs','modal.close();go(1)','outline')+btn('Request deletion','requestClosure()','outline')+btn('Sign out','signOut()','primary')+'</div>')
 }
 async function signOut(){
  suppressSuggestion()
