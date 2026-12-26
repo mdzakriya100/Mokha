@@ -19,7 +19,7 @@ Last updated: 26 December 2026. Evidence is in [PROJECT_AUDIT.md](PROJECT_AUDIT.
 | KI-06 | Medium | Administrator is matched by email instead of Firebase UID |
 | KI-07 | Medium | Added administrators cannot be given individual permissions |
 | KI-08 | Medium | `IMPLEMENTATION_COMPLETE.md` and some test output claim "production ready" without evidence |
-| KI-09 | Medium | Age limit: the owner decided on 26 December 2026 to remove the upper limit. The minimum stays at 18. Fixed on `feature/remove-upper-age-limit` (`81125d1`), not merged or deployed. The live site still accepts 18 to 23 only |
+| KI-09 | Medium | Age: on 26 December 2026 the owner chose not to ask for age or a confirmation. `feature/remove-upper-age-limit` (`401da28`) removes the birth date and states that Mokha is for people aged 18 and over. Age is no longer checked by the app, so get legal advice on under-18 users before launch. Not merged or deployed. The live site still asks for a birth date and accepts 18 to 23 only |
 | KI-10 | Medium | Two backends exist: Firebase and the Cloudflare Worker |
 | KI-11 | Medium | Standalone interview, job and premium modules use a different data model from the app |
 | KI-12 | Medium | No Content-Security-Policy header on Firebase Hosting |
