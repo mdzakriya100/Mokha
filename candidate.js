@@ -82,7 +82,7 @@ async function pdfBytes(file){
  if(String.fromCharCode(...bytes.slice(0,5))!=='%PDF-')throw Error('Choose a valid PDF résumé.')
  return bytes
 }
-async function saveCandidate(d,p,uid=user.uid){
+async function saveCandidate(d,p,uid=user.uid,createOnly=false){
  verifyAge(d.dob)
  const week={}
  days.forEach((day,i)=>{if(d[day]){
@@ -97,7 +97,14 @@ async function saveCandidate(d,p,uid=user.uid){
   const pdf=f.Bytes.fromUint8Array(await pdfBytes(d.resume))
   batch.set(fileRef,{pdf});resumeName=d.resume.name.slice(0,120)
  }else if(d.remove){batch.delete(fileRef);resumeName=''}
- batch.set(ref,{...privateValues(d,p),contact:d.contact.trim(),dob:d.dob,city:d.city,college:d.college.trim(),skills:d.skills.trim(),bio:d.bio.trim(),week,resumeName})
+ const payload={...privateValues(d,p),contact:d.contact.trim(),dob:d.dob,city:d.city,college:d.college.trim(),skills:d.skills.trim(),bio:d.bio.trim(),week,resumeName}
+ if(createOnly)return f.runTransaction(store,async tx=>{
+  if((await tx.get(ref)).exists())return false
+  if(uid!==firebaseSession.auth.currentUser?.uid||!joining)throw Error('Registration cancelled.')
+  tx.set(ref,payload)
+  return true
+ })
+ batch.set(ref,payload)
  await batch.commit()
 }
 async function downloadCV(){
