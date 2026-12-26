@@ -6,12 +6,12 @@ let jobLimit=PAGE,rowLimit=PAGE
 const profileOf=()=>db.profiles[user?.email]||null
 const minutes=t=>+t.slice(0,2)*60+Number(t.slice(3))
 const hhmm=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')
-const fitDays=j=>days.filter(d=>{const v=profileOf()?.week[d];return v&&v[0]<=j.start*60&&v[1]>=j.end*60})
+const fitDays=j=>jobDays(j).filter(d=>{const v=profileOf()?.week[d];return v&&v[0]<=j.start*60&&v[1]>=j.end*60})
 const fits=j=>profileOf()?.city===j.city&&fitDays(j).length>=j.min
 const application=id=>db.apps.find(a=>a.job===id)
 const path=(...parts)=>cloud.f.doc(cloud.store,'candidates',user.uid,...parts.map(String))
 const asJob=item=>({...item.data(),id:Number(item.id),sample:false,closed:false,hidden:false})
-const showable=j=>j.open===true&&Number.isSafeInteger(j.id)&&j.id>=1000&&j.company&&j.title&&j.employer&&Number.isInteger(j.pay)&&j.min>=2&&j.min<=7&&cats[j.category]
+const showable=j=>j.open===true&&Number.isSafeInteger(j.id)&&j.id>=1000&&j.company&&j.title&&j.employer&&Number.isInteger(j.pay)&&j.min>=2&&j.min<=7&&cats[j.category]&&!expired(j)
 const capped=(n,max)=>n>=max?n+'+':n
 function loadMore(){
  if(page===4||page===3){rowLimit+=PAGE;return page===4?admin():desk()}
@@ -27,13 +27,11 @@ async function readPortal(target,uid){
  target.moreJobs=jobs.docs.length>=jobLimit
  // Offline, the SDK answers with an empty cached list instead of an error.
  target.failed=!!jobs.metadata?.fromCache&&!jobs.docs.length
- if(kept){
-  target.saved=kept.docs.map(x=>({id:x.data().job,user:target.user.email}))
-  // A saved job may be older than the listings loaded above. Closed jobs are refused.
-  const missing=target.saved.filter(s=>s.id>=1000&&!live.some(j=>j.id===s.id))
-  for(const item of await Promise.all(missing.map(s=>f.getDoc(record('publishedJobs',String(s.id))).catch(()=>null))))
-   if(item?.exists()&&showable(asJob(item)))live.push(asJob(item))
- }
+ if(kept)target.saved=kept.docs.map(x=>({id:x.data().job,user:target.user.email}))
+ // A saved or shared job may be older than the listings loaded above. Closed and expired jobs are refused.
+ const wanted=new Set([...target.saved.map(s=>s.id),selectedJob].filter(id=>id>=1000&&!live.some(j=>j.id===id)))
+ for(const item of await Promise.all([...wanted].map(id=>f.getDoc(record('publishedJobs',String(id))).catch(()=>null))))
+  if(item?.exists()&&item.data().open&&showable(asJob(item)))live.push(asJob(item))
  target.jobs=[...live,...sampleJobs]
  if(profile?.exists())target.profiles[target.user.email]=profile.data()
  if(submissions)target.apps=submissions.docs.map(x=>x.data()).filter(a=>!a.practice||sampleJobs.length).sort((a,b)=>b.updated.toMillis()-a.updated.toMillis())
@@ -87,17 +85,13 @@ function readLink(){
  }
 }
 readLink()
-window.addEventListener('popstate',()=>{syncRegistration();readLink();render()})
+window.addEventListener('popstate',()=>{syncRegistration();readLink()
+ if(selectedJob>=1000&&!job(selectedJob)&&cloud&&!joining){main.innerHTML=skeleton(2);return refresh()}
+ render()
+})
 function recommendations(j){
  const score=k=>4*(j.category===k.category)+3*(j.city===k.city)+2*(shiftName(j)===shiftName(k))+Number(fits(k))
  return db.jobs.filter(k=>k.id!==j.id&&!k.closed).sort((a,b)=>score(b)-score(a)||b.pay-a.pay).slice(0,3)
-}
-function jobPage(id){
- const j=job(id)
- if(!j){main.innerHTML=connecting()?skeleton(2):emptyState('work','This job is unavailable','It may have been filled or closed by the employer.',btn('Browse jobs','browseJobs()','primary'));return}
- const daily=j.pay*(j.end-j.start),a=application(id)
- const similar=recommendations(j).map(k=>'<button class=related onclick="details('+k.id+')">'+brand(k)+'<span><b>'+esc(k.title)+'</b><small>'+esc(k.company)+' · '+esc(k.city)+'</small><small>'+money(k.pay)+'/hr · '+(k.sample?'Sample job':'Open')+'</small></span></button>').join('')
- main.innerHTML=crumbs(['Jobs','browseJobs()'],[j.city,'cityJobs('+id+')'],[j.title])+'<div class="between panel">'+btn('← Back to '+(returnPage===6?'my home':returnPage?'saved jobs':browsing?'jobs':'home'),'go(returnPage)','outline')+btn(ic('save')+(saved(j)?'Saved':'Save job'),'save('+id+')','outline')+'</div><div class=detailGrid><article class="box stack">'+company(j)+btn('Company profile','companyPage('+id+')','orgLink')+'<h1>'+esc(j.title)+'</h1><div>'+statusLabel(j)+' '+esc(cats[j.category])+'</div>'+(jobTags(j).length?'<div class="row break">'+tagPills(j)+'</div>':'')+'<div class=pricebox>'+[[j.pay,'per hour'],[daily,'per shift'],[daily*j.min,'per week at minimum days']].map(([n,t])=>'<div><b>'+money(n)+'</b><small>'+t+'</small></div>').join('')+'</div><h3>What you’ll do</h3><p>'+esc(brief(j))+'</p><h3>Shift and eligibility</h3><p>'+hours(j)+' IST · '+j.min+' or more days a week</p>'+(profileOf()?'<p>'+fitDays(j).length+' of your available days cover this shift.</p>':'')+'<div class=source>'+(j.sample?'Practice only. This example was created by Mokha. No application is sent to '+esc(j.company)+'.':'Review your details before sending. Never pay to apply.')+'</div>'+btn(a?'View application':j.sample?'Practice applying':'Apply now',a?'go(2)':'applyJob('+id+')','primary applyBar')+'</article><aside class="box stack"><h2>Similar jobs</h2>'+(similar||'<p>No similar jobs right now.</p>')+'</aside></div>'
 }
 function completion(p){
  if(!p)return 0
@@ -159,7 +153,7 @@ async function downloadCV(){
 }
 function applyJob(id){
  const j=job(id)
- if(!j||j.closed)return note('This job is unavailable.')
+ if(!j||j.closed||expired(j))return note('This job is unavailable.')
  if(user&&j.employer===user.uid)return note('You cannot apply to your own listing.')
  if(!user)return login('Applicant',()=>applyJob(id))
  if(needsCandidate())return registerPage(()=>applyJob(id))
@@ -168,7 +162,7 @@ function applyJob(id){
  if(!p){go(5);return profilePage(id)}
  const matches=fitDays(j)
  if(matches.length<j.min){
-  pop('Check your availability','<div class=stack><p>This role needs '+j.min+' days at '+hours(j)+'. Your profile covers '+matches.length+'.</p>'+btn('Edit availability','editFor('+id+')','primary')+'</div>');return
+  pop('Check your availability','<div class=stack><p>This role needs '+j.min+' days at '+hours(j)+(j.days?.length<7?' on '+dayText(j):'')+'. Your profile covers '+matches.length+'.</p>'+btn('Edit availability','editFor('+id+')','primary')+'</div>');return
  }
  const uid=user.uid
  form(j.sample?'Practice application':'Apply to '+j.company,'<strong>'+esc(j.title)+'</strong><p>'+esc(p.contact)+' · '+esc(user.email)+'</p><small>Choose at least '+j.min+' days at '+hours(j)+' IST.</small><div class=days>'+matches.map(d=>'<label><input type=checkbox name=day checked value="'+d+'">'+d+'</label>').join('')+'</div><label>Message (optional)<textarea name=letter maxlength=300></textarea></label>'+(j.sample?'<p>This is a private practice entry. No employer receives it.</p>':'<p>Your name, email, selected days and message will be shared with '+esc(j.company)+'.</p>'+(p.resumeName?'<label><input type=checkbox name=attach> Attach my PDF résumé</label>':'')),j.sample?'Save practice application':'Send application',async(d,el)=>{

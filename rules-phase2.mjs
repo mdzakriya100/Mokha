@@ -1,6 +1,6 @@
 // Only run against the disposable Firestore emulator. No service credentials.
 import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing'
-import {doc,getDocFromServer,setDoc,deleteDoc,serverTimestamp} from 'firebase/firestore'
+import {doc,getDocFromServer,setDoc,deleteDoc,serverTimestamp,Timestamp} from 'firebase/firestore'
 import {readFileSync} from 'node:fs'
 import {begin,decide,decideJob,end} from './rules-helpers.mjs'
 if(process.env.FIRESTORE_EMULATOR_HOST!=='127.0.0.1:8080')throw Error('Local emulator required')
@@ -104,7 +104,7 @@ try{
  await assertFails(read(alex,candidate))
  console.log('Employer verification, isolation, membership, suspension and removal passed')
  // The primary owner may approve their own business and listing. Added administrators may not.
- const listing=(uid,company)=>({title:'Shift',company,employer:uid,city:'Nellore',area:'Branch',category:1,min:2,pay:100,start:9,end:14,desc:'Duties',review:'Pending',open:false,created:serverTimestamp(),updated:serverTimestamp()})
+ const listing=(uid,company)=>({title:'Shift',company,employer:uid,city:'Nellore',area:'Branch',category:1,min:2,pay:100,start:9,end:14,desc:'Duties',deadline:Timestamp.fromMillis(Date.now()+864e6),vacancies:1,days:['Mon','Tue'],experience:'None',education:'None',review:'Pending',open:false,created:serverTimestamp(),updated:serverTimestamp()})
  for(const [uid,db,allowed] of [['owner',owner,true],['reviewer',reviewer,false]]){
   const path='employers/'+uid,job='publishedJobs/'+(allowed?7001:7002),check=allowed?assertSucceeds:assertFails
   await assertSucceeds(write(db,path,{...profile,company:'Own '+uid,email:uid+'@example.test'}))

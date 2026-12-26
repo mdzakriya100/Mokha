@@ -28,4 +28,8 @@ Last updated: 26 December 2026. Evidence is in [PROJECT_AUDIT.md](PROJECT_AUDIT.
 | KI-15 | Low | `phase-2-tests.mjs` contains a web API key for a project named `mokha-test` |
 | KI-16 | Low | Page addresses such as `/jobs`, plus `robots.txt` and the sitemap, return 404 |
 | KI-18 | Low | The 8-character password minimum is checked in the browser. Firebase itself enforces 6 | A stricter server policy needs the Identity Platform upgrade |
+| KI-19 | Medium | Job search covers only the loaded jobs, 100 at a time. "Load more jobs" widens it |
+| KI-20 | Low | Expired jobs are removed from lists by the app, not by the database query. Opening one by link or applying to it is refused by the rules |
+| KI-21 | Low | Company logos are not possible yet. They need file storage, which needs a billing plan. Initials are shown |
+| KI-22 | Low | An employer cannot extend or repost an expired job. They must post it again |
 | KI-17 | Fixed | The footer "Administration" button now appears for the owner and admins only |

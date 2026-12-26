@@ -73,7 +73,7 @@ service cloud.firestore {
   function validOpening(id,a){
    let j=get(/databases/$(database)/documents/publishedJobs/$(id)).data;
    return j.open==true && approved(j.employer) && j.employer!=request.auth.uid && j.employer==a.employer && j.title==a.title && j.company==a.company
-    && a.days.size()>=j.min;
+    && a.days.size()>=j.min && current(j) && (!('days' in j) || a.days.hasOnly(j.days));
   }
   function validNew(uid,id,a){
    let p=get(/databases/$(database)/documents/candidates/$(uid)).data;
@@ -134,6 +134,10 @@ service cloud.firestore {
     let j=getAfter(/databases/$(database)/documents/publishedJobs/$(e.target)).data;
     return j.audit==id && j.title==e.label && j.review==e.to;
    }
+   function reportAfter(e){
+    let r=getAfter(/databases/$(database)/documents/jobReports/$(e.target)).data;
+    return r.audit==id && r.title==e.label && r.status==e.to;
+   }
    function started(e,kind){
     return getAfter(/databases/$(database)/documents/$(kind)/$(e.target)).data.audit==id;
    }
@@ -150,6 +154,7 @@ service cloud.firestore {
     && text(request.resource.data.label,320) && text(request.resource.data.reason,280)
     && ((request.resource.data.action=='employer.review' && employerAfter(request.resource.data))
      || (request.resource.data.action=='job.review' && jobAfter(request.resource.data))
+     || (request.resource.data.action=='report.close' && reportAfter(request.resource.data))
      || (request.resource.data.action=='admin.grant' && started(request.resource.data,'reviewers'))
      || (request.resource.data.action=='admin.revoke' && ended(request.resource.data,'reviewers'))
      || (request.resource.data.action=='account.suspend' && started(request.resource.data,'suspensions'))
@@ -252,7 +257,8 @@ service cloud.firestore {
    return t is list && t.size()<=4 && t.toSet().size()==t.size() && t.hasOnly(['weekend','student','flexible','remote']);
   }
   function validJob(j,id){
-   return id.matches('[1-9][0-9]{3,14}') && j.keys().hasOnly(['employer','company','title','area','city','category','desc','start','end','min','pay','open','review','created','updated','audit','tags'])
+   return id.matches('[1-9][0-9]{3,14}') && j.keys().hasOnly(['employer','company','title','area','city','category','desc','start','end','min','pay','open','review','created','updated','audit','tags',
+     'deadline','vacancies','days','experience','education','about','eligibility','skills','benefits'])
     && validTags(j.get('tags',[])) && j.created is timestamp && j.updated==request.time && text(j.get('audit',''),128)
     && text(j.employer,128) && text(j.company,60) && text(j.title,60) && j.title.size()>0 && text(j.desc,600)
     && text(j.area,60) && text(j.city,50) && j.category is int && j.category>=1 && j.category<=5
@@ -260,16 +266,29 @@ service cloud.firestore {
     && j.start is int && j.end is int && j.start>=0 && j.end<=24 && j.end-j.start>=3 && j.end-j.start<=8
     && j.review in ['Pending','Approved','Closed','Hidden'] && j.open==(j.review=='Approved');
   }
+  // Checked when a job is posted. These details never change afterwards.
+  function validDetails(j){
+   return j.deadline is timestamp && j.deadline>request.time && j.deadline<request.time+duration.value(92,'d')
+    && j.vacancies is int && j.vacancies>=1 && j.vacancies<=500
+    && j.days is list && j.days.size()>=j.min && j.days.size()<=7 && j.days.toSet().size()==j.days.size()
+    && j.days.hasOnly(['Mon','Tue','Wed','Thu','Fri','Sat','Sun'])
+    && j.experience in ['None','Needed'] && j.education in ['None','Class 10','Class 12','Diploma','Degree']
+    && text(j.get('about',''),600) && text(j.get('eligibility',''),300) && text(j.get('skills',''),200) && text(j.get('benefits',''),300);
+  }
+  // Jobs posted before Phase 6 have no deadline.
+  function current(j){return !('deadline' in j) || j.deadline>request.time;}
   match /publishedJobs/{id}{
-   allow get,list: if resource.data.open==true || isOwner(resource.data.employer) || admin();
-   allow create: if isAuthenticated() && validJob(request.resource.data,id) && isOwner(request.resource.data.employer)
+   allow get: if (resource.data.open==true && current(resource.data)) || isOwner(resource.data.employer) || admin();
+   // A list rule cannot compare each record with the time, so the app removes expired jobs from lists.
+   allow list: if resource.data.open==true || isOwner(resource.data.employer) || admin();
+   allow create: if isAuthenticated() && validJob(request.resource.data,id) && validDetails(request.resource.data) && isOwner(request.resource.data.employer)
     && approved(request.auth.uid) && request.resource.data.review=='Pending'
     && request.resource.data.created==request.time && !('audit' in request.resource.data)
     && request.resource.data.company==get(/databases/$(database)/documents/employers/$(request.auth.uid)).data.company;
    function changed(){return request.resource.data.diff(resource.data).affectedKeys();}
    function staffDecision(){
     return admin() && changed().hasOnly(['open','review','updated','audit'])
-     && (!request.resource.data.open || ((resource.data.employer!=request.auth.uid || rootAdmin()) && !recruiter(resource.data.employer) && approved(resource.data.employer)))
+     && (!request.resource.data.open || (current(resource.data) && (resource.data.employer!=request.auth.uid || rootAdmin()) && !recruiter(resource.data.employer) && approved(resource.data.employer)))
      && (logged(request.resource.data.audit,'job.review',id,resource.data.review,request.resource.data.review)
       // Suspending an employer hides its open listings under the one suspension entry.
       || (request.resource.data.review=='Hidden'
@@ -278,6 +297,26 @@ service cloud.firestore {
    allow update: if validJob(request.resource.data,id) && (staffDecision()
      || (isOwner(resource.data.employer) && changed().hasOnly(['open','review','updated'])
       && resource.data.review=='Approved' && request.resource.data.review=='Closed'));
+  }
+  // Reports about jobs. One per person and job. Only administrators read them.
+  match /jobReports/{id}{
+   function sameJob(r){
+    let j=get(/databases/$(database)/documents/publishedJobs/$(string(r.job))).data;
+    return j.open==true && j.title==r.title && j.employer==r.employer && j.employer!=request.auth.uid;
+   }
+   allow get: if (isAuthenticated() && id.matches('[0-9]+_.+') && id.split('_')[0]+'_'+request.auth.uid==id) || admin();
+   allow list: if admin();
+   allow create: if isAuthenticated()
+    && request.resource.data.keys().hasOnly(['job','uid','employer','title','reason','details','status','created'])
+    && request.resource.data.job is int && request.resource.data.uid==request.auth.uid
+    && id==string(request.resource.data.job)+'_'+request.auth.uid
+    && request.resource.data.reason in ['Asks for money','Fake or misleading','Wrong pay or hours','Already filled','Unsafe or offensive','Something else']
+    && text(request.resource.data.details,300) && request.resource.data.status=='Open'
+    && request.resource.data.created==request.time && sameJob(request.resource.data);
+   allow update: if admin() && (resource.data.employer!=request.auth.uid || rootAdmin())
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','audit'])
+    && resource.data.status=='Open' && request.resource.data.status=='Handled'
+    && logged(request.resource.data.audit,'report.close',id,'Open','Handled');
   }
   match /candidates/{uid}{
    allow read: if isOwner(uid) || isAdmin();

@@ -1,6 +1,6 @@
 let stageFilter='',onlyLive=false
 const localities=['Magunta Layout','Dargamitta','Mini Bypass','Vedayapalem','Stonehousepet','Trunk Road']
-const inCity=j=>!j.closed&&(city==='All cities'||j.city===city)
+const inCity=j=>!j.closed&&placeOk(j)
 function cityIntro(){
  return '<div class="intro launch"><div><p class=tagline>Mokha · One opportunity changes everything</p><h1>Find part-time jobs <em>'+(city==='All cities'?'across India':'in '+esc(city))+'</em></h1><p>Cafés, shops, hotels and events. Every job shows its hourly pay and shift.</p></div></div>'
 }

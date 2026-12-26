@@ -11,7 +11,7 @@ function clearSession(){
  stopSuspension();stopSuspension=()=>{};sessionUid=null
  stopMatches();watchKey=''
  user=null;mode='Guest';employerOnly=false;selectedJob=null;page=0
- directoryRows=[];staffTab=0;pipelineRows=[];team=[];roles=[]
+ directoryRows=[];staffTab=0;pipelineRows=[];team=[];roles=[];reports=[]
  pendingLogin=pendingConfirm=null;afterJoin=null;joining=false;fitOnly=false;stageFilter='';homeTab=0;jobLimit=rowLimit=PAGE
  db={jobs:[],profiles:{},apps:[],saved:[],isOwner:false,rootAdmin:false}
  modal.close();modal.innerHTML='';main.innerHTML='';head.innerHTML='';toast.hidden=true

@@ -82,7 +82,7 @@ async function loadDirectory(){
  '<input type=search placeholder="Search records" aria-label="Search records" oninput="drawRecords(this.value)"></div><div id=records class=stack></div>'+(tab!==4&&rows.length>=rowLimit?'<p>Showing '+rows.length+' records. Search covers the records shown.</p>'+btn('Load more','loadMore()','outline'):''))
  drawRecords('')
 }
-const auditNames={'employer.review':'Employer review','job.review':'Job review','admin.grant':'Admin added','admin.revoke':'Admin removed','account.suspend':'Account suspended','account.restore':'Account restored'}
+const auditNames={'employer.review':'Employer review','job.review':'Job review','report.close':'Report handled','admin.grant':'Admin added','admin.revoke':'Admin removed','account.suspend':'Account suspended','account.restore':'Account restored'}
 // Creates or removes the access record at kind/{uid} and logs it.
 async function changeAccess(kind,row,on,data,[action,from,to]){
  const {f,store}=cloud,ref=record(kind,row.id)

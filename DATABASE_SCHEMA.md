@@ -32,6 +32,7 @@ There is no trusted server yet, because the project has no billing plan. Every w
 | `employers/{uid}/recruiters/{email}` | Recruiter access | That business, that recruiter | That business, with a recent sign-in |
 | `employers/{uid}/inbox/{uid_job}` | Pointer to each application | Approved business and its recruiters | The applicant, in the same commit as the application |
 | `publishedJobs/{id}` | Listings | Everyone if open. Otherwise the employer and admins | The employer posts and closes. Admins approve or hide |
+| `jobReports/{job_uid}` | Reports about jobs | The reporter, admins | A signed-in person, once per open job. Admins only mark it handled |
 | `candidates/{uid}` | Job seeker profile | That person, owner | That person |
 | `candidates/{uid}/savedJobs/{job}` | Saved jobs | That person | That person. The job must exist |
 | `candidates/{uid}/alerts/search` | One job alert | That person | That person |
@@ -55,13 +56,16 @@ There is no trusted server yet, because the project has no billing plan. Every w
 | Branch | `label`, `city`, `area`, `updated` (time) |
 | Recruiter | `company`, `added` (time) |
 | Inbox pointer | `uid`, `job`, `created` (time) |
-| Job | `employer`, `company`, `title`, `area`, `city`, `category` (1 to 5), `desc`, `start`, `end`, `min`, `pay`, `open`, `review`, `created` (time), `updated` (time), `audit`, `tags` (optional) |
+| Job | `employer`, `company`, `title`, `area`, `city`, `category` (1 to 5), `desc`, `start`, `end`, `min`, `pay`, `open`, `review`, `created` (time), `updated` (time), `audit`, `tags` (optional), `deadline` (time), `vacancies`, `days`, `experience`, `education`, and optional `about`, `eligibility`, `skills`, `benefits` |
+| Job report | `job`, `uid`, `employer`, `title`, `reason`, `details`, `status`, `created` (time), `audit` |
 | Candidate | `contact`, `city`, `college`, `skills`, `bio`, `experience`, `mobile`, `week`, `resumeName`, `created` (time), `updated` (time). No birth date is stored |
 | Saved job | `job`, `saved` (time) |
 | Alert | `term`, `city`, `category`, `shift`, `pay`, `maxdays`, `tag` (optional), `updated` (time) |
 | Application | `job`, `employer`, `title`, `company`, `name`, `email`, `letter`, `days`, `attached`, `practice`, `status`, `meeting`, `created` (time), `updated` (time) |
 
 Job `tags` holds up to four different values from `weekend`, `student`, `flexible` and `remote`. The employer chooses them when posting, admins see them during review, and they cannot be changed afterwards. An alert `tag` holds one of the same values. Jobs posted before Phase 5 have no `tags`. The labels are in `kinds` in [landing.js](landing.js) and must match the rules.
+
+New jobs must have a `deadline` within 92 days, 1 to 500 `vacancies`, and working `days` that cover the minimum. `experience` is `None` or `Needed`. `education` is `None`, `Class 10`, `Class 12`, `Diploma` or `Degree`. These cannot be changed after posting. Jobs posted before Phase 6 do not have them and stay valid. `desc` holds the responsibilities.
 
 ### Status values
 
@@ -70,12 +74,14 @@ Job `tags` holds up to four different values from `weekend`, `student`, `flexibl
 | Employer `review` | Pending, Under review, Approved, Rejected, Suspended |
 | Job `review` | Pending, Approved, Closed, Hidden. `open` is true only when Approved |
 | Application `status` | Applied, Shortlisted, Interview, Offered, Rejected, Withdrawn |
-| Audit `action` | `employer.review`, `job.review`, `admin.grant`, `admin.revoke`, `account.suspend`, `account.restore` |
+| Report `status` | Open, Handled |
+| Audit `action` | `employer.review`, `job.review`, `report.close`, `admin.grant`, `admin.revoke`, `account.suspend`, `account.restore` |
 
 ## Links between records
 
 - A job copies the company name from its approved employer. The rules check both when it is posted.
-- An application must match an open job, its employer, and the applicant's own name, email and available days.
+- An application must match an open job before its deadline, its employer, the job's working days, and the applicant's own name, email and available days.
+- An expired job keeps `open: true`. The rules refuse to show it by link, publish it or accept applications. A list rule cannot compare each record with the time, so the app removes expired jobs from lists. They contain no private data.
 - An application and its inbox pointer are created in one commit. Withdrawing removes the pointer and the attached PDF.
 - Employer, job, admin and suspension records keep the ID of their latest audit entry in `audit`.
 - Suspending an employer hides all its open jobs in the same transaction, under one audit entry.
@@ -94,7 +100,8 @@ Lists load the newest 100 records, and "Load more" adds 100. Pending jobs and em
 Known limits:
 
 - "Load more" reads the earlier records again. This is fine at the current size.
-- Search and filters cover only the jobs already loaded. A proper search belongs in the job search phase.
+- Search, filters and sorting cover only the jobs already loaded, newest first. "Load more jobs" widens the search. Searching the whole catalogue at large scale needs a search service.
+- Distance is measured between city centres, because jobs have no map position.
 - The owner's Candidates tab is ordered by ID, because older profiles may have no `updated` time.
 - Admins, suspensions, deletion requests, branches and recruiters load in full. These lists are expected to stay small.
 
@@ -129,6 +136,7 @@ These are proposals. Nothing is deleted automatically, and they need legal revie
 | Profile, resume, alerts, saved jobs | Until the person asks for deletion |
 | Applications | 12 months after the last change |
 | Closed or hidden jobs | 12 months |
+| Job reports | 12 months after they are handled |
 | Audit entries | 24 months. They contain staff and account email addresses |
 | Activity in `members` | Until account deletion |
 
@@ -156,6 +164,7 @@ The brief lists 32 record types. Empty collections for features that do not exis
 | loginActivity | `members.seen`, latest activity only |
 | auditLogs | `auditLogs` |
 | accountDeletionRequests | `deletionRequests` |
-| notifications, reports, fraudCases, supportTickets, consentRecords, platformSettings, featureFlags | Not built. Each comes with its feature in a later phase |
+| reports | `jobReports`, for jobs only |
+| notifications, fraudCases, supportTickets, consentRecords, platformSettings, featureFlags | Not built. Each comes with its feature in a later phase |
 | verificationDocuments | Not built. Needs file storage, which needs a billing plan |
 | subscriptions, pricingPlans, payments, invoices, refunds | Not built. Needs a trusted server and a billing plan, so a browser can never mark a payment as paid |

@@ -5,10 +5,10 @@ const kinds={
  student:['Student-friendly jobs','Student friendly','book','Hours that work around classes.'],
  flexible:['Flexible shift jobs','Flexible shifts','clock','Agree your shifts with the employer.'],
  remote:['Work-from-home jobs','Work from home','home','No travel to a workplace.']}
-const jobTags=j=>(Array.isArray(j.tags)?j.tags:[]).filter(t=>Object.hasOwn(kinds,t))
+// A job with Saturday or Sunday among its working days counts as weekend work.
+const jobTags=j=>Object.keys(kinds).filter(t=>j.tags?.includes(t)||t==='weekend'&&(j.days?.includes('Sat')||j.days?.includes('Sun')))
 const tagNames=j=>jobTags(j).map(t=>kinds[t][1])
 const tagPills=j=>tagNames(j).map(x=>'<span class=pill>'+x+'</span>').join('')
-const kindField=()=>'<div class=block><strong>Job type</strong><select aria-label="Job type" name=kind><option value="">Any type</option>'+Object.entries(kinds).map(([k,v])=>'<option value='+k+(feature===k?' selected':'')+'>'+v[1]+'</option>').join('')+'</select></div>'
 
 const homeCities=['Hyderabad','Bengaluru','Chennai','Pune','Mumbai','Delhi','Nellore','Vijayawada','Visakhapatnam']
 // Approximate city centres, used only on this device to pick the closest city.
@@ -16,7 +16,7 @@ const cityPoints={Pune:[18.52,73.86],Mumbai:[19.08,72.88],Bengaluru:[12.97,77.59
 let nearPlace='',wantPost=false
 
 function clearFilters(place){
- fitOnly=onlyLive=false;q=feature='';pay=cat=0;maxdays=7;shift='Any shift';sort='Featured';city=place
+ fitOnly=onlyLive=false;q=feature='';pay=cat=0;maxdays=7;shift='Any shift';sort='Relevance';extra=blankFilters();city=place
 }
 function openResults(){
  browsing=true
@@ -33,10 +33,12 @@ function homeCity(){clearFilters('Nellore');openHome()}
 function postJob(){employer();wantPost=true}
 function alertFor(place,kind=''){clearFilters(place);feature=kind;alerts()}
 
-function closestCity(lat,lng,limit=75){
+function kmBetween([a,b],[c,d]){
  const rad=x=>x*Math.PI/180
- const far=([a,b])=>12742*Math.asin(Math.sqrt(Math.sin(rad(a-lat)/2)**2+Math.cos(rad(lat))*Math.cos(rad(a))*Math.sin(rad(b-lng)/2)**2))
- const [name,km]=Object.entries(cityPoints).map(([k,p])=>[k,far(p)]).sort((a,b)=>a[1]-b[1])[0]
+ return 12742*Math.asin(Math.sqrt(Math.sin(rad(a-c)/2)**2+Math.cos(rad(c))*Math.cos(rad(a))*Math.sin(rad(b-d)/2)**2))
+}
+function closestCity(lat,lng,limit=75){
+ const [name,km]=Object.entries(cityPoints).map(([k,p])=>[k,kmBetween(p,[lat,lng])]).sort((a,b)=>a[1]-b[1])[0]
  return km<=limit?name:''
 }
 function setNear(place){
@@ -44,13 +46,13 @@ function setNear(place){
  nearPlace=place
  if($('homeLive')){$('homeLive').innerHTML=homeLive();$('nearCity')?.focus()}
 }
-function findMe(){
+function findMe(use=setNear){
  if(!navigator.geolocation)return note('This browser cannot share a location. Choose your city instead.','error')
  note('Checking your location…')
  navigator.geolocation.getCurrentPosition(({coords})=>{
   const place=closestCity(coords.latitude,coords.longitude)
   if(!place)return note('No listed city is within 75 km of you. Choose a city instead.','error')
-  setNear(place);note('Showing jobs in '+place,'ok')
+  use(place);note('Showing jobs in '+place,'ok')
  },()=>note('Could not read your location. Choose your city instead.','error'),{maximumAge:6e5,timeout:1e4})
 }
 

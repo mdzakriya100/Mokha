@@ -19,7 +19,11 @@ const yes=(l,f)=>check('allowed',l,f),no=(l,f)=>check('denied',l,f)
 const old=Timestamp.fromMillis(1766700000000)
 const prof=(o={})=>({mobile:'9876543210',experience:'Fresher',contact:'Asha',city:'Nellore',college:'',skills:'',bio:'',week:{Mon:[960,1320],Tue:[960,1320]},resumeName:'',created:now(),updated:now(),...o})
 const biz=(id,review,o={})=>({company:'Example',area:'Centre',email:id+'@example.test',review,kind:'Company',contact:'Ravi',mobile:'9876543210',city:'Nellore',site:'',submitted:now(),...o})
-const job=(o={})=>({title:'Shift',company:'Example',employer:'boss',city:'Nellore',area:'Centre',category:1,min:2,pay:125,start:17,end:22,desc:'Serve',review:'Pending',open:false,created:now(),updated:now(),...o})
+const inDays=n=>Timestamp.fromMillis(Date.now()+n*864e5)
+const week=['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
+const details={deadline:inDays(30),vacancies:2,days:week,experience:'None',education:'None'}
+const oldJob=(o={})=>({title:'Shift',company:'Example',employer:'boss',city:'Nellore',area:'Centre',category:1,min:2,pay:125,start:17,end:22,desc:'Serve',review:'Pending',open:false,created:now(),updated:now(),...o})
+const job=o=>oldJob({...details,...o})
 const live=o=>job({review:'Approved',open:true,...o})
 const pdf={pdf:Bytes.fromUint8Array(new Uint8Array([37,80,68,70,45,49]))}
 try{
@@ -29,7 +33,8 @@ try{
   await put('private/admin',{owner:'owner@example.test'})
   await put('employers/boss',biz('boss','Approved'));await put('employers/newbiz',biz('newbiz','Pending'))
   await put('employers/chain',biz('chain','Approved'))
-  await put('publishedJobs/5000',live());await put('publishedJobs/5001',job())
+  await put('publishedJobs/5000',live());await put('publishedJobs/5100',oldJob({review:'Approved',open:true}))
+  await put('publishedJobs/5101',live({deadline:inDays(-1)}));await put('publishedJobs/5102',job({deadline:inDays(-1)}));await put('publishedJobs/5103',live({days:['Tue','Sat','Sun']}));await put('publishedJobs/5104',live({employer:'owner'}));await put('publishedJobs/5105',live({employer:'rev'}));await put('publishedJobs/5001',job())
   for(let i=0;i<30;i++)await put('publishedJobs/'+(6000+i),live({employer:'chain'}))
   // Records written before this release have no timestamps or audit reference.
   const {submitted,...legacyBiz}=biz('legacy','Pending');await put('employers/legacy',legacyBiz)
@@ -101,6 +106,39 @@ try{
  await no('employer changes types after posting',()=>updateDoc(doc(b,'publishedJobs/7002'),{tags:['student'],updated:now()}))
  await no('post with client time',()=>setDoc(doc(b,'publishedJobs/7001'),job({created:old})))
  await no('post as already approved',()=>setDoc(doc(b,'publishedJobs/7001'),live()))
+ // Details added in Phase 6 are required on new jobs and checked by the rules
+ await yes('post with every detail',()=>setDoc(doc(b,'publishedJobs/7003'),job({about:'A small shop',eligibility:'Any',skills:'Billing',benefits:'Meals'})))
+ await no('post without details',()=>setDoc(doc(b,'publishedJobs/7001'),oldJob()))
+ for(const [label,o] of [['a past deadline',{deadline:inDays(-1)}],['a deadline after 92 days',{deadline:inDays(100)}],['a text deadline',{deadline:'2027-01-01'}],['no vacancies',{vacancies:0}],['too many vacancies',{vacancies:501}],
+  ['fewer working days than the minimum',{days:['Mon']}],['a repeated day',{days:['Mon','Mon']}],['an unknown day',{days:['Mon','Funday']}],['an unknown experience',{experience:'Lots'}],['an unknown education',{education:'PhD'}],
+  ['a long description',{about:'x'.repeat(601)}],['long benefits',{benefits:'x'.repeat(301)}],['an unknown field',{phone:'1'}]])
+  await no('post with '+label,()=>setDoc(doc(b,'publishedJobs/7001'),job(o)))
+ await no('employer extends a deadline',()=>updateDoc(doc(b,'publishedJobs/7003'),{deadline:inDays(60),updated:now()}))
+ // Expiry
+ await yes('visitor opens a current job',()=>getDoc(doc(anon,'publishedJobs/5103')))
+ await yes('visitor opens an older job without a deadline',()=>getDoc(doc(anon,'publishedJobs/5100')))
+ await no('visitor opens an expired job',()=>getDoc(doc(anon,'publishedJobs/5101')))
+ await yes('employer opens own expired job',()=>getDoc(doc(b,'publishedJobs/5101')))
+ await no('publish an expired job',()=>decideJob(o,'owner',5102,'Pending','Approved'))
+ const applyTo=(id,on)=>{const w=writeBatch(a);w.set(doc(a,'candidates/asha/submissions/'+id),{...sub,job:id,attached:false,days:on});w.set(doc(a,'employers/boss/inbox/asha_'+id),{uid:'asha',job:String(id),created:now()});return w.commit()}
+ await no('apply after the deadline',()=>applyTo(5101,['Mon','Tue']))
+ await no('apply for days the job does not run',()=>applyTo(5103,['Mon','Tue']))
+ await yes('apply to an older job',()=>applyTo(5100,['Mon','Tue']))
+ // Reports
+ const report=(o={})=>({job:5103,uid:'asha',employer:'boss',title:'Shift',reason:'Asks for money',details:'',status:'Open',created:now(),...o})
+ const tell=(db,id,data)=>setDoc(doc(db,'jobReports/'+id),data)
+ await yes('look for own earlier report',()=>getDoc(doc(a,'jobReports/5103_asha')))
+ await no('signed-out report',()=>tell(anon,'5103_asha',report()))
+ for(const [label,id,o] of [['for someone else','5103_mallory',{uid:'mallory'}],['under another ID','5103_x',{}],['with a wrong title','5103_asha',{title:'Other'}],['with a wrong employer','5103_asha',{employer:'chain'}],['with an unknown reason','5103_asha',{reason:'x'}],
+  ['with long details','5103_asha',{details:'x'.repeat(301)}],['already handled','5103_asha',{status:'Handled'}],['with client time','5103_asha',{created:old}],['about a hidden job','5102_asha',{job:5102}],['about a missing job','5999_asha',{job:5999}]])
+  await no('report '+label,()=>tell(a,id,report(o)))
+ await yes('report a job',()=>tell(a,'5103_asha',report()))
+ await no('report the same job twice',()=>tell(a,'5103_asha',report()))
+ await no('report own job',()=>tell(b,'5103_boss',report({uid:'boss'})))
+ await yes('report a job of an administrator',()=>tell(a,'5105_asha',report({job:5105,employer:'rev'})))
+ await no('employer reads reports',()=>getDocs(collection(b,'jobReports')))
+ await no("read another person's report",()=>getDoc(doc(x,'jobReports/5103_asha')))
+ await no('reporter lists reports',()=>getDocs(query(collection(a,'jobReports'),where('uid','==','asha'))))
  await no('employer publishes own job',()=>decideJob(b,'boss',5001,'Pending','Approved'))
  await yes('visitor lists open jobs',()=>getDocs(query(collection(anon,'publishedJobs'),where('open','==',true),orderBy('created','desc'),limit(100))))
  await no('visitor lists all jobs',()=>getDocs(collection(anon,'publishedJobs')))
@@ -113,6 +151,15 @@ try{
  await yes('grant admin',()=>begin(o,'owner','reviewers','rev','grant1'))
  await no('approve without entry',()=>updateDoc(doc(rv,'employers/newbiz'),{review:'Approved',reason:'',audit:newId(rv),checkedBy:'rev',checkedAt:now()}))
  await no('publish without entry',()=>updateDoc(doc(rv,'publishedJobs/5001'),{review:'Approved',open:true,audit:newId(rv),updated:now()}))
+ const handle=(db,uid,id,label='Shift')=>{const w=writeBatch(db),audit=newId(db);w.update(doc(db,'jobReports/'+id),{status:'Handled',audit});w.set(doc(db,'auditLogs/'+audit),entry(uid,'report.close',id,label,'Open','Handled'));return w.commit()}
+ await yes('admin lists open reports',()=>getDocs(query(collection(rv,'jobReports'),where('status','==','Open'),limit(100))))
+ await no('handle a report without entry',()=>updateDoc(doc(rv,'jobReports/5103_asha'),{status:'Handled',audit:newId(rv)}))
+ await no('member handles a report',()=>handle(x,'mallory','5103_asha'))
+ await no('admin handles a report about own job',()=>handle(rv,'rev','5105_asha'))
+ await no('admin changes a report',()=>updateDoc(doc(rv,'jobReports/5103_asha'),{reason:'Already filled'}))
+ await yes('admin handles a report',()=>handle(rv,'rev','5103_asha'))
+ await no('handle a report twice',()=>handle(rv,'rev','5103_asha'))
+ await no('admin deletes a report',()=>deleteDoc(doc(rv,'jobReports/5103_asha')))
  await no('entry without the change',()=>setDoc(doc(rv,'auditLogs/forged'),entry('rev','employer.review','newbiz','Example','Pending','Approved')))
  await no('entry naming someone else',()=>{const w=writeBatch(rv);w.update(doc(rv,'employers/newbiz'),{review:'Approved',reason:'',audit:'forged',checkedBy:'rev',checkedAt:now()});w.set(doc(rv,'auditLogs/forged'),entry('owner','employer.review','newbiz','Example','Pending','Approved'));return w.commit()})
  await no('entry with a wrong previous state',()=>decide(rv,'rev','newbiz','Rejected','Approved'))
@@ -131,7 +178,7 @@ try{
  await no('admin reads the log',()=>getDocs(collection(rv,'auditLogs')))
  await yes('owner reads the log',async()=>{
   const list=await getDocs(query(collection(o,'auditLogs'),orderBy('at','desc'),limit(100)))
-  if(list.size!==8)throw Error('expected 8 entries, found '+list.size)
+  if(list.size!==9)throw Error('expected 9 entries, found '+list.size)
  })
  await no('owner edits an entry',()=>updateDoc(doc(o,'auditLogs/grant1'),{label:'x'}))
  await no('owner deletes an entry',()=>deleteDoc(doc(o,'auditLogs/grant1')))

@@ -205,6 +205,17 @@ assert(!context.alertMatches(alert,sample))
 assert(!context.alertMatches({...alert,city:'Mumbai'},opening))
 assert(!context.alertMatches({...alert,tag:'remote'},opening))
 assert(context.alertMatches({...alert,tag:'remote'},{...opening,tags:['remote']}))
+const at=days=>({toMillis:()=>Date.now()+days*864e5})
+assert(!context.alertMatches(alert,{...opening,deadline:at(-1)}))
+context.pay2={pay:100,start:9,end:14,min:3}
+assert.equal(read("payOf(pay2,'day')"),500);assert.equal(read("payOf(pay2,'month')"),6500)
+// Posting form checks.
+const draft={title:'Crew',city:'Nellore',area:'Main',category:'Retail',desc:'Help',pay:'120',start:'9',end:'14',min:'2',vacancies:'3',experience:'None',education:'Class 10',deadline:context.indiaDay(20),skills:' Billing '}
+const posted=context.jobValues(draft,['Sun','Mon'],[])
+assert.deepEqual([...posted.days],['Mon','Sun']);assert.equal(posted.skills,'Billing');assert(!('about' in posted)&&!('tags' in posted))
+assert.equal(posted.deadline.toISOString().slice(11,19),'18:29:59','The last day ends at midnight in India')
+for(const [change,why] of [[{end:'10'},/3–8 hours/],[{min:'3'},/at least 3 working days/],[{vacancies:'0'},/Vacancies/],[{pay:'1.5'},/whole number/],[{title:' '},/job title/],[{deadline:context.indiaDay(-1)},/last date/],[{deadline:context.indiaDay(91)},/last date/],[{education:'PhD'},/education/]])
+ assert.throws(()=>context.jobValues({...draft,...change},['Sun','Mon'],[]),why)
 assert(writes.has('mock/candidates/abc/submissions/1001/files/resume'))
 await context.submitJob({...opening,id:1002},context.person,['Mon','Tue','Wed'],'',false)
 assert(!writes.has('mock/candidates/abc/submissions/1002/files/resume'))

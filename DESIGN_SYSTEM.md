@@ -35,7 +35,8 @@ Colour never carries meaning alone. Every badge and message also says it in word
 | Statistics | `statRow([[number, label]])`. Real data only |
 | Chart | `stageChart(rows, title)`. One colour, every bar labelled, hidden when there is no data |
 | Table | `dataTable(name, rows)`. Rows become labelled cards on small screens |
-| Filters | `filterFields()`. Sidebar on wide screens, dialog on phones |
+| Filters | `filterFields()` in [job-search.js](job-search.js). Sidebar on wide screens, dialog on phones. Add new ones to `matches` and `panelFilters` too |
+| Job facts and text | `jobFacts(job)` and `jobText(job)` in [job-details.js](job-details.js). Show only what the employer gave |
 | Paging | `loadMore()` with a "Load more" button |
 | Forms and confirmation | `form(title, fields, submitLabel, action)`. Shows errors inside the dialog |
 | Toast | `note(text)`, `note(text,'ok')` or `note(text,'error')` |
@@ -62,6 +63,6 @@ Colour never carries meaning alone. Every badge and message also says it in word
 
 ## Checks
 
-`design-ui-test.mjs` runs in CI. It renders 23 screens at 320, 390, 768, 1366 and 1920 pixels with fictional data. It checks sideways overflow, main headings, contrast on solid backgrounds, control size and names, plus loading, failure, keyboard use and homepage behaviour. To save screenshots, run `node design-ui-test.mjs <folder>`.
+`design-ui-test.mjs` runs in CI. It renders 32 screens at 320, 390, 768, 1366 and 1920 pixels with fictional data. It checks sideways overflow, main headings, contrast on solid backgrounds, control size and names, plus loading, failure, keyboard use, homepage, filters, sorting and the job page. To save screenshots, run `node design-ui-test.mjs <folder>`.
 
 Not covered: contrast over gradients, screen readers, Safari, Firefox and real phones.

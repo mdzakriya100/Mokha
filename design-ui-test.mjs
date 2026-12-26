@@ -9,8 +9,8 @@ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||und
 const report=[]
 const setup=()=>{
  const T=n=>({toMillis:()=>Date.now()-n*36e5,toDate:()=>new Date(Date.now()-n*36e5),isEqual:()=>true})
- const mk=(id,title,company,area,city,category,pay,start,end,min)=>({id,title,company,area,city,category,pay,start,end,min,desc:'Greet guests, take orders and keep the counter tidy during the evening shift.',employer:'boss',open:true,review:'Approved',sample:false,closed:false,hidden:false,created:T(5),updated:T(2)})
- const jobs=[mk(2001,'Counter assistant','Test Cafe One','Magunta Layout','Nellore',1,120,17,22,3),{...mk(2002,'Store helper','Test Mart With A Rather Long Business Name','Trunk Road','Nellore',2,140,9,14,2),tags:['weekend','student','flexible']},mk(2003,'Event crew','Test Events','Banjara Hills','Hyderabad',3,175,12,18,2),mk(2004,'Front desk','Test Stay','Anna Nagar','Chennai',4,150,8,14,4)]
+ const mk=(id,title,company,area,city,category,pay,start,end,min)=>({id,title,company,area,city,category,pay,start,end,min,desc:'Greet guests, take orders and keep the counter tidy during the evening shift.',employer:'boss',open:true,review:'Approved',sample:false,closed:false,hidden:false,created:T(5),updated:T(2),deadline:T(-24*20),vacancies:3,days:['Mon','Tue','Wed','Thu','Fri'],experience:'None',education:'None'})
+ const jobs=[mk(2001,'Counter assistant','Test Cafe One','Magunta Layout','Nellore',1,120,17,22,3),{...mk(2002,'Store helper','Test Mart With A Rather Long Business Name','Trunk Road','Nellore',2,140,9,14,2),tags:['weekend','student','flexible'],days:['Fri','Sat','Sun'],deadline:T(-60),education:'Class 12',experience:'Needed',about:'A busy neighbourhood shop with a friendly team.',eligibility:'Able to stand for a full shift.',skills:'Billing, Customer service, Telugu',benefits:'Meals and travel allowance'},mk(2003,'Event crew','Test Events','Banjara Hills','Hyderabad',3,175,12,18,2),mk(2004,'Front desk','Test Stay','Anna Nagar','Chennai',4,150,8,14,4)]
  const apps=[{job:2001,title:jobs[0].title,company:jobs[0].company,employer:'boss',name:'Test Candidate',email:'candidate@example.test',letter:'Available from Monday.',days:['Mon','Wed'],attached:true,practice:false,status:'Interview',meeting:'2027-01-05 10:00 IST · Main branch',created:T(48),updated:T(3)},{job:2003,title:jobs[2].title,company:jobs[2].company,employer:'boss',name:'Test Candidate',email:'candidate@example.test',letter:'',days:['Sat','Sun'],attached:false,practice:false,status:'Applied',created:T(20),updated:T(20)}]
  const biz=(id,company,review)=>({id,company,review,kind:'Company',contact:'Test Owner',email:id+'@example.test',mobile:'9000000000',city:'Nellore',area:'Main branch',address:'Example Street',registration:'',site:'',reason:review==='Rejected'?'Confirm the address':'',submitted:T(9)})
  const snap=rows=>({docs:rows.map(({id,...d})=>({id:String(id),data:()=>d,exists:()=>true}))})
@@ -19,6 +19,7 @@ const setup=()=>{
   candidates:[{id:'c1',contact:'Test Candidate',city:'Nellore',mobile:'9000000000',college:'Test College',experience:'Fresher',skills:'Service',bio:'',week:{Mon:[960,1320]},resumeName:''}],
   submissions:apps.map((a,i)=>({...a,id:i+1})),reviewers:[{id:'r1',email:'reviewer@example.test',added:T(70)}],suspensions:[],deletionRequests:[],
   auditLogs:[{id:'a1',action:'job.review',label:'Counter assistant',from:'Pending',to:'Approved',actorEmail:'boss@example.test',reason:'',at:T(4),target:'2001'}],
+  jobReports:[{id:'2002_c1',job:2002,uid:'c1',employer:'boss',title:'Store helper',reason:'Asks for money',details:'They asked for a deposit before the interview.',status:'Open',created:T(6)}],
   branches:[{id:'b1',label:'East',city:'Nellore',area:'East Road'}],recruiters:[{id:'hr@example.test'}],inbox:[{id:'c1_2001',uid:'c1',job:'2001'},{id:'c1_2003',uid:'c1',job:'2003'}]}
  const last=k=>String(k).split('/').pop()
  cloud={store:'s',f:{doc:(...p)=>p.join('/'),collection:(...p)=>p.join('/'),collectionGroup:(_,k)=>k,query:k=>k,where(){},orderBy(){},limit(){},serverTimestamp:()=>T(0),
@@ -32,7 +33,7 @@ const setup=()=>{
   employerOnly=kind==='employer'}}
 }
 const S={
- home:()=>{fix.as('guest');homeCity()},empty:()=>{fix.as('guest');db.jobs=[];db.moreJobs=false;homeCity()},results:()=>{fix.as('guest');browseJobs()},noResults:()=>{fix.as('guest');db.jobs=[];db.moreJobs=false;browseJobs()},memberHome:()=>{fix.as('candidate');homeCity()},adminHome:()=>{fix.as('admin');homeCity()},job:()=>{fix.as('guest');details(2001)},company:()=>{fix.as('guest');go(0);companyPage(2001)},
+ home:()=>{fix.as('guest');homeCity()},empty:()=>{fix.as('guest');db.jobs=[];db.moreJobs=false;homeCity()},results:()=>{fix.as('guest');browseJobs()},noResults:()=>{fix.as('guest');db.jobs=[];db.moreJobs=false;browseJobs()},memberHome:()=>{fix.as('candidate');homeCity()},adminHome:()=>{fix.as('admin');homeCity()},job:()=>{fix.as('guest');details(2001)},jobFull:()=>{fix.as('candidate');details(2002)},report:()=>{fix.as('candidate');details(2002);reportJob(2002)},filters:()=>{fix.as('guest');browseJobs();moreOpen=true;filters()},filtered:()=>{fix.as('guest');browseJobs();moreOpen=true;extra.within=200;extra.unit='month';sort='Nearest';extra.education='Class 12';extra.days=['Mon','Tue','Wed','Thu','Fri'];render()},company:()=>{fix.as('guest');go(0);companyPage(2001)},
  login:()=>{fix.as('guest');go(0);login()},register:()=>{fix.as('guest');registerPage()},employerLogin:()=>{fix.as('guest');employer()},
  myhome:()=>{fix.as('candidate');go(6)},saved:()=>{fix.as('candidate');go(1)},applications:()=>{fix.as('candidate');go(2)},profile:()=>{fix.as('candidate');go(5)},apply:()=>{fix.as('candidate');db.apps=[];details(2001);applyJob(2001)},account:()=>{fix.as('candidate');go(6);account()},signUp:()=>{fix.as('guest');homeCity();createAccount()},confirm:()=>{fix.as('guest');homeCity();firebaseSession={auth:{currentUser:{email:'a.rather.long.address.for.testing@example.test'}}};showConfirm('Applicant')},forgot:()=>{fix.as('guest');homeCity();forgotPassword()},changePassword:()=>{fix.as('candidate');go(6);passwordForm()},closure:()=>{fix.as('candidate');go(6);requestClosure()},
  business:async()=>{fix.as('employer');page=3;await desk();registerCompany()},desk:async()=>{fix.as('employer');page=3;render();await desk()},post:async()=>{fix.as('employer');page=3;render();await desk();postRole()},
@@ -118,6 +119,50 @@ await p.getByRole('button',{name:'View weekend jobs'}).click()
 assert.equal(await p.locator('#jobs article').count(),1);assert.match(await p.locator('#chips').innerText(),/Weekend shifts/)
 await p.locator('#jobs .rolelink').click();await p.getByRole('button',{name:/Back to jobs/}).click()
 assert.match(await p.locator('#chips').innerText(),/Weekend shifts/,'Filters survive opening a job')
+// Search filters, on a wide screen so the sidebar shows.
+await p.setViewportSize({width:1366,height:850})
+const cards=()=>p.locator('#jobs .rolelink').allInnerTexts(),panel=p.locator('#facetForm')
+await p.evaluate(()=>{fix.as('guest');browse()})
+assert.equal((await cards()).length,4)
+await panel.locator('summary').click()
+const narrow=async(name,value,want)=>{
+ if(['wday'].includes(name))for(const v of value)await panel.locator('[value='+v+']').check()
+ else if(name==='area'){await panel.locator('[name=area]').fill(value);await panel.locator('[name=area]').press('Enter')}
+ else await panel.locator('[name='+name+']').selectOption(value)
+ assert.deepEqual((await cards()).sort(),[...want].sort(),name+' '+value)
+ await p.locator('.quick').getByRole('button',{name:'Clear all'}).click();assert.equal((await cards()).length,4)
+}
+await narrow('area','trunk',['Store helper']);await narrow('education','Class 10',['Counter assistant','Event crew','Front desk']);await narrow('experience','None',['Counter assistant','Event crew','Front desk'])
+await narrow('wday',['Sat','Sun'],['Store helper']);await narrow('kind','weekend',['Store helper']);await narrow('max','2',['Store helper','Event crew'])
+await p.evaluate(()=>{db.jobs[0].employer='other';db.jobs[3].created=fix.T(24*5);list()})
+await narrow('firm','other',['Counter assistant']);await narrow('posted','3',['Counter assistant','Store helper','Event crew'])
+await panel.locator('[name=unit]').selectOption('day');await panel.getByLabel(/₹900 and above/).check()
+assert.deepEqual((await cards()).sort(),['Event crew','Front desk'],'Daily pay is hourly pay times hours')
+await panel.locator('[name=unit]').selectOption('month');assert.equal((await cards()).length,4,'A new unit clears the amount')
+await panel.getByLabel(/12,000 and above/).check();assert.deepEqual(await cards(),['Front desk'])
+assert.equal(await p.evaluate(()=>document.activeElement.name),'pay','Focus stays on the filter')
+assert.equal(await p.evaluate(()=>alertPay()),0,'Alerts store hourly pay only')
+await p.evaluate(()=>browse({place:'Nellore'}));assert.equal((await cards()).length,2)
+await panel.locator('[name=within]').selectOption('200');assert.equal((await cards()).length,3,'Chennai is within 200 km of Nellore')
+await p.locator('.sort select').selectOption('Nearest');assert.equal((await cards())[2],'Front desk');assert.match(await p.locator('#jobs').innerText(),/About 15\d km from Nellore/)
+await p.locator('.quick').getByRole('button',{name:'Remove Nellore'}).click();assert.equal((await cards()).length,4)
+await p.evaluate(()=>browse());await p.locator('.sort select').selectOption('Highest pay');assert.equal((await cards())[0],'Event crew')
+await p.locator('.sort select').selectOption('Nearest');assert.equal(await p.locator('.sort select').inputValue(),'Highest pay');assert.match(await p.locator('#toast').innerText(),/Choose a city/)
+await p.evaluate(()=>{sort='Relevance';db.jobs[2].desc='Store the chairs';q='store';render()});assert.deepEqual(await cards(),['Store helper','Event crew'],'A title match comes first')
+// Expired jobs disappear everywhere, and a shared link explains it.
+await p.evaluate(()=>{browse();db.jobs[1].deadline=fix.T(1);list()});assert.equal((await cards()).length,3)
+await p.evaluate(()=>{homeCity()});assert(!(await text()).includes('Store helper'))
+await p.evaluate(()=>{selectedJob=2002;render()});assert.match(await text(),/This job is unavailable/)
+// Job page.
+await p.evaluate(()=>{db.jobs=[...fix.jobs];db.jobs[1]={...db.jobs[1],deadline:fix.T(-60)};fix.jobs[1]=db.jobs[1];details(2002)})
+for(const t of ['Vacancies','Working days','Fri, Sat, Sun','Class 12 or above','Apply by','Closes in 3 days','Who can apply','Customer service','Meals and travel allowance','About the company','Similar jobs'])assert((await text()).includes(t),t)
+await p.evaluate(()=>{Object.defineProperty(navigator,'share',{configurable:true,value:undefined});Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.copied=t}}})})
+await p.getByRole('button',{name:'Share'}).click();assert.match(await p.evaluate(()=>window.copied),/\/#job-2002$/)
+await p.getByRole('button',{name:'Report this job'}).click();assert.equal(await p.getByRole('dialog',{name:'Sign in to Mokha'}).count(),1,'Reporting needs an account');await p.keyboard.press('Escape')
+await p.setViewportSize({width:390,height:844})
+await p.evaluate(()=>browse());await p.getByRole('button',{name:'Filters'}).click()
+await p.locator('dialog').getByLabel('Morning').check();await p.getByRole('button',{name:'Show 2 jobs'}).click()
+assert.equal((await cards()).length,2);assert.match(await p.locator('#filterOpen').innerText(),/\(1\)/)
 await p.evaluate(()=>{homeCity();Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition:ok=>ok({coords:{latitude:17.4,longitude:78.5}})}})})
 await p.getByRole('button',{name:'Use my location'}).click()
 assert.equal(await p.locator('#nearCity').inputValue(),'Hyderabad');assert.match(await text(),/Event crew/)
