@@ -52,7 +52,7 @@ function jobPage(id){
 }
 function completion(p){
  if(!p)return 0
- return Math.round(['contact','city','dob','college','skills','bio','resumeName','week'].filter(k=>p[k]).length*100/8)
+ return Math.round(['contact','city','college','skills','bio','resumeName','week'].filter(k=>p[k]).length*100/7)
 }
 function dashboard(){
  const p=profileOf()
@@ -60,7 +60,7 @@ function dashboard(){
 }
 function profilePage(next){
  const p=profileOf()||{}
- main.innerHTML='<section class="box stack candidate"><div class=between><h2>My profile</h2>'+btn('Back',next!=null?'details('+next+')':'go(0)','outline')+'</div><p>'+esc(user.email)+' · '+completion(p)+'% complete</p><form id=profileForm class=stack>'+input('Full name','contact','text',p.contact||user.name,'maxlength=48')+'<div class=pair>'+input('Date of birth','dob','date',p.dob||'')+'<label>City<select name=city>'+opts(cities.slice(1),p.city||(city==='All cities'?'Nellore':city))+'</select></label></div>'+privateFields(p)+'<label>College or training<input name=college maxlength=80 value="'+esc(p.college)+'"></label><label>Skills<input name=skills maxlength=160 placeholder="Customer service, billing, food preparation" value="'+esc(p.skills)+'"></label><label>About me<textarea name=bio maxlength=400>'+esc(p.bio)+'</textarea></label><h3>Weekly availability</h3><small>Choose at least two days. Times are in India Standard Time.</small>'+days.map((day,i)=>{let v=p.week?.[day];return '<div class=slot><label><input name="'+day+'" type=checkbox '+(v?'checked':'')+'>'+day+'</label><input type=time aria-label="'+day+' start" name="s'+i+'" value="'+(v?hhmm(v[0]):'16:00')+'"><input type=time aria-label="'+day+' end" name="e'+i+'" value="'+(v?hhmm(v[1]):'22:00')+'"></div>'}).join('')+'<label>Résumé · optional PDF up to 640 KB<input type=file accept=".pdf,application/pdf" name=resume></label>'+(p.resumeName?'<div>'+btn('Download '+esc(p.resumeName),'downloadCV()','outline')+'<label><input type=checkbox name=remove> Remove saved résumé</label></div>':'')+'<small>Your profile is private. You choose whether to attach a résumé to each real application.</small><p role=alert class=error id=profileError></p><button class=primary>Save profile'+(next!=null?' and continue':'')+'</button></form></section>'
+ main.innerHTML='<section class="box stack candidate"><div class=between><h2>My profile</h2>'+btn('Back',next!=null?'details('+next+')':'go(0)','outline')+'</div><p>'+esc(user.email)+' · '+completion(p)+'% complete</p><form id=profileForm class=stack>'+input('Full name','contact','text',p.contact||user.name,'maxlength=48')+'<label>City<select name=city>'+opts(cities.slice(1),p.city||(city==='All cities'?'Nellore':city))+'</select></label>'+privateFields(p)+'<label>College or training<input name=college maxlength=80 value="'+esc(p.college)+'"></label><label>Skills<input name=skills maxlength=160 placeholder="Customer service, billing, food preparation" value="'+esc(p.skills)+'"></label><label>About me<textarea name=bio maxlength=400>'+esc(p.bio)+'</textarea></label><h3>Weekly availability</h3><small>Choose at least two days. Times are in India Standard Time.</small>'+days.map((day,i)=>{let v=p.week?.[day];return '<div class=slot><label><input name="'+day+'" type=checkbox '+(v?'checked':'')+'>'+day+'</label><input type=time aria-label="'+day+' start" name="s'+i+'" value="'+(v?hhmm(v[0]):'16:00')+'"><input type=time aria-label="'+day+' end" name="e'+i+'" value="'+(v?hhmm(v[1]):'22:00')+'"></div>'}).join('')+'<label>Résumé · optional PDF up to 640 KB<input type=file accept=".pdf,application/pdf" name=resume></label>'+(p.resumeName?'<div>'+btn('Download '+esc(p.resumeName),'downloadCV()','outline')+'<label><input type=checkbox name=remove> Remove saved résumé</label></div>':'')+'<small>Your profile is private. You choose whether to attach a résumé to each real application.</small><p role=alert class=error id=profileError></p><button class=primary>Save profile'+(next!=null?' and continue':'')+'</button></form></section>'
  $('profileForm').onsubmit=async e=>{
   e.preventDefault();const b=e.submitter;b.disabled=true
   try{
@@ -71,11 +71,6 @@ function profilePage(next){
   }catch(ex){if($('profileError'))$('profileError').textContent=ex.message}finally{b.disabled=false}
  }
 }
-function verifyAge(dob){
- const today=new Date(Date.now()+19800000).toISOString().slice(0,10)
- const years=Number(today.slice(0,4))-Number(dob.slice(0,4))-Number(today.slice(5)<dob.slice(5))
- if(!Number.isFinite(Date.parse(dob))||new Date(dob).toISOString().slice(0,10)!==dob||!eligible(years))throw Error('Applicants must be 18–23 years old.')
-}
 async function pdfBytes(file){
  if(file.size>655360)throw Error('Choose a PDF up to 640 KB.')
  const bytes=new Uint8Array(await file.arrayBuffer())
@@ -83,7 +78,6 @@ async function pdfBytes(file){
  return bytes
 }
 async function saveCandidate(d,p,uid=user.uid,createOnly=false){
- verifyAge(d.dob)
  const week={}
  days.forEach((day,i)=>{if(d[day]){
  const start=minutes(d['s'+i]),end=minutes(d['e'+i])
@@ -97,7 +91,7 @@ async function saveCandidate(d,p,uid=user.uid,createOnly=false){
   const pdf=f.Bytes.fromUint8Array(await pdfBytes(d.resume))
   batch.set(fileRef,{pdf});resumeName=d.resume.name.slice(0,120)
  }else if(d.remove){batch.delete(fileRef);resumeName=''}
- const payload={...privateValues(d,p),contact:d.contact.trim(),dob:d.dob,city:d.city,college:d.college.trim(),skills:d.skills.trim(),bio:d.bio.trim(),week,resumeName}
+ const payload={...privateValues(d,p),contact:d.contact.trim(),city:d.city,college:d.college.trim(),skills:d.skills.trim(),bio:d.bio.trim(),week,resumeName}
  if(createOnly)return f.runTransaction(store,async tx=>{
   if((await tx.get(ref)).exists())return false
   if(uid!==firebaseSession.auth.currentUser?.uid||!joining)throw Error('Registration cancelled.')
@@ -137,7 +131,6 @@ function applyJob(id){
 }
 function editFor(id){modal.close();go(5);profilePage(id)}
 async function submitJob(j,p,selected,letter,attached){
- verifyAge(p.dob)
  if(selected.length<j.min||new Set(selected).size!==selected.length||!selected.every(d=>fitDays(j).includes(d)))throw Error('Choose at least '+j.min+' available days.')
  if(application(j.id))throw Error('Already applied.')
  const {f,store}=cloud,batch=f.writeBatch(store),ref=path('submissions',j.id)

@@ -217,8 +217,6 @@ pop(j.title,'<div class=stack>'+company(j)+'<div class=pricebox>'+[[j.pay,'Per h
 const input=(label,name,type='text',v='',attrs='')=>'<label>'+label+'<input required name="'+name+'" type="'+type+'" value="'+esc(v)+'" '+attrs+'></label>'
 const err='<p class=error id=error role=alert></p>',fail=t=>$('error').textContent=t
 function form(title,body,submit,run,after=''){pop(title,'<form class=stack id=entry>'+body+err+'<button class=primary>'+submit+'</button>'+after+'</form>');$('entry').onsubmit=async e=>{e.preventDefault();let b=e.submitter;if(b)b.disabled=true;try{await run(Object.fromEntries(new FormData(e.target)),e.target)}catch(ex){fail(ex.message||'Please retry.')}finally{if(b)b.disabled=false}}}
-function age(d,t=new Date()){let [y,m,day]=d.split('-').map(Number);return t.getFullYear()-y-Number((t.getMonth()+1)*100+t.getDate()<m*100+day)}
-const eligible=a=>a>=18&&a<=23
 async function login(role='Applicant',done){
 if(!db.isSigned)return googleLogin(role,done)
 if(role==='Admin'&&!db.isOwner)return note('Only the portal owner can access administration.')
@@ -227,16 +225,15 @@ await api('login',{},role)
 if(user)return finish()
 page=0;render()
 let emp=role==='Employer'
-form(emp?'Employer profile':'Applicant profile','<small>Signed in with Google. Use test details for this pilot.</small>'+input(emp?'Company name':'Full name','name','text','','maxlength=45')+(emp?'<small>Complete your business profile after registration. Posting requires approval.</small>':input('Date of birth','dob','date')),'Create profile',async d=>{await api('register',d,role);finish()})
+form(emp?'Employer profile':'Applicant profile','<small>Signed in with Google. Use test details for this pilot.</small>'+input(emp?'Company name':'Full name','name','text','','maxlength=45')+(emp?'<small>Complete your business profile after registration. Posting requires approval.</small>':'<small>Mokha is for people aged 18 and over.</small>'),'Create profile',async d=>{await api('register',d,role);finish()})
 }
 function account(){pop('Your account','<div class=stack><h3>'+esc(user.name)+'</h3><p>'+esc(user.email)+' · '+user.role+'</p>'+btn('Dashboard','modal.close();go('+(user.role==='Employer'?3:user.role==='Admin'?4:2)+')','active')+(user.role==='Admin'?'':btn(user.role==='Applicant'?'Profile & availability':'Business profile','profile()','outline'))+btn('Applicant dashboard','login()')+btn('Employer dashboard','employer()')+(db.isOwner?btn('Administration',"login('Admin')"):'')+btn('Sign out','signOut()')+'</div>')}
 function employer(){if(user?.role==='Employer'){modal.close();go(3);}else login('Employer')}
 function applyJob(id){if(user?.role!=='Applicant')return login('Applicant',()=>{render();applyJob(id)})
 let j=job(id);if(!j||j.closed||j.sample||mine(j))return
 let p=profileOf(),prev=p?{days:fitDays(j)}:db.apps.find(a=>a.user===user.email)
-form('Apply for '+j.title,company(j)+'<p>'+esc(user.name)+' · Age '+age(user.dob)+'</p><p>Choose at least '+j.min+' days when you can work the full '+hours(j)+' shift.</p><div class=days>'+days.map(x=>'<label><input type=checkbox name=day value="'+x+'" '+(prev?.days.includes(x)?'checked':'')+'><span>'+x+'</span></label>').join('')+'</div><label>Note to employer (optional)<textarea name=msg maxlength=300></textarea></label><small>This employer will receive your name, email, college, bio, selected days and note.</small>','Submit application',async(d,f)=>{
+form('Apply for '+j.title,company(j)+'<p>'+esc(user.name)+'</p><p>Choose at least '+j.min+' days when you can work the full '+hours(j)+' shift.</p><div class=days>'+days.map(x=>'<label><input type=checkbox name=day value="'+x+'" '+(prev?.days.includes(x)?'checked':'')+'><span>'+x+'</span></label>').join('')+'</div><label>Note to employer (optional)<textarea name=msg maxlength=300></textarea></label><small>This employer will receive your name, email, college, bio, selected days and note.</small>','Submit application',async(d,f)=>{
 let av=new FormData(f).getAll('day')
-if(!eligible(age(user.dob)))return fail('Applicants must be 18–23.')
 if(av.length<j.min)return fail('Choose at least '+j.min+' days.')
 if(mine(j)||j.closed)return fail('This application is no longer available.')
 await api('apply',{id,days:av,msg:d.msg});modal.close();go(2);note('Application submitted')})}

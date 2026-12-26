@@ -134,26 +134,25 @@ const writes=new Map()
 const batch={set:(k,v)=>writes.set(k,v),delete:k=>writes.delete(k),update:(k,v)=>writes.set(k,{...writes.get(k),...v}),commit:async()=>{}}
 context.mockStore={store:'mock',f:{doc:(...parts)=>parts.join('/'),writeBatch:()=>batch,runTransaction:async(store,fn)=>{const changes=[];const tx={get:async key=>({exists:()=>writes.has(key),data:()=>writes.get(key)}),set:(key,value)=>changes.push(()=>writes.set(key,value)),update:(key,value)=>changes.push(()=>writes.set(key,{...writes.get(key),...value}))};const result=await fn(tx);for(const change of changes)change();return result},serverTimestamp:()=>({toDate:()=>new Date()}),Bytes:{fromUint8Array:x=>x}}}
 read('cloud=mockStore')
-const dob=(new Date().getUTCFullYear()-20)+'-01-01'
-const registration={contact:'Asha',dob,experience:'Fresher',city:'Nellore',mobile:'9876543210',Mon:true,Tue:true,start:'16:00',end:'22:00'}
+const registration={contact:'Asha',experience:'Fresher',city:'Nellore',mobile:'9876543210',Mon:true,Tue:true,start:'16:00',end:'22:00'}
 assert.equal(context.registrationValues(registration).s0,'16:00')
 assert.throws(()=>context.registrationValues({...registration,Mon:false}),/two/)
 assert.throws(()=>context.registrationValues({...registration,mobile:'10'}),/mobile/)
 assert.throws(()=>context.registrationValues({...registration,end:'15:00'}),/later/)
-assert.throws(()=>context.registrationValues({...registration,dob:'2019-02-01'}),/18.23/)
-const candidate={contact:'Asha',dob,city:'Pune',college:'ABC',bio:'Hello',skills:'Service',Mon:true,Tue:true,Wed:true,s0:'16:00',e0:'23:00',s1:'16:00',e1:'23:00',s2:'16:00',e2:'23:00',resume:{name:'test.pdf',size:6,arrayBuffer:async()=>Buffer.from('%PDF-1')}}
-await assert.rejects(context.saveCandidate({...candidate,dob:'2019-01-01'},{}),/18–23/)
+const candidate={contact:'Asha',city:'Pune',college:'ABC',bio:'Hello',skills:'Service',Mon:true,Tue:true,Wed:true,s0:'16:00',e0:'23:00',s1:'16:00',e1:'23:00',s2:'16:00',e2:'23:00',resume:{name:'test.pdf',size:6,arrayBuffer:async()=>Buffer.from('%PDF-1')}}
 await assert.rejects(context.saveCandidate({...candidate,Tue:false,Wed:false},{}),/two days/)
 await assert.rejects(context.pdfBytes({size:700000}),/640 KB/)
 await assert.rejects(context.pdfBytes({size:5,arrayBuffer:async()=>Buffer.from('wrong')}),/valid PDF/)
-await context.saveCandidate(candidate,{})
+await context.saveCandidate({...candidate,dob:'2000-01-01'},{dob:'2000-01-01'})
 context.person=writes.get('mock/candidates/abc')
+assert(!('dob' in context.person))
+assert.doesNotMatch(page,/Date of birth|name=dob/)
+assert(page.includes('Mokha is for people aged 18 and over.'))
 assert.equal(context.completion(context.person),100)
 assert(writes.has('mock/candidates/abc/files/resume'))
 read('db.profiles[user.email]=person')
 context.resumePreview()
 assert.match(el('modal').innerHTML,/Asha/)
-assert(!el('modal').innerHTML.includes(dob))
 context.forYou()
 assert.match(el('modal').innerHTML,/Crew Member/)
 assert.doesNotMatch(el('modal').innerHTML,/Nellore/)
