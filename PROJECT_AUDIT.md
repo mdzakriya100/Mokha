@@ -3,6 +3,8 @@
 Audit date: 26 December 2026. Audited commits: `main` at `54bb0c2`, PR #8 at `7a5dc9b`.
 No application code, database record or deployment was changed by this audit.
 
+> **Update, 26 December 2026:** PR #7, PR #8 and the date of birth removal were merged into `main` after this audit. The findings below describe `main` at `54bb0c2`.
+
 ## Summary
 
 - The live site is a small, working Firebase app. It is the version from before the "Phase 2" to "Phase 6" commits on `main`.
