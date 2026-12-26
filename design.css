@@ -182,3 +182,65 @@ main{margin-bottom:56px!important}
 }.operations .pageHead{margin:0 0 18px}
 .discover .sectors{max-width:1140px;margin-inline:auto}
 #joinForm select,.bizCard select{background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%2316233b' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center;padding-right:36px}
+
+/* Homepage */
+.discover .tagline{font-size:14px!important;font-weight:650;color:#204fae;margin:0}
+.discover .findbar .field.loc{flex:0 1 23%}
+.landing{display:grid;gap:44px;margin-top:36px;max-width:1140px;margin-inline:auto}
+#homeLive{display:grid;gap:44px;min-width:0}
+.homeSec{min-width:0;scroll-margin-top:96px}
+.homeSec h2{font-size:clamp(20px,2vw,25px);letter-spacing:-.03em}
+.homeSec h3{font-size:17px;letter-spacing:-.02em}
+.homeSec>p,.homeSec .box p,.homeSec li span{color:var(--mk-muted);font-size:15px}
+.homeSec>:not(:first-child){margin-top:14px}
+.homeSec>p+*{margin-top:12px!important}
+.homeSec .box{padding:20px;margin-top:0}
+.homeSec>.box{margin-top:14px}
+.tiles .homeJob{background:white;border-color:var(--mk-line);box-shadow:var(--mk-shadow);padding:18px;font-weight:400}
+.tiles .homeJob strong{font-size:16px}.tiles .homeJob span{font-size:14px}.tiles .homeJob small{font-size:12px}
+.nearBar label{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.homeSec .sectors{grid-template-columns:repeat(5,minmax(0,1fr));margin-inline:0;max-width:none}
+.kindGrid,.cityGrid,.firmGrid,.homePair,.safeList{display:grid;gap:14px}
+.kindGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.kindGrid .box{display:flex;flex-direction:column;align-items:flex-start;gap:7px}
+.kindGrid .box>.ico{width:40px;height:40px;padding:9px;border-radius:12px;background:var(--mk-wash);color:#204fae}
+.kindGrid .box button{margin-top:auto}
+.cityGrid,.firmGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cityGrid button,.firmGrid button{justify-content:flex-start;text-align:left;gap:12px;background:white;border:1px solid var(--mk-line);border-radius:14px;padding:14px;min-width:0;overflow-wrap:anywhere}
+.cityGrid button:hover,.firmGrid button:hover{border-color:var(--mk-brand);background:var(--mk-canvas)}
+.cityGrid .ico{color:var(--mk-brand)}
+.cityGrid small,.firmGrid small{display:block}
+.homePair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.homePair ol{list-style:none;counter-reset:step;margin:14px 0 0;padding:0;display:grid;gap:14px}
+.homePair li{counter-increment:step;display:grid;grid-template-columns:32px minmax(0,1fr);column-gap:12px}
+.homePair li:before{content:counter(step);grid-row:span 2;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--mk-wash);color:#204fae;font-weight:700}
+.joinCard .row{margin-top:16px}.joinCard p{margin-top:6px}
+.safeList{grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;margin-bottom:0}
+.safeList li{display:flex;gap:12px}.safeList .ico{color:var(--mk-brand);width:24px;height:24px}
+.faq{display:grid;gap:10px}
+.homeSec .faq .box{padding:0 18px}
+.faq summary{padding:15px 0;font-size:16px;font-weight:600;color:var(--mk-ink)}
+.faq p{padding-bottom:16px;max-width:760px}
+.jobbottom{flex-wrap:wrap}
+.kindPick{border:1px solid var(--mk-line);border-radius:10px;padding:10px 14px;margin:0;min-width:0}
+.kindPick legend{font-size:14px;font-weight:600;padding:0 4px}
+.stack .kindPick label{display:flex;align-items:center;gap:9px;font-weight:400;min-height:34px}
+.stack .kindPick input{width:18px;height:18px}
+@media(max-width:1000px){.kindGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.homeSec .sectors{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:740px){
+ #head .account .wideOnly{display:none}
+ .landing,#homeLive{gap:34px}
+ .homePair,.safeList{grid-template-columns:minmax(0,1fr)}
+ .cityGrid,.firmGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .discover .findbar .field.loc{flex:1 1 45%}
+ .discover .findbar .primary{flex:1 1 100%;min-height:46px}
+}
+@media(max-width:400px){.firmGrid{grid-template-columns:minmax(0,1fr)}.kindGrid .box{padding:14px}}
+.homeJob{justify-content:stretch;justify-items:start}
+@media(min-width:741px) and (max-width:1000px){
+ .discover .findbar{flex-wrap:wrap;gap:4px 0}
+ .discover .findbar .field:not(.loc){flex:1 1 100%;border-bottom:1px solid var(--mk-line)}
+ .discover .findbar .field.loc{flex:1 1 30%}
+ .discover .findbar .field:not(.loc)+.loc{border-left:0}
+}
+@media(max-width:400px){.discover .findbar .loc .ico{display:none}}

@@ -30,7 +30,7 @@ function leaveRegistration(signIn=false){
  const next=afterJoin
  joining=false;afterJoin=null
  if(!signIn)cancelIncomplete()
- if(window.location)window.history.replaceState(null,'',window.location.pathname+window.location.search+(selectedJob===null?'':'#job-'+selectedJob))
+ if(window.location)window.history.replaceState(null,'',window.location.pathname+window.location.search+(selectedJob!==null?'#job-'+selectedJob:!page&&browsing?'#jobs':''))
  render()
  if(signIn&&!user)return login('Applicant',next)
  if(signIn&&next)return next()

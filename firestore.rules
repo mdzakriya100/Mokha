@@ -244,9 +244,12 @@ service cloud.firestore {
     allow delete: if isOwner(resource.data.uid);
    }
   }
+  function validTags(t){
+   return t is list && t.size()<=4 && t.toSet().size()==t.size() && t.hasOnly(['weekend','student','flexible','remote']);
+  }
   function validJob(j,id){
-   return id.matches('[1-9][0-9]{3,14}') && j.keys().hasOnly(['employer','company','title','area','city','category','desc','start','end','min','pay','open','review','created','updated','audit'])
-    && j.created is timestamp && j.updated==request.time && text(j.get('audit',''),128)
+   return id.matches('[1-9][0-9]{3,14}') && j.keys().hasOnly(['employer','company','title','area','city','category','desc','start','end','min','pay','open','review','created','updated','audit','tags'])
+    && validTags(j.get('tags',[])) && j.created is timestamp && j.updated==request.time && text(j.get('audit',''),128)
     && text(j.employer,128) && text(j.company,60) && text(j.title,60) && j.title.size()>0 && text(j.desc,600)
     && text(j.area,60) && text(j.city,50) && j.category is int && j.category>=1 && j.category<=5
     && j.pay is int && j.pay>0 && j.pay<=10000 && j.min is int && j.min>=2 && j.min<=7
@@ -290,7 +293,7 @@ service cloud.firestore {
    }
 
    match /alerts/search {
-    function validAlert(a){return a.keys().hasOnly(['term','city','pay','shift','maxdays','category','updated']) && a.updated==request.time && text(a.term,100)
+    function validAlert(a){return a.keys().hasOnly(['term','city','pay','shift','maxdays','category','tag','updated']) && a.get('tag','') in ['','weekend','student','flexible','remote'] && a.updated==request.time && text(a.term,100)
       && text(a.city,50) && a.pay is int && a.shift in ['Any shift','Morning','Afternoon','Evening']
       && a.maxdays is int && a.maxdays>=2 && a.maxdays<=7 && a.category is int && a.category>=0 && a.category<=5;}
     allow get,delete: if isOwner(uid) && userActive();

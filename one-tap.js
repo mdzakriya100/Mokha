@@ -3,7 +3,7 @@ const googleWebClient='560076967747-k4u3e8vaa0p5anet0uv71rrt3sf6s3rk.apps.google
 let suggestionStarted=false,suggestionActive=false
 function homepageGuest(){
  return !user&&!firebaseSession?.auth.currentUser&&!page&&!joining&&!loginBusy&&!joinBusy&&
-  selectedJob===null&&!modal.open&&!window.location?.hash
+  selectedJob===null&&!modal.open&&['','#jobs'].includes(window.location?.hash||'')
 }
 function cancelSuggestion(){
  if(!suggestionActive)return

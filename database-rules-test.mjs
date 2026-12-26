@@ -62,6 +62,8 @@ try{
  await no('stored birth date',()=>setDoc(doc(a,'candidates/asha'),prof({dob:'2000-01-01'})))
  const alert={term:'',city:'Nellore',pay:0,category:0,shift:'Any shift',maxdays:7}
  await yes('job alert',()=>setDoc(doc(a,'candidates/asha/alerts/search'),{...alert,updated:now()}))
+ await yes('job alert with type',()=>setDoc(doc(a,'candidates/asha/alerts/search'),{...alert,tag:'remote',updated:now()}))
+ await no('job alert with unknown type',()=>setDoc(doc(a,'candidates/asha/alerts/search'),{...alert,tag:'other',updated:now()}))
  await no('job alert without time',()=>setDoc(doc(a,'candidates/asha/alerts/search'),alert))
 
  // Saved jobs
@@ -93,6 +95,10 @@ try{
  await no('business supplies its own audit reference',()=>setDoc(doc(as('shop2'),'employers/shop2'),biz('shop2','Pending',{audit:'x'})))
  await no('business self-approval',()=>decide(as('newbiz'),'newbiz','newbiz','Pending','Approved'))
  await yes('post a job',()=>setDoc(doc(b,'publishedJobs/7000'),job()))
+ await yes('post a job with types',()=>setDoc(doc(b,'publishedJobs/7002'),job({tags:['weekend','remote']})))
+ for(const [label,tags] of [['unknown',['verified']],['repeated',['remote','remote']],['text','remote']])
+  await no('post with '+label+' type',()=>setDoc(doc(b,'publishedJobs/7001'),job({tags})))
+ await no('employer changes types after posting',()=>updateDoc(doc(b,'publishedJobs/7002'),{tags:['student'],updated:now()}))
  await no('post with client time',()=>setDoc(doc(b,'publishedJobs/7001'),job({created:old})))
  await no('post as already approved',()=>setDoc(doc(b,'publishedJobs/7001'),live()))
  await no('employer publishes own job',()=>decideJob(b,'boss',5001,'Pending','Approved'))

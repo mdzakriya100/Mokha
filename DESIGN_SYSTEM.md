@@ -23,10 +23,13 @@ Colour never carries meaning alone. Every badge and message also says it in word
 | Footer | `drawFooter()`. Link only to pages that exist |
 | Dashboard and sidebar | `shell(nav, body)` with `candidateNav`, `deskNav` or `staffNav`. The sidebar becomes scrolling tabs on small screens |
 | Page heading | `bar(title, actions)`. One main heading per screen |
-| Breadcrumbs | `crumbs(['Jobs','go(0)'], ['This page'])` |
+| Breadcrumbs | `crumbs(['Jobs','browseJobs()'], ['This page'])` |
 | Status badge | `badge(status)`. Add new statuses to `tones` |
 | Buttons | `btn(label, action, 'primary')` for the main action, `'outline'` for others |
 | Job card | `listing(job)` |
+| Homepage section | `homeSection(id, title, body, action)`. Counts come from open jobs only |
+| Small job card | `jobTile(job)`, inside `tiles(jobs)` |
+| Job type labels | `tagPills(job)` |
 | Company card | `companyCards(search)` |
 | Applicant card | `showPipeline(stage)`, with `.person`, `.avatar` and `.dayList` |
 | Statistics | `statRow([[number, label]])`. Real data only |
@@ -59,6 +62,6 @@ Colour never carries meaning alone. Every badge and message also says it in word
 
 ## Checks
 
-`design-ui-test.mjs` runs in CI. It renders 18 screens at 320, 390, 768, 1366 and 1920 pixels with fictional data. It checks sideways overflow, main headings, contrast on solid backgrounds, control size and names, plus loading, failure and keyboard use. To save screenshots, run `node design-ui-test.mjs <folder>`.
+`design-ui-test.mjs` runs in CI. It renders 23 screens at 320, 390, 768, 1366 and 1920 pixels with fictional data. It checks sideways overflow, main headings, contrast on solid backgrounds, control size and names, plus loading, failure, keyboard use and homepage behaviour. To save screenshots, run `node design-ui-test.mjs <folder>`.
 
 Not covered: contrast over gradients, screen readers, Safari, Firefox and real phones.

@@ -10,7 +10,7 @@ function homeGroups(){
 function homeJobs(){
  const groups=homeGroups(),rows=groups[homeTab][1]
  const tabs=groups.map(([label,items],i)=>'<button aria-pressed="'+(homeTab===i)+'" onclick="homeTab='+i+';candidateHome()">'+label+' ('+items.length+')</button>').join('')
- const cards=rows.slice(0,3).map(j=>'<button class=homeJob onclick="details('+j.id+')">'+brand(j)+'<small>'+(j.sample?'Practice only':'Live')+'</small><strong>'+esc(j.title)+'</strong><span>'+esc(j.company)+'</span><span>'+esc(j.area)+', '+esc(j.city)+'</span><b>'+money(j.pay)+'/hr</b></button>').join('')
+ const cards=rows.slice(0,3).map(jobTile).join('')
  return '<div class=homeTabs>'+tabs+'</div><div class=homeCards>'+cards+'</div>'+(cards?'':'<p>'+['No more local roles. Try a different city or set an alert.','Check your availability or browse other shifts.','Save jobs to compare them here.','Open a job to see it here.'][homeTab]+'</p>')
 }
 function allHomeJobs(){

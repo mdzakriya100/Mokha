@@ -54,11 +54,13 @@ There is no trusted server yet, because the project has no billing plan. Every w
 | Branch | `label`, `city`, `area`, `updated` (time) |
 | Recruiter | `company`, `added` (time) |
 | Inbox pointer | `uid`, `job`, `created` (time) |
-| Job | `employer`, `company`, `title`, `area`, `city`, `category` (1 to 5), `desc`, `start`, `end`, `min`, `pay`, `open`, `review`, `created` (time), `updated` (time), `audit` |
+| Job | `employer`, `company`, `title`, `area`, `city`, `category` (1 to 5), `desc`, `start`, `end`, `min`, `pay`, `open`, `review`, `created` (time), `updated` (time), `audit`, `tags` (optional) |
 | Candidate | `contact`, `city`, `college`, `skills`, `bio`, `experience`, `mobile`, `week`, `resumeName`, `created` (time), `updated` (time). No birth date is stored |
 | Saved job | `job`, `saved` (time) |
-| Alert | `term`, `city`, `category`, `shift`, `pay`, `maxdays`, `updated` (time) |
+| Alert | `term`, `city`, `category`, `shift`, `pay`, `maxdays`, `tag` (optional), `updated` (time) |
 | Application | `job`, `employer`, `title`, `company`, `name`, `email`, `letter`, `days`, `attached`, `practice`, `status`, `meeting`, `created` (time), `updated` (time) |
+
+Job `tags` holds up to four different values from `weekend`, `student`, `flexible` and `remote`. The employer chooses them when posting, admins see them during review, and they cannot be changed afterwards. An alert `tag` holds one of the same values. Jobs posted before Phase 5 have no `tags`. The labels are in `kinds` in [landing.js](landing.js) and must match the rules.
 
 ### Status values
 

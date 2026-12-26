@@ -2,12 +2,11 @@ let stageFilter='',onlyLive=false
 const localities=['Magunta Layout','Dargamitta','Mini Bypass','Vedayapalem','Stonehousepet','Trunk Road']
 const inCity=j=>!j.closed&&(city==='All cities'||j.city===city)
 function cityIntro(){
- return '<div class="intro launch"><div><h1>Find part-time jobs <em>'+(city==='All cities'?'across India':'in '+esc(city))+'</em></h1><p>One opportunity changes everything.</p></div></div>'
+ return '<div class="intro launch"><div><p class=tagline>Mokha · One opportunity changes everything</p><h1>Find part-time jobs <em>'+(city==='All cities'?'across India':'in '+esc(city))+'</em></h1><p>Cafés, shops, hotels and events. Every job shows its hourly pay and shift.</p></div></div>'
 }
 function nearby(){
  return (city==='Nellore'?'<div class=places>'+localities.map((x,i)=>btn(x,'localSearch('+i+')','local')).join('')+'</div>':'')+'<p class=trust>Never pay to apply or share an OTP.</p>'
 }
-function homeCity(){onlyLive=false;runSearch('','Nellore',true);window.scrollTo(0,0)}
 function localSearch(i){runSearch(localities[i],'Nellore',true)}
 function scopeButtons(){
  const live=db.jobs.filter(j=>inCity(j)&&!j.sample).length

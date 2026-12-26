@@ -68,6 +68,7 @@ async function api(op,data){
  if(db.user?.uid!==user?.uid)db=target
  if(cloud)try{await readPortal(target,user?.uid)}catch(e){if(version!==loadVersion)return
  if(user&&['permission-denied','unauthenticated'].includes(e.code))return invalidateSession('Your access changed. Sign in again.')
+ target.failed=true
  note('Unable to load your data. Please refresh.','error');if(db.user?.uid===user?.uid&&db.user)return}
  if(version===loadVersion){db=target;watchMatches();migrateSaved().catch(()=>{})}
 }

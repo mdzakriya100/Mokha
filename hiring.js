@@ -50,7 +50,7 @@ function openAdmin(){
 }
 function adminRoute(){
  if(user&&db.isOwner){page=4;return admin()}
- main.innerHTML='<section class="box stack candidate staffLogin"><span class=badge>Restricted access</span><h1>Administrator sign in</h1>'+(user||firebaseSession?.auth.currentUser?'<p>This account does not have administrator access.</p>'+btn('Switch account','signOut()','outline'):'<p>Use your authorized Google account to review employers and job listings.</p>'+btn('Sign in with Google','staffLogin(this)','primary'))+btn('Browse jobs','go(0)','outline')+'</section>'
+ main.innerHTML='<section class="box stack candidate staffLogin"><span class=badge>Restricted access</span><h1>Administrator sign in</h1>'+(user||firebaseSession?.auth.currentUser?'<p>This account does not have administrator access.</p>'+btn('Switch account','signOut()','outline'):'<p>Use your authorized Google account to review employers and job listings.</p>'+btn('Sign in with Google','staffLogin(this)','primary'))+btn('Browse jobs','browseJobs()','outline')+'</section>'
 }
 function admin(){
  if(!user||!db.isOwner)return
@@ -100,16 +100,17 @@ async function loadConsole(staff){
  (staff?'':asRecruiter?'<p>Recruiter access · Applications only</p>':organizationPanel())+
  (asRecruiter?'':statRow([[partial(roles.length),'Listings'],[partial(roles.filter(x=>x.open).length),'Open'],[staff?capped(waitingJobs.docs.length,rowLimit):partial(roles.filter(x=>x.review==='Pending').length),'Pending review'],staff?[pending,'New employers']:[people.docs.length>=rowLimit?pipelineRows.length+'+':pipelineRows.length,'Applications']]))+
  (staff?'<h2>Employer verification</h2><p>Verify business details and work email independently before approval. Suspending an employer blocks new applications and applicant access. Suspension also hides all open listings of that employer. Every decision is recorded in the audit log.</p>'+team.map((o,i)=>'<article class="box stack"><b>'+esc(o.company)+' · '+esc(orgStatus(o.review))+'</b>'+companySummary(o)+(o.reason?'<p>'+esc(o.reason)+'</p>':'')+'<div class="row break">'+reviewBusinessButtons(o,i)+'</div></article>').join('')+(team.length?'':'<p>No verification requests yet.</p>'):'')+
- (asRecruiter?'':'<h2 id=secJobs>Job listings</h2>'+(roles.map((j,i)=>'<article class="box stack"><div class="between break"><b>'+esc(j.title)+' · '+esc(j.company)+'</b>'+badge(j.review)+'</div><p>'+esc(j.area)+', '+esc(j.city)+' · '+money(j.pay)+'/hr · '+hours(j)+' · '+j.min+' days/week</p><p>'+esc(j.desc)+'</p><div class="row break">'+(staff?(j.open?'':btn('Approve and publish','reviewListing('+i+',1)','primary'))+btn('Hide','reviewListing('+i+',0)','outline'):j.open?btn('Close listing','reviewListing('+i+',0)','outline'):'')+'</div></article>').join('')||emptyState('list','No listings yet',staff?'New job listings appear here for review.':'Post your first job. It goes live after Mokha approves it.')))+
+ (asRecruiter?'':'<h2 id=secJobs>Job listings</h2>'+(roles.map((j,i)=>'<article class="box stack"><div class="between break"><b>'+esc(j.title)+' · '+esc(j.company)+'</b>'+badge(j.review)+'</div><p>'+esc(j.area)+', '+esc(j.city)+' · '+money(j.pay)+'/hr · '+hours(j)+' · '+j.min+' days/week</p><p>'+esc(j.desc)+'</p>'+(jobTags(j).length?'<div class="row break">'+tagPills(j)+'</div>':'')+'<div class="row break">'+(staff?(j.open?'':btn('Approve and publish','reviewListing('+i+',1)','primary'))+btn('Hide','reviewListing('+i+',0)','outline'):j.open?btn('Close listing','reviewListing('+i+',0)','outline'):'')+'</div></article>').join('')||emptyState('list','No listings yet',staff?'New job listings appear here for review.':'Post your first job. It goes live after Mokha approves it.')))+
  (staff?'':(asRecruiter?'':stageChart(pipelineRows,'Applicants by stage'))+'<div class="between break panel"><h2 id=secApplicants>Applicants</h2><select aria-label="Filter applicants" id=appStage onchange="showPipeline(this.value)">'+opts(['All stages',...activeHiring,'Rejected'],'All stages')+'</select></div><input type=search id=appSearch placeholder="Search applicants by name or job" aria-label="Search applicants" oninput="showPipeline(document.getElementById(&quot;appStage&quot;).value)"><div id=pipeline></div>')+(more?btn('Load more','loadMore()','outline'):''))
  if(!staff)showPipeline('All stages')
+ if(!staff&&!asRecruiter&&wantPost){wantPost=false;postRole()}
 }
 function postRole(i){
  const location=branches[i]||orgProfile||{}
- form('Post a part-time job',input('Job title','title','text','','maxlength=60')+'<label>Industry<select name=category>'+opts(cats.slice(1),cats[1])+'</select></label><label>City<select name=city>'+opts(cities.slice(1),location.city||'Nellore')+'</select></label>'+input('Neighbourhood','area','text',(location.area||'').slice(0,60),'maxlength=60')+input('Hourly pay in ₹','pay','number',125,'min=1 max=10000')+input('Minimum days per week','min','number',3,'min=2 max=7')+input('Start hour (0–23 IST)','start','number',17,'min=0 max=23')+input('End hour (1–24 IST)','end','number',22,'min=1 max=24')+'<label>Responsibilities<textarea required name=desc maxlength=600></textarea></label><small>Before hiring, check that the person is 18 or over.</small>','Submit for review',async d=>{
- const {f}=cloud,uid=user.uid,biz=(await f.getDoc(record('employers',uid))).data()
+ form('Post a part-time job',input('Job title','title','text','','maxlength=60')+'<label>Industry<select name=category>'+opts(cats.slice(1),cats[1])+'</select></label><label>City<select name=city>'+opts(cities.slice(1),location.city||'Nellore')+'</select></label>'+input('Neighbourhood','area','text',(location.area||'').slice(0,60),'maxlength=60')+input('Hourly pay in ₹','pay','number',125,'min=1 max=10000')+input('Minimum days per week','min','number',3,'min=2 max=7')+input('Start hour (0–23 IST)','start','number',17,'min=0 max=23')+input('End hour (1–24 IST)','end','number',22,'min=1 max=24')+'<label>Responsibilities<textarea required name=desc maxlength=600></textarea></label><fieldset class=kindPick><legend>Job type (optional)</legend>'+Object.entries(kinds).map(([k,v])=>'<label><input type=checkbox name=tag value='+k+'> '+v[1]+'</label>').join('')+'<small>Choose only what is true for this job. Mokha checks it during review.</small></fieldset><small>Before hiring, check that the person is 18 or over.</small>','Submit for review',async(d,el)=>{
+ const {f}=cloud,uid=user.uid,tags=new FormData(el).getAll('tag'),biz=(await f.getDoc(record('employers',uid))).data()
  if(d.end-d.start<3||d.end-d.start>8)throw Error('Shifts must be 3–8 hours.')
- await f.setDoc(record('publishedJobs',String(Date.now())),{title:d.title.trim(),company:biz.company,employer:uid,city:d.city,area:d.area.trim(),category:cats.indexOf(d.category),min:+d.min,pay:+d.pay,start:+d.start,end:+d.end,desc:d.desc.trim(),review:'Pending',open:false,created:f.serverTimestamp(),updated:f.serverTimestamp()})
+ await f.setDoc(record('publishedJobs',String(Date.now())),{title:d.title.trim(),company:biz.company,employer:uid,city:d.city,area:d.area.trim(),category:cats.indexOf(d.category),min:+d.min,pay:+d.pay,start:+d.start,end:+d.end,desc:d.desc.trim(),...(tags.length?{tags}:{}),review:'Pending',open:false,created:f.serverTimestamp(),updated:f.serverTimestamp()})
  modal.close();await desk()
  })
 }
@@ -159,17 +160,17 @@ function advance(i){
  })
 }
 function alertMatches(a,j){
- return !j.sample&&!j.closed&&(!a.category||a.category===j.category)&&(a.city==='All cities'||j.city===a.city)&&j.pay>=a.pay&&j.min<=a.maxdays&&(a.shift==='Any shift'||shiftName(j)===a.shift)&&normal(a.term).split(/\s+/).every(x=>normal([j.title,j.company,j.area,j.city,cats[j.category],j.desc,shiftName(j)].join(' ')).includes(x))
+ return !j.sample&&!j.closed&&(!a.category||a.category===j.category)&&(a.city==='All cities'||j.city===a.city)&&j.pay>=a.pay&&j.min<=a.maxdays&&(!a.tag||jobTags(j).includes(a.tag))&&(a.shift==='Any shift'||shiftName(j)===a.shift)&&normal(a.term).split(/\s+/).every(x=>normal([j.title,j.company,j.area,j.city,cats[j.category],j.desc,shiftName(j),...tagNames(j)].join(' ')).includes(x))
 }
 function alerts(){
  if(needsCandidate())return registerPage(alerts)
  if(!user)return login('Applicant',alerts)
  const a=db.alert,matched=a?db.jobs.filter(j=>alertMatches(a,j)):[]
- pop('My job alert','<div class=stack><p>Save your current search to see matching live jobs here on each visit. Sample roles are excluded.</p><strong>'+esc([q||'Any role',city,cats[cat],shift,money(pay)+'+/hr','up to '+maxdays+' days'].join(' · '))+'</strong>'+btn(a?'Replace saved alert':'Save this alert','setAlert(true)','primary')+(a?'<h3>'+matched.length+' matches</h3><small>'+esc([a.term||'Any role',a.city,cats[a.category],a.shift,money(a.pay)+'+/hr','up to '+a.maxdays+' days'].join(' · '))+'</small>'+matched.map(j=>btn(esc(j.title)+' · '+esc(j.company),'modal.close();details('+j.id+')','outline')).join('')+btn('Remove alert','setAlert(false)'):'')+'</div>')
+ pop('My job alert','<div class=stack><p>Save your current search to see matching live jobs here on each visit. No email or SMS is sent.</p><strong>'+esc([q||'Any role',city,cats[cat],shift,money(pay)+'+/hr','up to '+maxdays+' days',feature?kinds[feature][1]:'Any type'].join(' · '))+'</strong>'+btn(a?'Replace saved alert':'Save this alert','setAlert(true)','primary')+(a?'<h3>'+matched.length+' matches</h3><small>'+esc([a.term||'Any role',a.city,cats[a.category],a.shift,money(a.pay)+'+/hr','up to '+a.maxdays+' days',kinds[a.tag]?.[1]||'Any type'].join(' · '))+'</small>'+matched.map(j=>btn(esc(j.title)+' · '+esc(j.company),'modal.close();details('+j.id+')','outline')).join('')+btn('Remove alert','setAlert(false)'):'')+'</div>')
 }
 async function setAlert(save){
  const ref=path('alerts','search')
- if(save)await cloud.f.setDoc(ref,{term:q,city,pay,category:cat,shift,maxdays,updated:cloud.f.serverTimestamp()})
+ if(save)await cloud.f.setDoc(ref,{term:q,city,pay,category:cat,shift,maxdays,...(feature?{tag:feature}:{}),updated:cloud.f.serverTimestamp()})
  else await cloud.f.deleteDoc(ref)
  await refresh();alerts()
 }

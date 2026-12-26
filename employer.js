@@ -1,7 +1,7 @@
 function employerRoute(){return window.location?.hash==='#employer'}
 function employer(){
  if(joinBusy)return
- joining=false;afterJoin=null;selectedJob=null
+ joining=false;afterJoin=null;selectedJob=null;wantPost=false
  modal.close();modal.innerHTML=''
  if(window.location&&!employerRoute())window.history.pushState(null,'','#employer')
  page=user?3:0
@@ -9,7 +9,7 @@ function employer(){
  render();window.scrollTo(0,0)
 }
 function employerWelcome(){
- head.innerHTML='<button class=joinBrand onclick="go(0)">'+mokhaLogo()+'</button>'+btn('Browse jobs','go(0)','outline')
+ head.innerHTML='<button class=joinBrand onclick="homeCity()">'+mokhaLogo()+'</button>'+btn('Browse jobs','browseJobs()','outline')
  main.innerHTML='<section class="bizCard bizLogin">'+ic('work')+'<small>MOKHA FOR EMPLOYERS</small><h1>Employer login</h1><p>Use your official Google account to manage jobs and review applicants.</p><button id=googleContinue disabled class=primary>Continue with Google</button><p id=authStatus role=status aria-live=polite>Connecting…</p><div class=bizStart><b>New employer?</b><p>Continue with Google to register your business in two steps. We review every business before it can post jobs.</p><button id=employerRegister disabled class=outline onclick="document.getElementById(\'googleContinue\').click()">Register as employer</button></div></section>'
  window.scrollTo(0,0)
  return login('Employer')

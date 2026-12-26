@@ -178,7 +178,7 @@ try{
  await admin.getByText('Owner Company · Verified',{exact:true}).waitFor()
  await own.reload()
  await submit(own,'Post a job')
- await own.fill('dialog [name=title]','Owner shift');await own.fill('dialog [name=area]','Main');await own.fill('dialog [name=desc]','Example duties')
+ await own.fill('dialog [name=title]','Owner shift');await own.fill('dialog [name=area]','Main');await own.fill('dialog [name=desc]','Example duties');await own.check('dialog [value=weekend]')
  await submit(own,'Submit for review')
  await own.getByText('Owner shift · Owner Company',{exact:true}).waitFor()
  await submit(admin,'Refresh')
@@ -230,7 +230,7 @@ try{
  await second.evaluate(()=>go(1))
  await second.getByRole('button',{name:'Save Owner shift',exact:true}).click()
  await second.getByText('No saved jobs yet').waitFor()
- await second.evaluate(()=>homeCity())
+ await second.evaluate(()=>browseJobs())
  await second.getByRole('button',{name:'Save Owner shift',exact:true}).click()
  await second.locator('button.save[aria-pressed=true]').waitFor()
  await first.reload()
@@ -253,6 +253,14 @@ try{
   await admin.locator('#records').getByText('Owner shift').first().waitFor()
   console.log('Application reached the employer and the owner directory')
  }else throw Error('Application form did not open')
+ // The job type chosen by the employer reaches a visitor's homepage, and an alert can use it.
+ await second.evaluate(()=>homeCity())
+ await second.getByRole('button',{name:'View weekend jobs'}).click()
+ await second.locator('#jobs article').filter({hasText:'Owner shift'}).waitFor()
+ await second.evaluate(()=>alerts());await submit(second,'Save this alert')
+ await second.waitForFunction(()=>db.alert?.tag==='weekend'&&alertMatches(db.alert,db.jobs[0]))
+ await second.evaluate(()=>modal.close())
+ console.log('Job types and typed alert passed')
  // More listings than one page.
  const bulk=await initializeTestEnvironment({projectId:'demo-mokha',firestore:{host:'127.0.0.1',port:8080}})
  try{
@@ -263,6 +271,7 @@ try{
  }finally{await bulk.cleanup()}
  const visitor=await open('')
  await visitor.waitForFunction(()=>db.jobs.length===100&&db.jobs.some(j=>j.title==='Owner shift'))
+ await visitor.evaluate(()=>browseJobs())
  await submit(visitor,'Load more jobs')
  await visitor.waitForFunction(()=>db.jobs.length===106)
  assert.equal(await visitor.getByRole('button',{name:'Load more jobs'}).count(),0)

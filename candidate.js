@@ -1,3 +1,5 @@
+// browsing: the job results view (#jobs) instead of the homepage. feature: a key of kinds.
+let browsing=false,feature=''
 let fitOnly=false,selectedJob=null,returnPage=0,cloud=null,loadVersion=0
 const PAGE=100
 let jobLimit=PAGE,rowLimit=PAGE
@@ -23,6 +25,8 @@ async function readPortal(target,uid){
   uid&&f.getDocs(f.query(f.collection(path(),'savedJobs'),f.orderBy('saved','desc'),f.limit(PAGE)))])
  const live=jobs.docs.map(asJob).filter(showable)
  target.moreJobs=jobs.docs.length>=jobLimit
+ // Offline, the SDK answers with an empty cached list instead of an error.
+ target.failed=!!jobs.metadata?.fromCache&&!jobs.docs.length
  if(kept){
   target.saved=kept.docs.map(x=>({id:x.data().job,user:target.user.email}))
   // A saved job may be older than the listings loaded above. Closed jobs are refused.
@@ -61,7 +65,9 @@ function go(n){
  if(n===3&&!user)return employer()
  if(n>=1&&!user)return login('Applicant',()=>go(n))
  if([1,2,5,6].includes(n)&&needsCandidate())return registerPage(()=>go(n))
- if(window.location?.hash)window.history.replaceState(null,'',window.location.pathname+window.location.search)
+ const view=!n&&browsing?'#jobs':''
+ if(window.location&&(window.location.hash||'')!==view)window.history.replaceState(null,'',window.location.pathname+window.location.search+view)
+ if(n!==3)wantPost=false
  selectedJob=null;page=n;rowLimit=PAGE;render();window.scrollTo(0,0)
 }
 function details(id){
@@ -75,7 +81,10 @@ function details(id){
 function readLink(){
  const found=/^#job-([0-9]+)$/.exec(window.location?.hash||'')
  selectedJob=found?Number(found[1]):null
- if(!found)page=returnPage
+ if(!found){
+  browsing=window.location?.hash==='#jobs'
+  page=browsing?0:returnPage
+ }
 }
 readLink()
 window.addEventListener('popstate',()=>{syncRegistration();readLink();render()})
@@ -85,10 +94,10 @@ function recommendations(j){
 }
 function jobPage(id){
  const j=job(id)
- if(!j){main.innerHTML=connecting()?skeleton(2):emptyState('work','This job is unavailable','It may have been filled or closed by the employer.',btn('Browse jobs','go(0)','primary'));return}
+ if(!j){main.innerHTML=connecting()?skeleton(2):emptyState('work','This job is unavailable','It may have been filled or closed by the employer.',btn('Browse jobs','browseJobs()','primary'));return}
  const daily=j.pay*(j.end-j.start),a=application(id)
  const similar=recommendations(j).map(k=>'<button class=related onclick="details('+k.id+')">'+brand(k)+'<span><b>'+esc(k.title)+'</b><small>'+esc(k.company)+' · '+esc(k.city)+'</small><small>'+money(k.pay)+'/hr · '+(k.sample?'Sample job':'Open')+'</small></span></button>').join('')
- main.innerHTML=crumbs(['Jobs','go(0)'],[j.city,'cityJobs('+id+')'],[j.title])+'<div class="between panel">'+btn('← Back to '+(returnPage===6?'my home':returnPage?'saved jobs':'jobs'),'go(returnPage)','outline')+btn(ic('save')+(saved(j)?'Saved':'Save job'),'save('+id+')','outline')+'</div><div class=detailGrid><article class="box stack">'+company(j)+btn('Company profile','companyPage('+id+')','orgLink')+'<h1>'+esc(j.title)+'</h1><div>'+statusLabel(j)+' '+esc(cats[j.category])+'</div><div class=pricebox>'+[[j.pay,'per hour'],[daily,'per shift'],[daily*j.min,'per week at minimum days']].map(([n,t])=>'<div><b>'+money(n)+'</b><small>'+t+'</small></div>').join('')+'</div><h3>What you’ll do</h3><p>'+esc(brief(j))+'</p><h3>Shift and eligibility</h3><p>'+hours(j)+' IST · '+j.min+' or more days a week</p>'+(profileOf()?'<p>'+fitDays(j).length+' of your available days cover this shift.</p>':'')+'<div class=source>'+(j.sample?'Practice only. This example was created by Mokha. No application is sent to '+esc(j.company)+'.':'Review your details before sending. Never pay to apply.')+'</div>'+btn(a?'View application':j.sample?'Practice applying':'Apply now',a?'go(2)':'applyJob('+id+')','primary applyBar')+'</article><aside class="box stack"><h2>Similar jobs</h2>'+(similar||'<p>No similar jobs right now.</p>')+'</aside></div>'
+ main.innerHTML=crumbs(['Jobs','browseJobs()'],[j.city,'cityJobs('+id+')'],[j.title])+'<div class="between panel">'+btn('← Back to '+(returnPage===6?'my home':returnPage?'saved jobs':browsing?'jobs':'home'),'go(returnPage)','outline')+btn(ic('save')+(saved(j)?'Saved':'Save job'),'save('+id+')','outline')+'</div><div class=detailGrid><article class="box stack">'+company(j)+btn('Company profile','companyPage('+id+')','orgLink')+'<h1>'+esc(j.title)+'</h1><div>'+statusLabel(j)+' '+esc(cats[j.category])+'</div>'+(jobTags(j).length?'<div class="row break">'+tagPills(j)+'</div>':'')+'<div class=pricebox>'+[[j.pay,'per hour'],[daily,'per shift'],[daily*j.min,'per week at minimum days']].map(([n,t])=>'<div><b>'+money(n)+'</b><small>'+t+'</small></div>').join('')+'</div><h3>What you’ll do</h3><p>'+esc(brief(j))+'</p><h3>Shift and eligibility</h3><p>'+hours(j)+' IST · '+j.min+' or more days a week</p>'+(profileOf()?'<p>'+fitDays(j).length+' of your available days cover this shift.</p>':'')+'<div class=source>'+(j.sample?'Practice only. This example was created by Mokha. No application is sent to '+esc(j.company)+'.':'Review your details before sending. Never pay to apply.')+'</div>'+btn(a?'View application':j.sample?'Practice applying':'Apply now',a?'go(2)':'applyJob('+id+')','primary applyBar')+'</article><aside class="box stack"><h2>Similar jobs</h2>'+(similar||'<p>No similar jobs right now.</p>')+'</aside></div>'
 }
 function completion(p){
  if(!p)return 0
@@ -192,7 +201,7 @@ function track(){
  main.innerHTML=shell(candidateNav(2),bar('Applications')+dashboard()+(real.length>1?stageChart(real,'My applications by stage'):'')+(db.apps.length?stageMenu():'')+
   '<div class=stack>'+(db.apps.filter(a=>!stageFilter||a.status===stageFilter).map(a=>'<article class="box stack"><div class="between break"><h3>'+esc(a.title)+' · '+esc(a.company)+'</h3>'+badge(a.status)+'</div>'+
   '<div class=dayList>'+a.days.map(d=>'<span>'+esc(d)+'</span>').join('')+'</div>'+(a.status==='Interview'&&a.meeting?'<div class=meeting>'+ic('calendar')+'<span>Interview · '+esc(a.meeting)+'</span></div>':'')+
-  '<small>'+(a.practice?'Practice · private':'Submitted to employer'+(a.attached?' · Résumé attached':''))+' · Applied '+esc(shortDate(a.created))+' · Updated '+esc(shortDate(a.updated))+'</small><div class="row break">'+(job(a.job)?btn('View job','details('+a.job+')','outline'):'')+(activeHiring.includes(a.status)?btn('Withdraw','changeEntry('+a.job+',false)'):'')+(a.practice?btn('Delete practice','changeEntry('+a.job+',true)'):'')+'</div></article>').join('')||emptyState('work','No applications yet','Jobs you apply for appear here with their latest status.',btn('Browse jobs','go(0)','primary')))+'</div>')
+  '<small>'+(a.practice?'Practice · private':'Submitted to employer'+(a.attached?' · Résumé attached':''))+' · Applied '+esc(shortDate(a.created))+' · Updated '+esc(shortDate(a.updated))+'</small><div class="row break">'+(job(a.job)?btn('View job','details('+a.job+')','outline'):'')+(activeHiring.includes(a.status)?btn('Withdraw','changeEntry('+a.job+',false)'):'')+(a.practice?btn('Delete practice','changeEntry('+a.job+',true)'):'')+'</div></article>').join('')||emptyState('work','No applications yet','Jobs you apply for appear here with their latest status.',btn('Browse jobs','browseJobs()','primary')))+'</div>')
 }
 function changeEntry(id,remove){
  const a=application(id)
