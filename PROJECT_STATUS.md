@@ -4,10 +4,10 @@ Read this file first when resuming work. Last updated: 26 December 2026.
 
 | Item | State |
 |---|---|
-| Current phase | Phase 4 (design) complete. Phase 3 (database) complete, with backups still manual. Phase 1 complete |
-| Next phase | Phase 5 (homepage). **Not started. Needs the owner's go-ahead**. Phase 2 (architecture) was skipped by the owner |
-| Production | `mokha.web.app`, deployed 26 December 2026 from `323f8b5` |
-| Live Firestore rules and indexes | Same as `main` at `323f8b5`. Phase 4 did not change them |
+| Current phase | Phase 5 (homepage) complete. Phase 4 (design) complete. Phase 3 (database) complete, with backups still manual. Phase 1 complete |
+| Next phase | Phase 6 (job search and job details). **Not started. Needs the owner's go-ahead**. Phase 2 (architecture) was skipped by the owner |
+| Production | `mokha.web.app`, deployed 26 December 2026 from `25bc59d` |
+| Live Firestore rules and indexes | Same as `main` at `25bc59d`. Phase 5 added optional job types to the rules. Indexes are unchanged |
 | Staging | `mokha-staging-b4646.web.app`, last deployed 21 December 2026. Unchanged by Phase 1 |
 | `main` | Includes PR #7, PR #8, the date of birth removal and the audit documents |
 
@@ -33,8 +33,11 @@ Read this file first when resuming work. Last updated: 26 December 2026.
 | 26 December 2026 | `043498c` | The primary owner can review their own business and jobs | Page and rules match `main`. Signed-out reads of private data are refused |
 | 26 December 2026 | `e0a3810` | Phase 3 database work: website, rules and three indexes | Page and rules match `main`. Indexes ready and live queries work. Signed-out reads refused. Signed-in use on live: NOT RUN |
 | 26 December 2026 | `323f8b5` | Phase 4 design system. Website only, no rule or index changes | Page and rules match `main`. Signed-out reads refused. Home, sign-in and `/admin` load. Signed-in use on live: NOT RUN |
+| 26 December 2026 | `25bc59d` | Phase 5 homepage, job types and Vijayawada. Website and rules | Page and rules match `main`. Signed-out reads refused. Homepage sections, location, city browsing, employer login and `/admin` work. Signed-in use on live: NOT RUN |
 
 ## Rollback
+
+To undo only the Phase 5 release, roll the website back in the Firebase console to the release named `main 323f8b5`. Keep the current rules. They still accept the older website, but the older rules refuse changes to jobs that have job types.
 
 To undo only the Phase 4 release, roll the website back in the Firebase console (Hosting, site `mokha`, release history) to the release named `main e0a3810`. Leave the rules and indexes alone.
 
@@ -53,4 +56,5 @@ To undo the Phase 3 release, return to `043498c`:
 | 2. Architecture | Skipped | Skipped at the owner's request |
 | 3. Database | Complete, with one gap | See [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md). Automatic backups need a billing plan |
 | 4. Design | Complete | See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). Checked by `design-ui-test.mjs` |
-| 5 to 32 | Not started under this plan | Some features already exist. See the audit inventory |
+| 5. Homepage | Complete | See [landing.js](landing.js). Job types are chosen by employers and checked by the rules. Checked by `design-ui-test.mjs` |
+| 6 to 32 | Not started under this plan | Some features already exist. See the audit inventory |
