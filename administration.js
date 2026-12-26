@@ -23,7 +23,7 @@ async function staffLogin(button){
   const provider=new sdk.GoogleAuthProvider()
   provider.setCustomParameters({prompt:'select_account'})
   await finishSignIn(await sdk.signInWithPopup(auth,provider),'Admin')
- }catch{note('Administrator sign-in did not finish. Please retry.','error')}
+ }catch(e){note(signInProblem(e),'error')}
  finally{loginBusy=false;button.disabled=false}
 }
 function recordActivity(signedIn){

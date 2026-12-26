@@ -98,7 +98,7 @@ async function submitRegistration(e){
   note(!created?'Welcome back. Your existing profile was kept.':'Your profile is ready.','ok')
   leaveRegistration(true)
  }catch(ex){
-  error.textContent=ex.code==='auth/popup-closed-by-user'?'Google sign-in cancelled. Try again when ready.':ex.code==='auth/popup-blocked'?'Allow Google pop-ups and try again.':ex.code==='auth/account-exists-with-different-credential'?'This email already uses a password. Select Login and sign in with it.':ex.code?'Could not finish registration. Check your connection and retry.':ex.message
+  error.textContent=ex.code==='auth/account-exists-with-different-credential'?'This email already uses a password. Select Login and sign in with it.':authProblems[ex.code]||(ex.code&&ex.code!=='mokha/suspended'?'Could not finish registration. Check your connection and retry.':ex.message)
   error.focus?.()
  }finally{form.setAttribute?.('aria-busy','false');button.disabled=false;joinBusy=false}
 }

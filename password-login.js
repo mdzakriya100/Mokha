@@ -6,8 +6,24 @@ const authProblems={
  'auth/email-already-in-use':'This email already has an account. Sign in instead, with Google if you used it before. You can also choose Forgot password.',
  'auth/invalid-email':'Enter a valid email address.','auth/weak-password':'Choose a longer password.','auth/too-many-requests':'Too many attempts. Wait a few minutes and try again.',
  'auth/user-disabled':'This account is disabled.','auth/network-request-failed':'Check your internet connection and try again.',
- 'auth/operation-not-allowed':'Email sign-in is not available yet. Use Google.','auth/popup-closed-by-user':'Google sign-in was cancelled.','auth/popup-blocked':'Allow pop-ups for Mokha and retry.',
+ 'auth/operation-not-allowed':'Email sign-in is not available yet. Use Google.','auth/popup-closed-by-user':'Google sign-in was cancelled.','auth/cancelled-popup-request':'Google sign-in was cancelled.','auth/popup-blocked':'Your browser blocked the Google window. Allow pop-ups for Mokha and try again, or use your email.',
+ 'auth/unauthorized-domain':'Google sign-in does not work on this address. Open mokha.web.app.','auth/configuration-not-found':'Google sign-in is not available yet. Use your email.','auth/web-storage-unsupported':'Turn on cookies and site data for Mokha, then try again.',
+ unavailable:'Check your internet connection and try again.',
  'auth/credential-already-in-use':'That Google account already has its own Mokha account.','auth/account-exists-with-different-credential':'This email uses a password. Sign in with it below, then connect Google from your account.'}
+function signInProblem(e){
+ return e?.code==='mokha/suspended'?e.message:authProblems[e?.code]||'Sign-in failed. Please try again.'
+}
+// Google refuses to sign people in inside other apps' built-in browsers.
+const insideApp=()=>/FBAN|FBAV|Instagram|Line\/|MicroMessenger|; wv\)/.test(navigator.userAgent||'')
+const googleHint=()=>insideApp()?'Google sign-in may not work inside this app. Open mokha.web.app in Chrome or Safari, or use your email.':'Google shares your name, email and profile photo with Mokha.'
+function signInHelp(){
+ const rows=[['I forgot my password','Choose Forgot password and open the link we email you. This works only if your account has a password.'],
+  ['I cannot get into my Google account','Only Google can restore it. <a href="https://accounts.google.com/signin/recovery" target=_blank rel=noopener>Open Google account recovery</a>'],
+  ['My profile or applications are missing','You may have used another email. Sign out, then choose the account you registered with.'],
+  ['The Google window does not open','Allow pop-ups for Mokha, or open mokha.web.app in Chrome or Safari instead of inside another app.'],
+  ['I was signed out','You sign in again every '+sessionDays+' days to protect your account. Administrators sign in every '+staffDays+' days.']]
+ pop('Trouble signing in?','<div class="stack helpList">'+rows.map(([a,b])=>'<div><h3>'+a+'</h3><p>'+b+'</p></div>').join('')+btn('Back to sign in',employerRoute()?'modal.close()':'login()','primary')+'</div>')
+}
 async function authTry(run){
  try{return await run()}
  catch(e){throw String(e.code||'').startsWith('auth/')?Error(authProblems[e.code]||'That did not work. Please try again.'):e}
@@ -25,7 +41,7 @@ function newPassword(value){
  if(String(value||'').length<8)throw Error('Use at least 8 characters for the password.')
  return value
 }
-const emailSignIn=()=>'<div class=orLine>or use your email</div><form id=emailForm class=stack>'+emailField()+passwordField('Password')+'<p class=error id=emailError role=alert></p><button class=outline id=emailSubmit disabled>Sign in with email</button></form><div class=orgLinks>'+btn('Forgot password?','forgotPassword()','orgLink')+'</div>'
+const emailSignIn=()=>'<div class=orLine>or use your email</div><form id=emailForm class=stack>'+emailField()+passwordField('Password')+'<p class=error id=emailError role=alert></p><button class=outline id=emailSubmit disabled>Sign in with email</button></form><div class=orgLinks>'+btn('Forgot password?','forgotPassword()','orgLink')+btn('Trouble signing in?','signInHelp()','orgLink')+'</div>'
 function wireEmailForm(role,done){
  $('emailSubmit').disabled=false
  $('emailForm').onsubmit=async event=>{

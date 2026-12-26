@@ -164,6 +164,7 @@ try{
  await shop.getByText('Password changed').waitFor()
  await shop.evaluate(()=>requestClosure());await shop.fill('dialog [name=confirmation]','second-password');await submit(shop,'Confirm')
  await shop.getByText('Deletion requested',{exact:false}).waitFor()
+ await shop.evaluate(()=>account());await shop.getByText('You asked to delete this account on',{exact:false}).waitFor();assert(await shop.locator('#closureButton').isHidden())
  await shop.evaluate(()=>signOut());await shop.waitForFunction(()=>!user&&!firebaseSession.auth.currentUser)
  await shop.evaluate(()=>employer());await shop.locator('#emailSubmit:enabled').waitFor()
  await shop.fill('#emailForm [name=email]',mail);await shop.fill('#emailForm [name=password]','first-password');await submit(shop,'Sign in with email')
@@ -181,6 +182,19 @@ try{
  await signIn(shop,'shop');await shop.waitForFunction(()=>user)
  assert.deepEqual(await shop.evaluate(()=>[user.uid,user.hasGoogle,user.hasPassword]),[shopId,true,true])
  console.log('Google and password open the same account')
+ // The same person signs in on two devices at once, then the record is created again by four calls together.
+ const twins=await Promise.all([open('#register'),open('#register')])
+ await Promise.all(twins.map(t=>signIn(t,'twin')))
+ await Promise.all(twins.map(t=>t.getByRole('button',{name:'Finish registration as twin@example.test'}).waitFor()))
+ const ids=await Promise.all(twins.map(t=>t.evaluate(()=>firebaseSession.auth.currentUser.uid)));assert.equal(ids[0],ids[1])
+ const wipe=await initializeTestEnvironment({projectId:'demo-mokha',firestore:{host:'127.0.0.1',port:8080}})
+ try{await wipe.withSecurityRulesDisabled(async c=>{const {deleteDoc}=await import('firebase/firestore');await deleteDoc(doc(c.firestore(),'users/'+ids[0]))})}finally{await wipe.cleanup()}
+ const results=await Promise.all(twins.flatMap(t=>[0,1].map(()=>t.evaluate(()=>ensureAccount(firebaseSession.auth.currentUser).then(()=>'ok',e=>e.code||e.message)))))
+ assert.deepEqual(results,['ok','ok','ok','ok'])
+ const made=await twins[0].evaluate(async()=>(await cloud.f.getDocFromServer(record('users',firebaseSession.auth.currentUser.uid))).data())
+ assert.deepEqual([made.role,made.displayName,made.loginCount],['candidate','Test twin',1])
+ await Promise.all(twins.map(t=>t.close()))
+ console.log('Simultaneous sign-ins create one account')
  // Job seeker: typed details survive the email step.
  const seeker=await open('#register')
  await seeker.fill('[name=contact]','Mail Candidate');await seeker.locator('[name=experience]').first().check()

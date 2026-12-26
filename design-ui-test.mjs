@@ -35,7 +35,7 @@ const setup=()=>{
 const S={
  home:()=>{fix.as('guest');homeCity()},empty:()=>{fix.as('guest');db.jobs=[];db.moreJobs=false;homeCity()},results:()=>{fix.as('guest');browseJobs()},noResults:()=>{fix.as('guest');db.jobs=[];db.moreJobs=false;browseJobs()},memberHome:()=>{fix.as('candidate');homeCity()},adminHome:()=>{fix.as('admin');homeCity()},job:()=>{fix.as('guest');details(2001)},jobFull:()=>{fix.as('candidate');details(2002)},report:()=>{fix.as('candidate');details(2002);reportJob(2002)},filters:()=>{fix.as('guest');browseJobs();moreOpen=true;filters()},filtered:()=>{fix.as('guest');browseJobs();moreOpen=true;extra.within=200;extra.unit='month';sort='Nearest';extra.education='Class 12';extra.days=['Mon','Tue','Wed','Thu','Fri'];render()},company:()=>{fix.as('guest');go(0);companyPage(2001)},
  login:()=>{fix.as('guest');go(0);login()},register:()=>{fix.as('guest');registerPage()},employerLogin:()=>{fix.as('guest');employer()},
- myhome:()=>{fix.as('candidate');go(6)},saved:()=>{fix.as('candidate');go(1)},applications:()=>{fix.as('candidate');go(2)},profile:()=>{fix.as('candidate');go(5)},apply:()=>{fix.as('candidate');db.apps=[];details(2001);applyJob(2001)},account:()=>{fix.as('candidate');go(6);account()},signUp:()=>{fix.as('guest');homeCity();createAccount()},confirm:()=>{fix.as('guest');homeCity();firebaseSession={auth:{currentUser:{email:'a.rather.long.address.for.testing@example.test'}}};showConfirm('Applicant')},forgot:()=>{fix.as('guest');homeCity();forgotPassword()},changePassword:()=>{fix.as('candidate');go(6);passwordForm()},closure:()=>{fix.as('candidate');go(6);requestClosure()},
+ myhome:()=>{fix.as('candidate');go(6)},saved:()=>{fix.as('candidate');go(1)},applications:()=>{fix.as('candidate');go(2)},profile:()=>{fix.as('candidate');go(5)},apply:()=>{fix.as('candidate');db.apps=[];details(2001);applyJob(2001)},account:()=>{fix.as('candidate');go(6);account()},signInHelp:()=>{fix.as('guest');homeCity();signInHelp()},signUp:()=>{fix.as('guest');homeCity();createAccount()},confirm:()=>{fix.as('guest');homeCity();firebaseSession={auth:{currentUser:{email:'a.rather.long.address.for.testing@example.test'}}};showConfirm('Applicant')},forgot:()=>{fix.as('guest');homeCity();forgotPassword()},changePassword:()=>{fix.as('candidate');go(6);passwordForm()},closure:()=>{fix.as('candidate');go(6);requestClosure()},
  business:async()=>{fix.as('employer');page=3;await desk();registerCompany()},desk:async()=>{fix.as('employer');page=3;render();await desk()},post:async()=>{fix.as('employer');page=3;render();await desk();postRole()},
  admin:async()=>{fix.as('admin');staffTab=0;page=4;render();await admin()},users:async()=>{fix.as('admin');page=4;render();staffTab=1;await admin()},audit:async()=>{fix.as('admin');page=4;render();staffTab=5;await admin()}}
 const pageErrors=[]
@@ -102,6 +102,19 @@ const widths=await p.locator('#head>nav button:visible').evaluateAll(x=>x.map(e=
 assert(widths.length===5&&Math.max(...widths)-Math.min(...widths)<=1,'Phone menu items share the width: '+widths)
 await p.evaluate(()=>{fix.as('guest');go(0);login()});assert.equal(await p.getByRole('dialog',{name:'Sign in to Mokha'}).count(),1)
 await p.keyboard.press('Escape');assert.equal(await p.locator('dialog[open]').count(),0)
+// Google sign-in problems, and other apps' built-in browsers.
+await p.evaluate(()=>{window.normalAuth=startAuth;startAuth=async()=>{};firebaseSession={auth:{currentUser:null},sdk:{GoogleAuthProvider:class{setCustomParameters(o){window.asked=o}},async signInWithPopup(){throw {code:window.fault}}}};login()})
+await p.locator('#googleContinue:enabled').waitFor()
+for(const [code,want] of [['auth/popup-blocked',/blocked the Google window/],['auth/popup-closed-by-user',/cancelled/],['auth/network-request-failed',/internet connection/]]){
+ await p.evaluate(c=>{window.fault=c},code);await p.locator('#googleContinue').click()
+ await p.waitForFunction(()=>!document.getElementById('googleContinue').disabled)
+ assert.match(await p.locator('#authStatus').innerText(),want);assert(await p.locator('#emailSubmit').isVisible(),'Email sign-in stays available')
+}
+assert.deepEqual(await p.evaluate(()=>window.asked),{prompt:'select_account'})
+await p.getByRole('button',{name:'Trouble signing in?'}).click();await p.getByRole('button',{name:'Back to sign in'}).click();await p.getByRole('dialog',{name:'Sign in to Mokha'}).waitFor()
+await p.evaluate(()=>{modal.close();Object.defineProperty(navigator,'userAgent',{configurable:true,value:'Mozilla/5.0 (Linux; Android 14; wv) Instagram 300'});login()})
+await p.getByText('may not work inside this app').waitFor()
+await p.evaluate(()=>{modal.close();delete navigator.userAgent;firebaseSession=null;startAuth=window.normalAuth})
 // Homepage behaviour.
 await p.evaluate(()=>{fix.as('guest');homeCity()})
 const text=()=>p.locator('main').innerText()

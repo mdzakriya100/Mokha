@@ -7,6 +7,7 @@ There is no trusted server yet, because the project has no billing plan. Every w
 ## Principles
 
 - **Identity comes from Firebase sign-in.** People use Google, or an email and password. The email must be confirmed before the account can read or write private data. Firebase stores the passwords, never this database.
+- **Sign-ins expire.** Private access ends 30 days after signing in, and staff access after 7 days. The rules check this, not only the website.
 - **Staff access needs a Google session.** The owner and admins have no staff access when signed in with a password. A suspended account loses all private access immediately.
 - **Times come from the server.** The rules reject a creation, update or decision time chosen by the browser.
 - **IDs prevent duplicates.** One profile and one business per account, one application and one saved record per person per job.
@@ -46,7 +47,7 @@ There is no trusted server yet, because the project has no billing plan. Every w
 
 | Record | Fields |
 |---|---|
-| Account | `uid`, `email`, `role` (`candidate` or `employer`), `status`, `emailVerified`, `createdAt`, `lastLoginAt`, `loginCount`. The last two are set at registration and are not updated. Use `members.seen` for activity |
+| Account | `uid`, `email`, `role` (`candidate` or `employer`), `status`, `emailVerified`, `displayName`, `photoUrl` (Google photos only), `createdAt`, `lastLoginAt`, `loginCount`. The last two are set at registration and are not updated. Use `members.seen` for activity |
 | Member | `email`, `name`, `signedIn`, `seen` (time) |
 | Admin | `email`, `added` (time), `audit` |
 | Suspension | `at` (time), `audit` |
@@ -66,6 +67,18 @@ There is no trusted server yet, because the project has no billing plan. Every w
 Job `tags` holds up to four different values from `weekend`, `student`, `flexible` and `remote`. The employer chooses them when posting, admins see them during review, and they cannot be changed afterwards. An alert `tag` holds one of the same values. Jobs posted before Phase 5 have no `tags`. The labels are in `kinds` in [landing.js](landing.js) and must match the rules.
 
 New jobs must have a `deadline` within 92 days, 1 to 500 `vacancies`, and working `days` that cover the minimum. `experience` is `None` or `Needed`. `education` is `None`, `Class 10`, `Class 12`, `Diploma` or `Degree`. These cannot be changed after posting. Jobs posted before Phase 6 do not have them and stay valid. `desc` holds the responsibilities.
+
+### Roles
+
+There are exactly three roles. None can be chosen as ADMIN by the person signing up.
+
+| Role | What decides it |
+|---|---|
+| ADMIN | `private/admin` or a record in `reviewers`, plus a Google sign-in from the last 7 days. Set by the owner only |
+| EMPLOYER | A record in `employers`. Posting also needs an approved review |
+| JOB_SEEKER | A record in `candidates` |
+
+`users.role` only records how the account was first opened (`candidate` or `employer`). It grants nothing. One Firebase UID can be both a job seeker and an employer. A job seeker who opens the employer page registers a business under the same UID, so no second identity is made. Nobody can apply to their own job. Two sign-ins at the same moment produce one account, because the record ID is the UID.
 
 ### Status values
 

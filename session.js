@@ -1,5 +1,17 @@
 // Session-scoped UI state must be purged before resolving a different identity.
 let stopSuspension=()=>{},sessionUid=null
+// Days a sign-in lasts. firestore.rules enforces the same limits.
+const sessionDays=30,staffDays=7
+const staffKey='mokha:staff'
+function rememberStaff(uid){try{localStorage.setItem(staffKey,uid)}catch{}}
+// Uses the times in the sign-in token, so a wrong device clock does not matter.
+async function sessionEnded(identity){
+ if(!identity)return ''
+ const {authTime,issuedAtTime}=await identity.getIdTokenResult(),age=(Date.parse(issuedAtTime)-Date.parse(authTime))/864e5
+ let staff=false
+ try{staff=localStorage.getItem(staffKey)===identity.uid}catch{}
+ return staff&&age>=staffDays?'Administrator sessions end after '+staffDays+' days. Please sign in again.':age>=sessionDays?'Sessions end after '+sessionDays+' days. Please sign in again.':''
+}
 function googleChooser(){
  const provider=new firebaseSession.sdk.GoogleAuthProvider()
  provider.setCustomParameters({prompt:'select_account'})
@@ -64,4 +76,10 @@ function requestClosure(){
   })
   modal.close();note('Deletion requested. Your account has not yet been deleted.')
  })
+}
+async function showClosure(){
+ const uid=user.uid,asked=(await cloud.f.getDoc(record('deletionRequests',uid))).data()?.requested
+ if(!asked?.toDate||user?.uid!==uid||!$('closureState'))return
+ $('closureState').textContent='You asked to delete this account on '+shortDate(asked)+'. Mokha is reviewing it.'
+ $('closureButton').hidden=true
 }

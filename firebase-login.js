@@ -4,14 +4,18 @@ let employerOnly=false,verifiedUid=null,loginBusy=false,accessVersion=0
 async function ensureAccount(identity,employerLogin=false){
  if(!memberProfile(identity)||firebaseSession?.auth.currentUser?.uid!==identity.uid)throw Error('Confirm your email first.')
  const {f,store}=cloud,ref=record('users',identity.uid)
- await f.runTransaction(store,async tx=>{
+ const active=record=>{if(record.data().status!=='active')throw Object.assign(Error('Your account is not active.'),{code:'mokha/suspended'})}
+ const {name,photo}=memberProfile(identity)
+ try{await f.runTransaction(store,async tx=>{
   const current=await tx.get(ref)
-  if(current.exists()){
-   if(current.data().status!=='active')throw Object.assign(Error('Your account is not active.'),{code:'mokha/suspended'})
-   return
-  }
-  tx.set(ref,{uid:identity.uid,email:identity.email,role:employerLogin?'employer':'candidate',status:'active',emailVerified:true,createdAt:f.serverTimestamp(),lastLoginAt:f.serverTimestamp(),loginCount:1})
- })
+  if(current.exists())return active(current)
+  tx.set(ref,{uid:identity.uid,email:identity.email,displayName:name.slice(0,160),photoUrl:photo.length<=600?photo:'',role:employerLogin?'employer':'candidate',status:'active',emailVerified:true,createdAt:f.serverTimestamp(),lastLoginAt:f.serverTimestamp(),loginCount:1})
+ })}catch(e){
+  // Two sign-ins at the same moment: the other one created the record first.
+  const made=e.code==='mokha/suspended'?null:await f.getDocFromServer(ref).catch(()=>null)
+  if(!made?.exists())throw e
+  active(made)
+ }
 }
 async function resolveAccess(identity,employerLogin=false){
  const version=++accessVersion
@@ -24,7 +28,7 @@ async function resolveAccess(identity,employerLogin=false){
  let destination='candidate'
  if(employerLogin)destination='employer'
  else {
-  if(await staffLevel(uid))destination='admin'
+  if(await staffLevel(uid)){destination='admin';rememberStaff(uid)}
   else if(window.location?.hash==='#admin')destination='denied'
   else if(!(await lookup('candidates',uid)).exists())destination=(await lookup('employers',uid)).exists()?'employer':'register'
  }
@@ -88,8 +92,11 @@ async function connectGoogle(){
  }
  await auth.authStateReady()
  await freshClaims(auth.currentUser).catch(()=>{})
+ const ended=await sessionEnded(auth.currentUser).catch(()=>'')
+ if(ended)await sdk.signOut(auth)
  firebaseSession={auth,sdk}
  cloud={f,store}
+ if(ended)note(ended)
  sdk.onAuthStateChanged(auth,()=>{
   if((sessionUid&&sessionUid!==auth.currentUser?.uid)||(user&&auth.currentUser?.uid!==user.uid))clearSession()
   watchAccess(auth.currentUser)
@@ -147,7 +154,7 @@ async function login(role='Applicant',done){
  if($('emailForm'))wireEmailForm(role,done)
  if(registerButton)registerButton.disabled=false
  button.textContent='Continue with Google'
- button.disabled=false;status.textContent='Google shares your name, email and profile photo with Mokha.'
+ button.disabled=false;status.textContent=googleHint()
  button.onclick=async()=>{
   if(loginBusy)return
   if(registerButton)registerButton.disabled=true
@@ -158,13 +165,14 @@ async function login(role='Applicant',done){
    await finishSignIn(result,role,done)
   }catch(e){
    button.disabled=false
-   status.textContent=({'unavailable':'Could not check your profile. Please retry.','auth/account-exists-with-different-credential':authProblems['auth/account-exists-with-different-credential'],'auth/popup-closed-by-user':'Sign-in cancelled. You can try again.','auth/popup-blocked':'Allow pop-ups for Mokha and retry.','auth/unauthorized-domain':'This website is awaiting Google sign-in authorization.','auth/operation-not-allowed':'Google sign-in is awaiting activation.','auth/configuration-not-found':'Google sign-in is awaiting activation.'})[e.code]||'Sign-in failed. Please try again.'
+   status.textContent=signInProblem(e)
   }finally{if(registerButton)registerButton.disabled=false;loginBusy=false}
  }
 }
 function account(){
  if(!user)return login()
- pop('Your Mokha account','<div class=stack>'+(user.photo?'<img src="'+esc(user.photo)+'" alt="" width=64 height=64 style="border-radius:50%" referrerpolicy=no-referrer>':'')+'<h3>'+esc(user.name)+'</h3><p>'+esc(user.email)+'</p><small>You can sign in with '+[user.hasGoogle&&'Google',user.hasPassword&&'your email and password'].filter(Boolean).join(' or ')+'.</small>'+(db.isOwner?'<small>Administrator access needs Google sign-in.</small>':btn(user.hasPassword?'Change password':'Add a password','passwordForm()','outline'))+(user.hasGoogle?'':btn('Connect Google','addGoogle()','outline'))+btn('Saved jobs','modal.close();go(1)','outline')+btn('Request deletion','requestClosure()','outline')+btn('Sign out','signOut()','primary')+'</div>')
+ pop('Your Mokha account','<div class=stack>'+(user.photo?'<img src="'+esc(user.photo)+'" alt="" width=64 height=64 style="border-radius:50%" referrerpolicy=no-referrer>':'')+'<h3>'+esc(user.name)+'</h3><p>'+esc(user.email)+'</p><small>You can sign in with '+[user.hasGoogle&&'Google',user.hasPassword&&'your email and password'].filter(Boolean).join(' or ')+'.</small>'+(db.isOwner?'<small>Administrator access needs Google sign-in.</small>':btn(user.hasPassword?'Change password':'Add a password','passwordForm()','outline'))+(user.hasGoogle?'':btn('Connect Google','addGoogle()','outline'))+btn('Saved jobs','modal.close();go(1)','outline')+'<button type=button id=closureButton class=outline onclick="requestClosure()">Request deletion</button><small id=closureState role=status></small>'+btn('Sign out','signOut()','primary')+'</div>')
+ if(cloud)showClosure().catch(()=>{})
 }
 async function signOut(){
  suppressSuggestion()

@@ -14,7 +14,7 @@ for(const [,hex] of styles.matchAll(/(?:#|%23)([0-9a-f]{6})(?:[0-9a-f]{2})?\b/gi
 }
 const elements={},el=id=>elements[id]??={innerHTML:'',querySelectorAll(){return []},setAttribute(k,v){this[k]=v},showModal(){this.open=true},close(){this.open=false}}
 const store=new Map(),storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}
-const context={URL,window:{addEventListener(){},scrollTo(){}},document:{addEventListener(){},getElementById:el,querySelector:el},localStorage:storage,sessionStorage:storage,setTimeout(){},clearTimeout(){},console}
+const context={URL,navigator:{userAgent:'test'},window:{addEventListener(){},scrollTo(){}},document:{addEventListener(){},getElementById:el,querySelector:el},localStorage:storage,sessionStorage:storage,setTimeout(){},clearTimeout(){},console}
 const jobs = JSON.parse(readFileSync('catalog.json','utf8')).seed.map(job=>({...job,sample:true,closed:false,hidden:false,paused:false,owner:null}))
 assert(jobs.length && jobs.every(j=>Number.isInteger(j.id)))
 for(const [id,area] of [[0,'Gachibowli'],[1,'Jubilee Hills'],[2,'Banjara Hills'],[3,'Kondapur'],[5,'Madhapur']]){
@@ -307,6 +307,16 @@ assert.equal(context.memberProfile(byPassword).hasGoogle,false)
 assert.equal(context.memberProfile({...byPassword,emailVerified:false}),null)
 assert.equal(context.memberProfile({...person,providerData:[{providerId:'phone'}]}),null)
 assert.throws(()=>context.newPassword('short'),/8 characters/)
+// Sessions end 30 days after sign-in, or 7 days for administrators.
+const aged=days=>({uid:'abc',getIdTokenResult:async()=>({authTime:new Date(0).toUTCString(),issuedAtTime:new Date(days*864e5).toUTCString()})})
+storage.removeItem('mokha:staff')
+assert.equal(await context.sessionEnded(null),'');assert.equal(await context.sessionEnded(aged(29)),'');assert.match(await context.sessionEnded(aged(30)),/30 days/)
+context.rememberStaff('abc');assert.equal(await context.sessionEnded(aged(6)),'');assert.match(await context.sessionEnded(aged(7)),/Administrator/)
+storage.removeItem('mokha:staff')
+for(const [code,want] of [['auth/popup-blocked',/pop-ups/],['auth/popup-closed-by-user',/cancelled/],['auth/cancelled-popup-request',/cancelled/],['auth/network-request-failed',/internet/],['auth/unauthorized-domain',/mokha\.web\.app/],['auth/other',/failed/]])assert.match(context.signInProblem({code}),want)
+// Signing in asks Google for nothing beyond the basic profile.
+assert.equal(page.split('addScope(').length,2,'Only the Gmail invitation asks for an extra permission')
+assert.doesNotMatch(page,/chatgpt/i)
 
 read('cloud=mockStore')
 context.mockStore.f.getDoc=context.mockStore.f.getDocFromServer=async ref=>({exists:()=>writes.has(ref),data:()=>writes.get(ref)})

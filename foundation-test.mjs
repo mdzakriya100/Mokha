@@ -29,7 +29,7 @@ for(const name of ['production','staging','development']){
  for(const [route,expected] of [['/',/Nellore/],['/#register',/Create your Mokha profile/],['/#employer',/Employer login/],['/admin',/Administrator sign in/]]){
   const elements={},el=id=>elements[id]??={innerHTML:'',setAttribute(){},querySelectorAll(){return []},close(){},showModal(){}}
   const url=new URL(route,'http://localhost')
-  const context={URL,document:{getElementById:el,querySelector:el,addEventListener(){}},
+  const context={URL,navigator:{userAgent:'test'},document:{getElementById:el,querySelector:el,addEventListener(){}},
    window:{location:url,history:{replaceState(a,b,path){url.href=new URL(path,url).href}},addEventListener(){},scrollTo(){}},
    setTimeout(){},clearTimeout(){},sessionStorage:{getItem(){return null}}}
   const code=html.split('<script>')[1].split('</script>')[0].replace('startAuth().catch(()=>{})','authReady=Promise.resolve()')

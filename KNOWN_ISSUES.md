@@ -32,4 +32,7 @@ Last updated: 26 December 2026. Evidence is in [PROJECT_AUDIT.md](PROJECT_AUDIT.
 | KI-20 | Low | Expired jobs are removed from lists by the app, not by the database query. Opening one by link or applying to it is refused by the rules |
 | KI-21 | Low | Company logos are not possible yet. They need file storage, which needs a billing plan. Initials are shown |
 | KI-22 | Low | An employer cannot extend or repost an expired job. They must post it again |
+| KI-23 | Medium | Google sign-in uses a pop-up only. `https://mokha.web.app/__/auth/handler` is not a registered redirect address, so a full-page fallback would fail. To allow one, the owner adds it to the OAuth client in Google Cloud. Until then blocked pop-ups fall back to email |
+| KI-24 | Medium | Sign-in has never been set up on the staging project |
+| KI-25 | Medium | Account deletion is a request. The owner must still erase the data by hand |
 | KI-17 | Fixed | The footer "Administration" button now appears for the owner and admins only |

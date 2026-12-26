@@ -46,7 +46,7 @@ async function acceptSuggestion(response){
   const credential=sdk.GoogleAuthProvider.credential(response.credential)
   const result=await sdk.signInWithCredential(auth,credential)
   await finishSignIn(result,'Applicant')
- }catch{
-  note('Could not finish Google sign-in. Select Sign in to try again.','error')
+ }catch(e){
+  note(e?.code==='mokha/suspended'?e.message:'Could not finish Google sign-in. Select Sign in to try again.','error')
  }finally{loginBusy=false}
 }
