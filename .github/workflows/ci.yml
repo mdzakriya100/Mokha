@@ -26,6 +26,7 @@ jobs:
       - run: node foundation-test.mjs
       - run: npm install --ignore-scripts --no-save --no-audit --no-fund playwright@1.56.1
       - run: CHROME_PATH="$(command -v google-chrome)" node forms-ui-test.mjs
+      - run: CHROME_PATH="$(command -v google-chrome)" node design-ui-test.mjs
   firestore-security:
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -32,13 +32,13 @@ async function settingsFor(target,uid){
  if(alert.exists())target.alert=alert.data()
 }
 function bar(title,actions=''){
- return '<div class="between break panel"><h2>'+esc(title)+'</h2><div class="row break">'+actions+btn('Refresh','refresh()','outline')+'</div></div>'
+ return '<div class="between break panel pageHead"><h1>'+esc(title)+'</h1><div class="row break">'+actions+btn('Refresh','refresh()','outline')+'</div></div>'
 }
 function statRow(values){return '<div class=metrics>'+values.map(([n,t])=>'<div><strong>'+esc(String(n))+'</strong><small>'+esc(t)+'</small></div>').join('')+'</div>'}
-function taskError(e){note(e.code==='permission-denied'?'Access changed. Refresh and try again.':e.message||'Please retry.')}
+function taskError(e){note(e.code==='permission-denied'?'Access changed. Refresh and try again.':e.message||'Please retry.','error')}
 function desk(){return loadConsole(false).catch(e=>{
  if(page===3&&user){
-  main.innerHTML='<section class="box stack"><h2>Employer dashboard unavailable</h2><p>Check your access and connection, then retry.</p>'+btn('Retry','desk()','primary')+(recruitingFor?btn('Exit recruiter view','leaveTeam()','outline'):'')+'</section>'
+  main.innerHTML='<section class="box stack"><h1>Employer dashboard unavailable</h1><p>Check your access and connection, then retry.</p>'+btn('Retry','desk()','primary')+(recruitingFor?btn('Exit recruiter view','leaveTeam()','outline'):'')+'</section>'
  }
  taskError(e)
 })}
@@ -50,7 +50,7 @@ function openAdmin(){
 }
 function adminRoute(){
  if(user&&db.isOwner){page=4;return admin()}
- main.innerHTML='<section class="box stack candidate staffLogin"><span class=badge>Restricted access</span><h2>Administrator sign in</h2>'+(user||firebaseSession?.auth.currentUser?'<p>This account does not have administrator access.</p>'+btn('Switch account','signOut()','outline'):'<p>Use your authorized Google account to review employers and job listings.</p>'+btn('Sign in with Google','staffLogin(this)','primary'))+btn('Browse jobs','go(0)','outline')+'</section>'
+ main.innerHTML='<section class="box stack candidate staffLogin"><span class=badge>Restricted access</span><h1>Administrator sign in</h1>'+(user||firebaseSession?.auth.currentUser?'<p>This account does not have administrator access.</p>'+btn('Switch account','signOut()','outline'):'<p>Use your authorized Google account to review employers and job listings.</p>'+btn('Sign in with Google','staffLogin(this)','primary'))+btn('Browse jobs','go(0)','outline')+'</section>'
 }
 function admin(){
  if(!user||!db.isOwner)return
@@ -61,7 +61,7 @@ async function loadConsole(staff){
  const uid=asRecruiter?recruitingFor:actor,run=++deskVersion,{f}=cloud
  pipelineRows=[];roles=[];team=[]
  const valid=()=>run===deskVersion&&user?.uid===actor&&page===(staff?4:3)&&(!asRecruiter||recruitingFor===uid)
- main.innerHTML='<div class=panel>Loading dashboard…</div>'
+ main.innerHTML=shell(staff?staffNav():deskNav(asRecruiter),skeleton())
  const org=asRecruiter?await f.getDocFromServer(record('employers',uid,'recruiters',user.email.toLowerCase())):await f.getDoc(record('employers',uid))
  if(!valid())return
  if(asRecruiter&&!org.exists())return leaveTeam()
@@ -96,12 +96,12 @@ async function loadConsole(staff){
  const pending=capped(team.filter(x=>x.review==='Pending').length,rowLimit)
  const more=[list,people,waitingJobs,waitingPeople].some(x=>x.docs.length>=rowLimit)
  const partial=n=>list.docs.length>=rowLimit?n+'+':n
- main.innerHTML='<section class=operations>'+bar(staff?'Administrator review':business.company,staff?btn('Test Gmail','testGmail()','outline'):asRecruiter?btn('Exit recruiter view','leaveTeam()','outline'):btn('Recruiter access','openTeam()','outline')+btn('Post a job','postRole()','primary'))+
- (staff?staffNav():asRecruiter?'<p>Recruiter access · Applications only</p>':organizationPanel())+
+ main.innerHTML=shell(staff?staffNav():deskNav(asRecruiter),bar(staff?'Administrator review':business.company,staff?btn('Test Gmail','testGmail()','outline'):asRecruiter?btn('Exit recruiter view','leaveTeam()','outline'):btn('Recruiter access','openTeam()','outline')+btn('Post a job','postRole()','primary'))+
+ (staff?'':asRecruiter?'<p>Recruiter access · Applications only</p>':organizationPanel())+
  (asRecruiter?'':statRow([[partial(roles.length),'Listings'],[partial(roles.filter(x=>x.open).length),'Open'],[staff?capped(waitingJobs.docs.length,rowLimit):partial(roles.filter(x=>x.review==='Pending').length),'Pending review'],staff?[pending,'New employers']:[people.docs.length>=rowLimit?pipelineRows.length+'+':pipelineRows.length,'Applications']]))+
- (staff?'<h3>Employer verification</h3><p>Verify business details and work email independently before approval. Suspending an employer blocks new applications and applicant access. Suspension also hides all open listings of that employer. Every decision is recorded in the audit log.</p>'+team.map((o,i)=>'<article class="box stack"><b>'+esc(o.company)+' · '+esc(orgStatus(o.review))+'</b>'+companySummary(o)+(o.reason?'<p>'+esc(o.reason)+'</p>':'')+'<div class="row break">'+reviewBusinessButtons(o,i)+'</div></article>').join('')+(team.length?'':'<p>No verification requests yet.</p>'):'')+
- (asRecruiter?'':'<h3>Job listings</h3>'+(roles.map((j,i)=>'<article class="box stack"><div class="between break"><b>'+esc(j.title)+' · '+esc(j.company)+'</b><span class=badge>'+esc(j.review)+'</span></div><p>'+esc(j.area)+', '+esc(j.city)+' · '+money(j.pay)+'/hr · '+hours(j)+' · '+j.min+' days/week</p><p>'+esc(j.desc)+'</p><div class="row break">'+(staff?(j.open?'':btn('Approve and publish','reviewListing('+i+',1)','primary'))+btn('Hide','reviewListing('+i+',0)','outline'):j.open?btn('Close listing','reviewListing('+i+',0)','outline'):'')+'</div></article>').join('')||'<p>No listings yet.</p>'))+
- (staff?'':'<div class="between break panel"><h3>Applicants</h3><select aria-label="Filter applicants" id=appStage onchange="showPipeline(this.value)">'+opts(['All stages',...activeHiring,'Rejected'],'All stages')+'</select></div><input type=search id=appSearch placeholder="Search applicants by name or job" aria-label="Search applicants" oninput="showPipeline(document.getElementById(&quot;appStage&quot;).value)"><div id=pipeline></div>')+(more?btn('Load more','loadMore()','outline'):'')+'</section>'
+ (staff?'<h2>Employer verification</h2><p>Verify business details and work email independently before approval. Suspending an employer blocks new applications and applicant access. Suspension also hides all open listings of that employer. Every decision is recorded in the audit log.</p>'+team.map((o,i)=>'<article class="box stack"><b>'+esc(o.company)+' · '+esc(orgStatus(o.review))+'</b>'+companySummary(o)+(o.reason?'<p>'+esc(o.reason)+'</p>':'')+'<div class="row break">'+reviewBusinessButtons(o,i)+'</div></article>').join('')+(team.length?'':'<p>No verification requests yet.</p>'):'')+
+ (asRecruiter?'':'<h2 id=secJobs>Job listings</h2>'+(roles.map((j,i)=>'<article class="box stack"><div class="between break"><b>'+esc(j.title)+' · '+esc(j.company)+'</b>'+badge(j.review)+'</div><p>'+esc(j.area)+', '+esc(j.city)+' · '+money(j.pay)+'/hr · '+hours(j)+' · '+j.min+' days/week</p><p>'+esc(j.desc)+'</p><div class="row break">'+(staff?(j.open?'':btn('Approve and publish','reviewListing('+i+',1)','primary'))+btn('Hide','reviewListing('+i+',0)','outline'):j.open?btn('Close listing','reviewListing('+i+',0)','outline'):'')+'</div></article>').join('')||emptyState('list','No listings yet',staff?'New job listings appear here for review.':'Post your first job. It goes live after Mokha approves it.')))+
+ (staff?'':(asRecruiter?'':stageChart(pipelineRows,'Applicants by stage'))+'<div class="between break panel"><h2 id=secApplicants>Applicants</h2><select aria-label="Filter applicants" id=appStage onchange="showPipeline(this.value)">'+opts(['All stages',...activeHiring,'Rejected'],'All stages')+'</select></div><input type=search id=appSearch placeholder="Search applicants by name or job" aria-label="Search applicants" oninput="showPipeline(document.getElementById(&quot;appStage&quot;).value)"><div id=pipeline></div>')+(more?btn('Load more','loadMore()','outline'):''))
  if(!staff)showPipeline('All stages')
 }
 function postRole(i){
@@ -135,7 +135,7 @@ function reviewListing(i,yes){
  })
 }
 function showPipeline(stage){
- $('pipeline').innerHTML=pipelineRows.map((a,i)=>(stage!=='All stages'&&a.status!==stage)||!normal(a.name+' '+a.title).includes(normal($('appSearch').value||''))?'':'<article class="box stack"><div class="between break"><b>'+esc(a.name)+' · '+esc(a.title)+'</b><span class=badge>'+esc(a.status)+'</span></div><p>'+esc(a.email)+' · '+a.days.map(esc).join(', ')+'</p><p>'+esc(a.letter)+'</p><p>'+esc(a.meeting||'')+'</p><div class="row break">'+(a.attached?btn('Download PDF','applicantFile('+i+')','outline'):'')+(activeHiring.includes(a.status)?btn('Update stage','advance('+i+')','primary'):'')+(a.status==='Interview'&&!recruitingFor?btn('Invite via Gmail','inviteApplicant('+i+')','outline'):'')+'</div></article>').join('')||'<p>No applicants at this stage.</p>'
+ $('pipeline').innerHTML=pipelineRows.map((a,i)=>(stage!=='All stages'&&a.status!==stage)||!normal(a.name+' '+a.title).includes(normal($('appSearch').value||''))?'':'<article class="box stack"><div class=person><span class=avatar aria-hidden=true>'+esc(a.name.trim().slice(0,1).toUpperCase())+'</span><div><b>'+esc(a.name)+' · '+esc(a.title)+'</b><small>'+esc(a.email)+'</small></div>'+badge(a.status)+'</div><div class=dayList>'+a.days.map(d=>'<span>'+esc(d)+'</span>').join('')+'</div>'+(a.letter?'<p>'+esc(a.letter)+'</p>':'')+(a.meeting?'<div class=meeting>'+ic('calendar')+'<span>'+esc(a.meeting)+'</span></div>':'')+'<div class="row break">'+(a.attached?btn('Download PDF','applicantFile('+i+')','outline'):'')+(activeHiring.includes(a.status)?btn('Update stage','advance('+i+')','primary'):'')+(a.status==='Interview'&&!recruitingFor?btn('Invite via Gmail','inviteApplicant('+i+')','outline'):'')+'</div></article>').join('')||emptyState('user',pipelineRows.length?'No applicants match':'No applicants yet',pipelineRows.length?'Try another stage or search.':'Applications to your open jobs appear here.')
 }
 async function applicantFile(i){
  const a=pipelineRows[i],snap=await cloud.f.getDoc(cloud.f.doc(a.ref,'files','resume'))

@@ -49,7 +49,7 @@ function orgWaiting(o){
  'Rejected':'Correct your details and resubmit for verification.',
  'Suspended':'Job posting and access to applicants are suspended.'}
  main.innerHTML='<section class=operations>'+bar('Employer dashboard',btn('Recruiter access','openTeam()','outline'))+
- '<article class="box stack"><span class=badge>'+esc(orgStatus(o.review))+'</span><h3>'+esc(o.company)+'</h3><p>'+esc(copy[o.review])+'</p>'+
+ '<article class="box stack"><div>'+badge(o.review,orgStatus(o.review))+'</div><h3>'+esc(o.company)+'</h3><p>'+esc(copy[o.review])+'</p>'+
  (o.reason?'<p><strong>Reviewer feedback</strong> '+esc(o.reason)+'</p>':'')+companySummary(o)+
  (o.review==='Rejected'?btn('Correct and resubmit','registerCompany(orgProfile)','primary'):'')+'</article></section>'
 }

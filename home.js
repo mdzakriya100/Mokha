@@ -22,13 +22,13 @@ function candidateHome(){
  const p=profileOf(),percent=completion(p),place=p?.city||(city==='All cities'?'Nellore':city)
  const name=p?.contact||user.name
  const face=user.photo?'<img alt="" referrerpolicy=no-referrer src="'+esc(user.photo)+'">':esc(name.slice(0,1).toUpperCase())
- const links=[['work','Applications','go(2)'],['save','Saved jobs','go(1)'],['star','Job alerts','alerts()'],['calendar','My availability','go(5)']]
  const interviews=db.apps.filter(a=>!a.practice&&a.status==='Interview')
- main.innerHTML='<div class=homeGrid><aside class="homeBox homeIdentity"><div class=homeFace style="--done:'+percent+'%"><div>'+face+'</div></div><strong>'+esc(name)+'</strong><small>'+esc(place)+' · '+percent+'% complete</small>'+btn('View profile','go(5)','homeCTA')+
- '<div class=homeStats>'+btn('<b>'+db.apps.filter(a=>!a.practice).length+'</b>Applications','go(2)')+btn('<b>'+interviews.length+'</b>Interviews','go(2)')+'</div><div class=homeNav>'+links.map(([icon,label,act])=>btn(ic(icon)+label,act)).join('')+'</div></aside>'+
- '<div class=homeFeed><section class="homeBox homeBanner"><div><small>PART-TIME IN '+esc(place.toUpperCase())+'</small><h2>Find your next shift</h2>'+btn('Browse jobs','browseLocal()','homeCTA')+'</div>'+ic('work')+'</section>'+
+ main.innerHTML=shell(candidateNav(6),'<div class=greet><h1>Welcome, '+esc(name)+'</h1><p>Part-time work in '+esc(place)+'</p></div><div class=homeGrid>'+
+ '<div class=homeFeed><section class="homeBox homeBanner"><div><h2>Find your next shift</h2>'+btn('Browse jobs','browseLocal()','homeCTA')+'</div>'+ic('work')+'</section>'+
  '<section class=homeBox><div class=between><h2>Recommended jobs</h2>'+btn('View all','allHomeJobs()','homeLink')+'</div>'+homeJobs()+'</section>'+
- '<section class=homeBox><div class=between><h2>Interviews</h2>'+btn('Applications','go(2)','homeLink')+'</div>'+(interviews.map(a=>'<p><b>'+esc(a.company)+' · '+esc(a.title)+'</b><br>'+esc(a.meeting)+'</p>').join('')||'<p>Interview invitations will appear here.</p>')+'</section></div>'+
- '<aside class=homeSide><section class=homeBox>'+ic('star')+'<h3>Job alerts</h3><p>'+(db.alert?db.jobs.filter(j=>alertMatches(db.alert,j)).length+' live matches for your saved search.':'Save a search to see matching live openings.')+'</p>'+btn(db.alert?'Manage alert':'Create alert',db.alert?'alerts()':'browseLocal();alerts()','homeCTA')+'</section><section class=homeBox><h3>Stay safe</h3><p>Never pay for an interview. Keep passwords and OTPs private.</p></section>'+btn('For employers','employer()','outline')+(db.isOwner?btn('Admin','go(4)','outline'):'')+'</aside></div>'
+ '<section class=homeBox><div class=between><h2>Interviews</h2>'+btn('All applications','go(2)','homeLink')+'</div>'+(interviews.map(a=>'<div class=meeting>'+ic('calendar')+'<span><b>'+esc(a.company)+' · '+esc(a.title)+'</b><br>'+esc(a.meeting)+'</span></div>').join('')||'<p>Interview invitations will appear here.</p>')+'</section></div>'+
+ '<aside class=homeSide><section class="homeBox homeIdentity"><div class=homeFace style="--done:'+percent+'%"><div>'+face+'</div></div><strong>'+esc(name)+'</strong><small>Profile '+percent+'% complete</small>'+btn('View profile','go(5)','homeCTA')+
+ '<div class=homeStats>'+btn('<b>'+db.apps.filter(a=>!a.practice).length+'</b>Applied','go(2)')+btn('<b>'+interviews.length+'</b>Interviews','go(2)')+'</div></section>'+
+ '<section class=homeBox>'+ic('star')+'<h3>Job alerts</h3><p>'+(db.alert?db.jobs.filter(j=>alertMatches(db.alert,j)).length+' live matches for your saved search.':'Save a search to see matching live openings.')+'</p>'+btn(db.alert?'Manage alert':'Create alert',db.alert?'alerts()':'browseLocal();alerts()','homeCTA')+'</section><section class=homeBox>'+ic('shield')+'<h3>Stay safe</h3><p>Never pay for an interview. Keep passwords and OTPs private.</p></section></aside></div>')
 }
 function browseLocal(){runSearch('',profileOf()?.city||(city==='All cities'?'Nellore':city),true)}

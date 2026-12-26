@@ -191,7 +191,7 @@ try{
  // Every decision above is in the owner's audit log, newest first.
  const openTab=name=>admin.getByLabel('Administration').getByRole('button',{name,exact:true}).click()
  await openTab('Audit log')
- const entries=admin.locator('#records summary')
+ const entries=admin.locator('#records tbody tr')
  await entries.first().waitFor()
  assert.match(await entries.first().textContent(),/Job review.*Owner shift.*Pending to Approved/)
  assert.equal(await entries.count(),8)
@@ -207,8 +207,7 @@ try{
  for(const [tab,button,confirm,result] of [['Users','Add admin','Add admin','Admin added'],['Admins','Remove admin','Remove admin','Admin removed'],
   ['Users','Suspend access','Confirm with Google','Account suspended'],['Users','Restore access','Confirm with Google','Account restored']]){
   await openTab(tab)
-  const record=admin.locator('#records details').filter({hasText:'candidate@example.test'})
-  await record.locator('summary').click()
+  const record=admin.locator('#records tbody tr').filter({hasText:'candidate@example.test'})
   await record.getByRole('button',{name:button,exact:true}).click()
   await admin.locator('#entry').getByRole('button',{name:confirm,exact:true}).click()
   await admin.locator('dialog').waitFor({state:'hidden'})

@@ -11,7 +11,7 @@ function homeCity(){onlyLive=false;runSearch('','Nellore',true);window.scrollTo(
 function localSearch(i){runSearch(localities[i],'Nellore',true)}
 function scopeButtons(){
  const live=db.jobs.filter(j=>inCity(j)&&!j.sample).length
- return '<div class=scope><small>'+(live?live+' approved opening'+(live===1?'':'s'):'No live openings here yet. Save a job alert to check for new roles.')+'</small></div>'
+ return '<div class=scope><small>'+(connecting()?'Loading openings':live?live+' approved opening'+(live===1?'':'s'):'No live openings here yet. Save a job alert to check for new roles.')+'</small></div>'
 }
 function setScope(v){onlyLive=v;list();showResults()}
 function jobLinks(rows,empty='No jobs to display.'){

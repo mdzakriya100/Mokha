@@ -1,0 +1,102 @@
+// Renders every major screen at five widths with fictional data and no network. Checks layout,
+// headings, contrast, tap size and names. Usage: node design-ui-test.mjs [screenshot-folder] [screens]
+import {chromium} from 'playwright'
+import {readFileSync,mkdirSync} from 'node:fs'
+import assert from 'node:assert/strict'
+const out=process.argv[2],only=process.argv[3];if(out)mkdirSync(out,{recursive:true})
+const html=readFileSync('dist/development/index.html','utf8').replace('startAuth().catch(()=>{})','authReady=new Promise(()=>{})')
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined})
+const report=[]
+const setup=()=>{
+ const T=n=>({toMillis:()=>Date.now()-n*36e5,toDate:()=>new Date(Date.now()-n*36e5),isEqual:()=>true})
+ const mk=(id,title,company,area,city,category,pay,start,end,min)=>({id,title,company,area,city,category,pay,start,end,min,desc:'Greet guests, take orders and keep the counter tidy during the evening shift.',employer:'boss',open:true,review:'Approved',sample:false,closed:false,hidden:false,created:T(5),updated:T(2)})
+ const jobs=[mk(2001,'Counter assistant','Test Cafe One','Magunta Layout','Nellore',1,120,17,22,3),mk(2002,'Store helper','Test Mart With A Rather Long Business Name','Trunk Road','Nellore',2,140,9,14,2),mk(2003,'Event crew','Test Events','Banjara Hills','Hyderabad',3,175,12,18,2),mk(2004,'Front desk','Test Stay','Anna Nagar','Chennai',4,150,8,14,4)]
+ const apps=[{job:2001,title:jobs[0].title,company:jobs[0].company,employer:'boss',name:'Test Candidate',email:'candidate@example.test',letter:'Available from Monday.',days:['Mon','Wed'],attached:true,practice:false,status:'Interview',meeting:'2027-01-05 10:00 IST · Main branch',created:T(48),updated:T(3)},{job:2003,title:jobs[2].title,company:jobs[2].company,employer:'boss',name:'Test Candidate',email:'candidate@example.test',letter:'',days:['Sat','Sun'],attached:false,practice:false,status:'Applied',created:T(20),updated:T(20)}]
+ const biz=(id,company,review)=>({id,company,review,kind:'Company',contact:'Test Owner',email:id+'@example.test',mobile:'9000000000',city:'Nellore',area:'Main branch',address:'Example Street',registration:'',site:'',reason:review==='Rejected'?'Confirm the address':'',submitted:T(9)})
+ const snap=rows=>({docs:rows.map(({id,...d})=>({id:String(id),data:()=>d,exists:()=>true}))})
+ const data={publishedJobs:[...jobs,{...jobs[1],id:2009,title:'Weekend cashier',review:'Pending',open:false}],employers:[biz('boss','Test Cafe One','Approved'),biz('new','Test Mart','Pending')],
+  members:[{id:'c1',name:'Test Candidate',email:'candidate@example.test',signedIn:true,seen:T(0)},{id:'boss',name:'Test Owner',email:'boss@example.test',signedIn:false,seen:T(30)}],
+  candidates:[{id:'c1',contact:'Test Candidate',city:'Nellore',mobile:'9000000000',college:'Test College',experience:'Fresher',skills:'Service',bio:'',week:{Mon:[960,1320]},resumeName:''}],
+  submissions:apps.map((a,i)=>({...a,id:i+1})),reviewers:[{id:'r1',email:'reviewer@example.test',added:T(70)}],suspensions:[],deletionRequests:[],
+  auditLogs:[{id:'a1',action:'job.review',label:'Counter assistant',from:'Pending',to:'Approved',actorEmail:'boss@example.test',reason:'',at:T(4),target:'2001'}],
+  branches:[{id:'b1',label:'East',city:'Nellore',area:'East Road'}],recruiters:[{id:'hr@example.test'}],inbox:[{id:'c1_2001',uid:'c1',job:'2001'},{id:'c1_2003',uid:'c1',job:'2003'}]}
+ const last=k=>String(k).split('/').pop()
+ cloud={store:'s',f:{doc:(...p)=>p.join('/'),collection:(...p)=>p.join('/'),collectionGroup:(_,k)=>k,query:k=>k,where(){},orderBy(){},limit(){},serverTimestamp:()=>T(0),
+  getDocs:async k=>snap(data[last(k)]||[]),getDocsFromServer:async k=>snap(data[last(k)]||[]),
+  getDoc:async k=>{const parts=String(k).split('/'),row=parts.at(-2)==='submissions'?apps.find(a=>a.job===+parts.at(-1)):(data[parts.at(-2)]||[]).find(x=>String(x.id)===parts.at(-1));return {exists:()=>!!row,data:()=>row}}}}
+ cloud.f.getDocFromServer=cloud.f.getDoc;watchMatches=()=>{};offerGoogle=()=>{}
+ window.fix={jobs,apps,T,as(kind){
+  verifiedUid=kind==='guest'?null:'boss';user=kind==='guest'?null:{uid:kind==='candidate'?'c1':'boss',name:'Test Person',email:kind==='candidate'?'candidate@example.test':'boss@example.test',role:'Applicant',photo:''}
+  mode=user?'Applicant':'Guest'
+  db={jobs,apps:kind==='candidate'?apps:[],profiles:kind==='candidate'?{'candidate@example.test':{contact:'Test Candidate',city:'Nellore',college:'Test College',skills:'Service, billing',bio:'Friendly and punctual.',experience:'Fresher',mobile:'9000000000',week:{Mon:[960,1380],Tue:[960,1380],Wed:[960,1380]},resumeName:''}}:{},saved:kind==='candidate'?[{id:2002,user:'candidate@example.test'}]:[],isOwner:kind==='admin',rootAdmin:kind==='admin',isSigned:!!user,user,moreJobs:kind==='guest'}
+  employerOnly=kind==='employer'}}
+}
+const S={
+ home:()=>{fix.as('guest');go(0)},empty:()=>{fix.as('guest');db.jobs=[];db.moreJobs=false;go(0)},job:()=>{fix.as('guest');details(2001)},company:()=>{fix.as('guest');go(0);companyPage(2001)},
+ login:()=>{fix.as('guest');go(0);login()},register:()=>{fix.as('guest');registerPage()},employerLogin:()=>{fix.as('guest');employer()},
+ myhome:()=>{fix.as('candidate');go(6)},saved:()=>{fix.as('candidate');go(1)},applications:()=>{fix.as('candidate');go(2)},profile:()=>{fix.as('candidate');go(5)},apply:()=>{fix.as('candidate');db.apps=[];details(2001);applyJob(2001)},account:()=>{fix.as('candidate');go(6);account()},
+ business:async()=>{fix.as('employer');page=3;await desk();registerCompany()},desk:async()=>{fix.as('employer');page=3;render();await desk()},post:async()=>{fix.as('employer');page=3;render();await desk();postRole()},
+ admin:async()=>{fix.as('admin');staffTab=0;page=4;render();await admin()},users:async()=>{fix.as('admin');page=4;render();staffTab=1;await admin()},audit:async()=>{fix.as('admin');page=4;render();staffTab=5;await admin()}}
+const pageErrors=[]
+await Promise.all([[1366,850],[390,844],[320,640],[768,1024],[1920,1000]].map(async([w,h])=>{
+ const ctx=await browser.newContext({viewport:{width:w,height:h},reducedMotion:'reduce'})
+ for(const [name,fn] of Object.entries(S)){
+  if(only&&!only.split(',').includes(name))continue
+  const p=await ctx.newPage();p.on('pageerror',e=>pageErrors.push(name+' '+w+' '+e.message))
+  await p.route('**/*',r=>r.request().isNavigationRequest()?r.fulfill({contentType:'text/html',body:html}):r.abort())
+  await p.goto('http://localhost:5000/');await p.evaluate(setup)
+  try{await p.evaluate('('+fn+')()')}catch(e){pageErrors.push(name+' '+w+' eval '+e.message.slice(0,200))}
+  await p.waitForTimeout(150)
+  const m=await p.evaluate(()=>{
+   const vis=e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'
+   const rgb=s=>{const m=s.match(/[\d.]+/g).map(Number);return m.length>3?m:[...m,1]}
+   const lum=c=>{const [r,g,b]=c.slice(0,3).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b}
+   const low=new Set()
+   for(const e of document.querySelectorAll('body *')){
+    if(!vis(e)||e.closest('svg,script,style')||e.disabled||![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))continue
+    let b=e,bg=null;while(b){const s=getComputedStyle(b);if(s.backgroundImage!=='none'){bg=null;break}const c=rgb(s.backgroundColor);if(c[3]>=1){bg=c;break}if(c[3]>0){bg=null;break}b=b.parentElement;if(!b)bg=[255,255,255]}
+    if(!bg)continue
+    const s=getComputedStyle(e),a=lum(rgb(s.color)),z=lum(bg),r=(Math.max(a,z)+.05)/(Math.min(a,z)+.05),big=parseFloat(s.fontSize)>=24||(parseFloat(s.fontSize)>=18.66&&+s.fontWeight>=700)
+    if(r<(big?3:4.5))low.add(r.toFixed(1)+' '+e.tagName+'.'+e.className+' "'+e.textContent.trim().slice(0,24)+'"')
+   }
+   const small=[...document.querySelectorAll('button,a,select,input:not([type=checkbox]):not([type=radio])')].filter(e=>vis(e)&&e.getBoundingClientRect().height<24).map(e=>(e.textContent||e.name).trim().slice(0,24)+' '+Math.round(e.getBoundingClientRect().height))
+   const unnamed=[...document.querySelectorAll('button,a,input,select,textarea')].filter(e=>vis(e)&&!(e.textContent.trim()||e.getAttribute('aria-label')||e.querySelector('svg[aria-label]')||e.labels?.length||e.title)).map(e=>e.outerHTML.slice(0,90))
+   return {spill:document.documentElement.scrollWidth-innerWidth,low:[...low],small,unnamed,h1:[...document.querySelectorAll('h1')].filter(vis).length}
+  })
+  report.push([name,w,m])
+  if(out)await p.screenshot({path:out+'/'+name+'-'+w+'.png',fullPage:w!==320})
+  await p.close()
+ }
+}))
+const problems=[...pageErrors]
+for(const [name,w,m] of report){
+ if(m.spill>1)problems.push(name+' '+w+': sideways overflow '+m.spill)
+ if(m.h1!==1)problems.push(name+' '+w+': '+m.h1+' main headings')
+ for(const [kind,list] of [['low contrast',m.low],['small target',m.small],['no name',m.unnamed]])if(list.length)problems.push(name+' '+w+': '+kind+' '+list.slice(0,4).join(' | '))
+}
+// Loading, failed and keyboard states.
+const p=await browser.newPage({viewport:{width:390,height:844}});p.setDefaultTimeout(5000)
+await p.route('**/*',r=>r.request().isNavigationRequest()?r.fulfill({contentType:'text/html',body:html}):r.abort())
+await p.goto('http://localhost:5000/')
+await p.locator('#jobs .skel').waitFor()
+assert.equal(await p.getByText('No matching jobs').count(),0,'Loading must not look like an empty result')
+await p.evaluate(()=>{authReady=null;startAuth().catch(()=>{})})
+await p.getByText('Could not load jobs').waitFor()
+await p.evaluate(()=>{window.retried=0;startAuth=async()=>{window.retried++}})
+await p.getByRole('button',{name:'Try again'}).click()
+assert.equal(await p.evaluate(()=>window.retried),1)
+await p.evaluate(setup);await p.evaluate(()=>{fix.as('guest');go(0)})
+assert.equal(await p.evaluate(()=>document.querySelector('button,a,input,select').textContent),'Skip to main content','First keyboard stop')
+await p.locator('.skip').focus()
+assert((await p.locator('.skip').boundingBox()).y>=0,'Skip button appears on focus')
+await p.keyboard.press('Enter');assert.equal(await p.evaluate(()=>document.activeElement.id),'main')
+const nav=await p.locator('#head>nav').boundingBox()
+assert(Math.round(nav.y+nav.height)===844,'Phone menu sits at the bottom')
+await p.evaluate(()=>{fix.as('admin');drawHeader()})
+const widths=await p.locator('#head>nav button:visible').evaluateAll(x=>x.map(e=>Math.round(e.getBoundingClientRect().width)))
+assert(widths.length===5&&Math.max(...widths)-Math.min(...widths)<=1,'Phone menu items share the width: '+widths)
+await p.evaluate(()=>{fix.as('guest');go(0);login()});assert.equal(await p.getByRole('dialog',{name:'Sign in to Mokha'}).count(),1)
+await p.keyboard.press('Escape');assert.equal(await p.locator('dialog[open]').count(),0)
+await browser.close()
+if(problems.length){console.error(problems.join('\n'));process.exit(1)}
+console.log(report.length+' screen layouts, loading, error and keyboard checks passed')

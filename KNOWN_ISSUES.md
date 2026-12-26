@@ -27,4 +27,4 @@ Last updated: 26 December 2026. Evidence is in [PROJECT_AUDIT.md](PROJECT_AUDIT.
 | KI-14 | Medium | `mokha.in` does not resolve |
 | KI-15 | Low | `phase-2-tests.mjs` contains a web API key for a project named `mokha-test` |
 | KI-16 | Low | Page addresses such as `/jobs`, plus `robots.txt` and the sitemap, return 404 |
-| KI-17 | Low | Footer "Administration" button was not found in the staging check. `/admin` loads |
+| KI-17 | Fixed | The footer "Administration" button now appears for the owner and admins only |

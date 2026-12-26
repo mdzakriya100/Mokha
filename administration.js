@@ -23,7 +23,7 @@ async function staffLogin(button){
   const provider=new sdk.GoogleAuthProvider()
   provider.setCustomParameters({prompt:'select_account'})
   await finishGoogle(await sdk.signInWithPopup(auth,provider),'Admin')
- }catch{note('Administrator sign-in did not finish. Please retry.')}
+ }catch{note('Administrator sign-in did not finish. Please retry.','error')}
  finally{loginBusy=false;button.disabled=false}
 }
 function recordActivity(signedIn){
@@ -38,7 +38,7 @@ if(typeof setInterval==='function')setInterval(()=>{
  if(!document.hidden&&firebaseSession?.auth.currentUser)recordActivity(true)
 },240000)
 function staffNav(){
- return '<nav class=staffTabs aria-label="Administration">'+staffTabs.slice(0,db.rootAdmin?staffTabs.length:1).map((t,i)=>btn(t,'switchStaff('+i+')',staffTab===i?'primary':'outline')).join('')+'</nav>'
+ return sideNav('Administration',staffTabs.slice(0,db.rootAdmin?staffTabs.length:1).map((t,i)=>[['shield','user','work','list','star','clock'][i],t,'switchStaff('+i+')',staffTab===i]))
 }
 function switchStaff(i){
  if(!user||!db.rootAdmin||page!==4)return
@@ -46,10 +46,10 @@ function switchStaff(i){
 }
 function staffError(e){
  if(page!==4)return
- main.innerHTML='<section class="box stack"><h2>Unable to load administration</h2><p>Refresh to check access and connectivity.</p>'+btn('Refresh','refresh()','primary')+'</section>'
+ main.innerHTML='<section class="box stack"><h1>Unable to load administration</h1><p>Refresh to check access and connectivity.</p>'+btn('Refresh','refresh()','primary')+'</section>'
  taskError(e)
 }
-const staffDate=t=>t?.toDate?.().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})||'Unknown'
+const staffDate=t=>t?.toDate?shortDate(t):'Unknown'
 function memberStatus(m){
  if(!m.signedIn)return 'Signed out'
  return Date.now()-m.seen?.toMillis?.()<300000?'Recently active':'Last seen'
@@ -57,7 +57,7 @@ function memberStatus(m){
 async function loadDirectory(){
  const run=++deskVersion,uid=user.uid,tab=staffTab,{f,store}=cloud
  directoryRows=[]
- main.innerHTML='<section class=operations>'+staffNav()+'<p>Loading records...</p></section>'
+ main.innerHTML=shell(staffNav(),skeleton())
  const fetchRows=async query=>docs(await f.getDocsFromServer(query))
  const top=(source,...order)=>f.query(source,...order,f.limit(rowLimit))
  const source=[null,()=>top(table('members'),f.orderBy('seen','desc')),()=>top(table('candidates')),
@@ -75,11 +75,11 @@ async function loadDirectory(){
  directoryRows=rows.map(r=>({...r,suspended:suspended.has(r.id),requested:deletions.get(r.id),memberEmail:members.get(r.id),reviewer:grants.has(r.id)}))
  const stamp=r=>(r.seen||r.updated||r.added||r.at)?.toMillis?.()||0
  directoryRows.sort((a,b)=>stamp(b)-stamp(a))
- const hints=['','Activity is updated every four minutes on visible pages. Recently active means seen within five minutes. Tracking began with this release.','Open a profile to review contact details, skills and availability.','Live applications across all stages, including withdrawals.','To add an admin, open Users and choose a verified account. Admins can review employers and jobs. Only you can manage access and see private records.','Decisions by you and your admins since 26 December 2026. Entries cannot be edited or deleted.']
- main.innerHTML='<section class=operations>'+bar('Administrator review')+staffNav()+
- '<div class="box stack"><h3>'+staffTabs[tab]+' ('+(tab===4?rows.length:capped(rows.length,rowLimit))+')</h3><p>'+hints[tab]+'</p>'+
+ const hints=['','Activity is updated every four minutes on visible pages. Recently active means seen within five minutes.','Open a profile to review contact details, skills and availability.','Live applications across all stages, including withdrawals.','To add an admin, open Users and choose a verified account. Admins can review employers and jobs. Only you can manage access and see private records.','Decisions by you and your admins since 26 December 2026. Entries cannot be edited or deleted.']
+ main.innerHTML=shell(staffNav(),bar('Administrator review')+
+ '<div class="box stack records"><h2>'+staffTabs[tab]+' ('+(tab===4?rows.length:capped(rows.length,rowLimit))+')</h2><p>'+hints[tab]+'</p>'+
  (tab===4?'<p><b>Owner</b> &middot; '+esc(user.email)+'</p>'+btn('Add admin','switchStaff(1)','primary'):'')+
- '<input type=search placeholder="Search records" aria-label="Search records" oninput="drawRecords(this.value)"></div><div id=records class=stack></div>'+(tab!==4&&rows.length>=rowLimit?'<p>Showing '+rows.length+' records. Search covers the records shown.</p>'+btn('Load more','loadMore()','outline'):'')+'</section>'
+ '<input type=search placeholder="Search records" aria-label="Search records" oninput="drawRecords(this.value)"></div><div id=records class=stack></div>'+(tab!==4&&rows.length>=rowLimit?'<p>Showing '+rows.length+' records. Search covers the records shown.</p>'+btn('Load more','loadMore()','outline'):''))
  drawRecords('')
 }
 const auditNames={'employer.review':'Employer review','job.review':'Job review','admin.grant':'Admin added','admin.revoke':'Admin removed','account.suspend':'Account suspended','account.restore':'Account restored'}
@@ -108,10 +108,14 @@ function drawRecords(term){
   let action=staffTab===4?btn('Remove admin','changeReviewer('+i+',false)','outline'):
    staffTab===1&&r.id!==user.uid&&!r.reviewer&&!r.suspended?btn('Add admin','changeReviewer('+i+',true)','outline'):''
   if(staffTab===1&&r.id!==user.uid)action+=btn(r.suspended?'Restore access':'Suspend access','changeSuspension('+i+')','outline')
+  if([1,4,5].includes(staffTab)){
+   const hidden=['User ID','Entry ID','Record ID'],id=Object.entries(fields).filter(([k])=>hidden.includes(k)&&k!=='Entry ID').map(([k,v])=>k+' '+v).join('')
+   return [Object.fromEntries(Object.entries(fields).filter(([k])=>!hidden.includes(k))),action,id]
+  }
   return '<details class="box staffRecord"><summary>'+values.slice(0,3).filter(Boolean).map(esc).join(' &middot; ')+'</summary><dl>'+
     Object.entries(fields).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v||'Unavailable')+'</dd>').join('')+'</dl>'+action+'</details>'
  }).filter(Boolean)
- $('records').innerHTML=lines.join('')||'<p class=panel>No matching records.</p>'
+ $('records').innerHTML=!lines.length?emptyState('find',term?'No matching records':'No records yet',term?'Try a different search.':'Records appear here as people use Mokha.'):Array.isArray(lines[0])?dataTable(staffTabs[staffTab],lines):lines.join('')
 }
 function changeReviewer(i,grant){
  const row=directoryRows[i]

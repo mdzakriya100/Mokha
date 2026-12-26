@@ -44,7 +44,7 @@ async function restoreAccess(identity){
  }catch(e){
   if(e.code==='mokha/suspended'||identity!==firebaseSession.auth.currentUser)return
   if(identity)return invalidateSession('Session check failed. Please sign in again.')
-  note('Could not check your registration. Please sign in again.')
+  note('Could not check your registration. Please sign in again.','error')
  }
 }
 const sampleJobs=PUBLIC_CATALOG
@@ -68,7 +68,7 @@ async function api(op,data){
  if(db.user?.uid!==user?.uid)db=target
  if(cloud)try{await readPortal(target,user?.uid)}catch(e){if(version!==loadVersion)return
  if(user&&['permission-denied','unauthenticated'].includes(e.code))return invalidateSession('Your access changed. Sign in again.')
- note('Unable to load your data. Please refresh.');if(db.user?.uid===user?.uid&&db.user)return}
+ note('Unable to load your data. Please refresh.','error');if(db.user?.uid===user?.uid&&db.user)return}
  if(version===loadVersion){db=target;watchMatches();migrateSaved().catch(()=>{})}
 }
 async function connectGoogle(){
@@ -98,7 +98,11 @@ async function connectGoogle(){
  })
 }
 function startAuth(){
- if(!authReady)authReady=connectGoogle().catch(()=>{authReady=null;throw Error('Unable to reach Google sign-in. Check your connection and retry.')})
+ if(!authReady)authReady=connectGoogle().then(()=>{connectionFailed=false}).catch(()=>{
+  authReady=null;connectionFailed=true
+  if((!page||selectedJob!==null)&&!user&&!joining&&!employerRoute()&&!modal.open)render()
+  throw Error('Unable to reach Google sign-in. Check your connection and retry.')
+ })
  return authReady
 }
 async function finishGoogle(result,role,done){
@@ -116,7 +120,7 @@ async function finishGoogle(result,role,done){
    await refresh()
    if(!user)throw Error('No session')
    modal.close()
-   note('Signed in successfully. Welcome, '+user.name+'!')
+   note('Signed in successfully. Welcome, '+user.name+'!','ok')
    pendingLogin=null
    if(role==='Employer'&&employerRoute())return
    if(done)await done();else if(route==='admin')openAdmin();else go(route==='employer'?3:6)

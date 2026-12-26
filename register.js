@@ -14,10 +14,10 @@ async function save(id){
  if(!user)return login('Applicant',()=>save(id))
  if(needsCandidate())return registerPage(()=>save(id))
  if(!job(id))return note('This job is unavailable.')
- try{await api('save',{id})}catch{return note('Could not update your saved jobs. Please retry.')}
+ try{await api('save',{id})}catch{return note('Could not update your saved jobs. Please retry.','error')}
  if(selectedJob!==null)jobPage(selectedJob)
  else list()
- note(saved(job(id))?'Job saved':'Removed from saved jobs')
+ note(saved(job(id))?'Job saved':'Removed from saved jobs','ok')
 }
 function registerPage(done){
  if(user&&profileOf())return go(5)
@@ -94,7 +94,7 @@ async function submitRegistration(e){
   await refresh()
   if(!joining||user?.uid!==identity.uid)return
   joinBusy=false
-  note(!created?'Welcome back. Your existing profile was kept.':'Your profile is ready.')
+  note(!created?'Welcome back. Your existing profile was kept.':'Your profile is ready.','ok')
   leaveRegistration(true)
  }catch(ex){
   error.textContent=ex.code==='auth/popup-closed-by-user'?'Google sign-in cancelled. Try again when ready.':ex.code==='auth/popup-blocked'?'Allow Google pop-ups and try again.':ex.code?'Could not finish registration. Check your connection and retry.':ex.message
