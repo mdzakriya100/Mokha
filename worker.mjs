@@ -8,7 +8,7 @@ function eligible(dob){
  check(typeof dob==='string'&&/^\d{4}-\d\d-\d\d$/.test(dob)&&Number.isFinite(Date.parse(dob))&&new Date(dob).toISOString().slice(0,10)===dob,'Enter a valid date of birth.')
  let today=new Date(Date.now()+19800000).toISOString().slice(0,10)
  let age=+today.slice(0,4)-Number(dob.slice(0,4))-Number(today.slice(5)<dob.slice(5))
- check(age>=18&&age<=23,'Applicants must be 18–23 years old.')
+ check(age>=18,'You must be at least 18 years old.')
 }
 
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Cross-Origin-Opener-Policy':'same-origin-allow-popups','Referrer-Policy':'strict-origin-when-cross-origin','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/ https://gmail.googleapis.com https://openidconnect.googleapis.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data:; base-uri 'none'; frame-ancestors 'self'; form-action 'self'"}

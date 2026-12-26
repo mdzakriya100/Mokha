@@ -74,7 +74,7 @@ function profilePage(next){
 function verifyAge(dob){
  const today=new Date(Date.now()+19800000).toISOString().slice(0,10)
  const years=Number(today.slice(0,4))-Number(dob.slice(0,4))-Number(today.slice(5)<dob.slice(5))
- if(!Number.isFinite(Date.parse(dob))||new Date(dob).toISOString().slice(0,10)!==dob||!eligible(years))throw Error('Applicants must be 18–23 years old.')
+ if(!Number.isFinite(Date.parse(dob))||new Date(dob).toISOString().slice(0,10)!==dob||!eligible(years))throw Error('You must be at least 18 years old.')
 }
 async function pdfBytes(file){
  if(file.size>655360)throw Error('Choose a PDF up to 640 KB.')
