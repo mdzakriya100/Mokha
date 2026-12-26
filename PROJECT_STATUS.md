@@ -4,10 +4,10 @@ Read this file first when resuming work. Last updated: 26 December 2026.
 
 | Item | State |
 |---|---|
-| Current phase | Phase 6 (job search and job details) complete. Phase 5 (homepage) complete. Phase 4 (design) complete. Phase 3 (database) complete, with backups still manual. Phase 1 complete |
-| Next phase | Phase 7 (Google authentication). **Not started. Needs the owner's go-ahead**. Keep email and password sign-in, as the owner decided. Phase 2 (architecture) was skipped by the owner |
-| Production | `mokha.web.app`, deployed 26 December 2026 from `5dab4a4` |
-| Live Firestore rules and indexes | Same as `main` at `5dab4a4`. The rules now check job details, deadlines and job reports. Indexes are unchanged |
+| Current phase | Phase 7 (Google authentication) complete, except the checks that need real accounts. Phase 6 (job search and job details) complete. Phase 5 (homepage) complete. Phase 4 (design) complete. Phase 3 (database) complete, with backups still manual. Phase 1 complete |
+| Next phase | Phase 8 (job seeker registration). **Not started. Needs the owner's go-ahead**. Phase 2 (architecture) was skipped by the owner |
+| Production | `mokha.web.app`, deployed 26 December 2026 from `4c520ac` |
+| Live Firestore rules and indexes | Same as `main` at `4c520ac`. The rules now end private access 30 days after sign-in and staff access after 7 days. Indexes are unchanged |
 | Staging | `mokha-staging-b4646.web.app`, last deployed 21 December 2026. Unchanged by Phase 1 |
 | `main` | Includes PR #7, PR #8, the date of birth removal and the audit documents |
 
@@ -37,8 +37,11 @@ Read this file first when resuming work. Last updated: 26 December 2026.
 | 26 December 2026 | `25bc59d` | Phase 5 homepage, job types and Vijayawada. Website and rules | Page and rules match `main`. Signed-out reads refused. Homepage sections, location, city browsing, employer login and `/admin` work. Signed-in use on live: NOT RUN |
 | 26 December 2026 | `715c678` | Email and password accounts beside Google. Website, rules, and the email provider turned on in Firebase | Page and rules match `main`. Signed-out reads refused. Unknown accounts are rejected. Creating a real account and receiving its email on live: NOT RUN |
 | 26 December 2026 | `5dab4a4` | Phase 6 job search, full job page, expiry and job reports. Website and rules | Page and rules match `main`. Signed-out reads refused, including `jobReports`. Filters, empty state, unknown job link, employer login and `/admin` work. There are no live jobs, so results and the job page with a real job on live: NOT RUN |
+| 26 December 2026 | `4c520ac` | Phase 7 sign-in: session limits, clearer Google messages, recovery help, deletion status, safer account creation. Website and rules | Page and rules match `main`. Signed-out reads refused. The Google window opens without an error and asks for no Gmail access. Cancelling it, sign-in help and `/admin` work. Completing a real sign-in on live: NOT RUN |
 
 ## Rollback
+
+To undo only the Phase 7 release, roll the website back to the release named `main 5dab4a4` and restore the rules from `5dab4a4`.
 
 To undo only the Phase 6 release, roll the website back to the release named `main 715c678` and restore the rules from `715c678`. Do both together: the new rules refuse jobs posted from the older website. Once jobs with the new details exist, the older rules refuse changes to them, so fix forward instead.
 
@@ -65,4 +68,5 @@ To undo the Phase 3 release, return to `043498c`:
 | 4. Design | Complete | See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). Checked by `design-ui-test.mjs` |
 | 5. Homepage | Complete | See [landing.js](landing.js). Job types are chosen by employers and checked by the rules. Checked by `design-ui-test.mjs` |
 | 6. Job search and job details | Complete, with limits | See [job-search.js](job-search.js) and [job-details.js](job-details.js). Search covers loaded jobs, distance is between city centres, and company logos need file storage. See KI-19 to KI-22 |
-| 7 to 32 | Not started under this plan | Some features already exist. See the audit inventory |
+| 7. Google authentication | Complete, with limits | Pop-up only, no full-page redirect. Staging sign-in is not set up. Real accounts are not tested on live. See KI-02 and KI-23 to KI-25 |
+| 8 to 32 | Not started under this plan | Some features already exist. See the audit inventory |
