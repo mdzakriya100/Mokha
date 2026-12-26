@@ -154,6 +154,7 @@ function inviteApplicant(i){
  mailPreview(a,subject,body,false)
 }
 function mailPreview(a,subject,body,test){
+ if(!runtime.outbound)return pop('Test preview','<p>'+esc(subject)+'</p><p style="white-space:pre-wrap">'+esc(body)+'</p><p>Delivery disabled in this environment.</p>')
  pop('Review invitation','<div class=stack><small>From '+esc(user.email)+'<br>To '+esc(a.email)+'</small><b>'+esc(subject)+'</b><p style="white-space:pre-wrap">'+esc(body)+'</p><button id=sendInvitation class=primary>Send via Gmail</button><small id=sendState role=status>Google will ask for send permission. No inbox access is requested.</small></div>')
  const b=$('sendInvitation'),msg=$('sendState')
  b.onclick=async()=>{

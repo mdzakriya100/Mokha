@@ -1,0 +1,20 @@
+name: Notify Mokha collaborators
+on:
+  push:
+    branches: ['foundation/phase-0-1']
+    paths: ['docs/PHASE-2-HANDOFF.md']
+permissions:
+  issues: write
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Send a link to the shared file to issue subscribers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          file="$url/blob/foundation/phase-0-1/docs/PHASE-2-HANDOFF.md"
+          gh issue comment 3 --repo "$GITHUB_REPOSITORY" --body "Shared handoff updated by $GITHUB_ACTOR in [${GITHUB_SHA:0:7}]($url/commit/$GITHUB_SHA). [Read and reply in the shared file]($file)."

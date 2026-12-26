@@ -1,5 +1,7 @@
 # Mokha India
 
+See [baseline audit](docs/phase-0.md) and [environment runbook](docs/phase-1.md). Use Node 24. The default local start now targets the Firebase emulators.
+
 ## Employer access
 
 Open https://mokha.web.app/#employer with a work Google account. New employers enter their contact details and account type, then their company name, city, branch and optional website. Google verifies the email. The mobile number is self-reported. Each business requires administrator approval before posting.
@@ -10,11 +12,11 @@ The public homepage requests a Google account suggestion once per page load afte
 
 ## Firebase Hosting
 
-The Firebase build serves the sample catalogue on mokha.web.app. Google sign-in creates a Firebase Authentication account on first use. The page uses Google profile information to display the name, email and optional photo. Bookmarks are local to the browser and separated by Firebase user ID. No Gmail access, birth date or availability is requested at sign-in.
+The Firebase build serves approved Firestore openings on mokha.web.app. Google sign-in creates a Firebase Authentication account on first use. The page uses Google profile information to display the name, email and optional photo. Bookmarks are local to the browser and separated by Firebase user ID. No Gmail access, birth date or availability is requested at sign-in.
 
-Run `node firebase-test.mjs` to build and check the preview with simulated accounts. The production site loads its public Firebase settings from `/__/firebase/init.json`. Google must be enabled and mokha.web.app authorized in Firebase Authentication. To publish after verifying the GitHub commit, use `firebase deploy --only hosting --project mokha-b4646`.
+Run `node firebase-test.mjs` to build and check the preview with simulated accounts. The production site loads its public Firebase settings from `/__/firebase/init.json`. Google must be enabled and mokha.web.app authorized in Firebase Authentication. Production requires a reviewed GitHub commit, staging acceptance and explicit owner approval.
 
-Deploy reviewed Firestore rules before hosting with `firebase deploy --only firestore:rules --project mokha-b4646`. Nellore is the initial search city. Recently viewed jobs are kept on this device. Pay ranges use live listings only. The printable resume excludes date of birth. The Standard database is in Mumbai. The 23 examples accept private practice entries only.
+Deploy reviewed Firestore rules before hosting with `firebase deploy --only firestore:rules --project mokha-b4646`. Nellore is the initial search city. Recently viewed jobs are kept on this device. Pay ranges use live listings only. The printable resume excludes date of birth. The Standard database is in Mumbai. Practice submissions are disabled.
 
 Use a trusted project administrator account with IAM access to configure the owner field of private/admin with a verified Google email. Clients cannot write that document. The administrator checks the branch and recruiter through independent contact details, then reviews employer registrations and individual job listings before publication. Approved employers manage applications to their own listings. Candidates can save one search for in-app alerts.
 

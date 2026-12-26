@@ -1,0 +1,22 @@
+:root {
+  --mk-ring: #153ea8;
+  --mk-radius: 14px;
+  --mk-space: 8px;
+}
+:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--mk-ring) !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px white;
+}
+.mk-environment {
+  padding: var(--mk-space) 16px;
+  background: var(--mk-navy);
+  color: white;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+.staffRecord, .staffLogin {border-radius: var(--mk-radius)}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {scroll-behavior:auto!important; animation:none!important; transition:none!important}
+}
