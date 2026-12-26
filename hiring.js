@@ -109,7 +109,7 @@ function reviewListing(i,yes){
  const row=roles[i],staff=page===4
  if(!row||recruitingFor&&!staff||staff&&!db.isOwner)return
  const review=yes?'Approved':staff?'Hidden':'Closed'
- if(staff&&yes&&row.employer===user.uid)return note('Another admin must review your own listings.')
+ if(staff&&yes&&row.employer===user.uid&&!db.rootAdmin)return note('Another admin must review your own listings.')
  const checks=yes?'<label><input required type=checkbox name=verified> I verified pay, shift details and that no candidate fee is required.</label>':''
  form('Confirm change',checks+'<p>'+esc(row.title)+' → '+review+'</p>','Confirm',async()=>{
   await cloud.f.updateDoc(record('publishedJobs',row.id),{review,open:!!yes})

@@ -190,14 +190,14 @@ service cloud.firestore {
    }
    allow create: if newProfile();
    allow update: if resource.data.review=='Rejected' && newProfile();
-   allow update: if admin() && uid!=request.auth.uid && !recruiter(uid) && companyValid(request.resource.data)
+   // Only the primary owner may review their own business or listings.
+   allow update: if admin() && (uid!=request.auth.uid || rootAdmin()) && !recruiter(uid) && companyValid(request.resource.data)
     && ((resource.data.review in ['Pending','Under review'] && request.resource.data.review in ['Under review','Rejected','Approved'])
       || (resource.data.review=='Approved' && request.resource.data.review=='Suspended')
       || (resource.data.review=='Suspended' && request.resource.data.review=='Approved'))
     && (!(request.resource.data.review in ['Rejected','Suspended']) || request.resource.data.reason.size()>=5)
     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['review','checkedBy','checkedAt','reason'])
-    && request.resource.data.checkedBy==request.auth.uid && request.resource.data.checkedAt==request.time
-    && (request.resource.data.review!='Approved' || uid!=request.auth.uid);
+    && request.resource.data.checkedBy==request.auth.uid && request.resource.data.checkedAt==request.time;
    match /branches/{branch}{
     allow read: if isOwner(uid)||admin();
     allow create,update: if isOwner(uid) && approved(uid)
@@ -245,7 +245,7 @@ service cloud.firestore {
     && approved(request.auth.uid) && request.resource.data.review=='Pending'
     && request.resource.data.company==get(/databases/$(database)/documents/employers/$(request.auth.uid)).data.company;
    allow update: if validJob(request.resource.data,id) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['open','review'])
-    && ((admin() && (!request.resource.data.open || (resource.data.employer!=request.auth.uid && !recruiter(resource.data.employer) && approved(resource.data.employer))))
+    && ((admin() && (!request.resource.data.open || ((resource.data.employer!=request.auth.uid || rootAdmin()) && !recruiter(resource.data.employer) && approved(resource.data.employer))))
       || (isOwner(resource.data.employer) && resource.data.review=='Approved' && request.resource.data.review=='Closed'));
   }
   match /candidates/{uid}{

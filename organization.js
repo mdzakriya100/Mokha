@@ -22,7 +22,7 @@ function reviewBusinessButtons(o,i){
 function decideBusiness(i,review){
  const row=team[i]
  if(!db.isOwner||page!==4||!row)return
- if(row.id===user.uid)return note('Another administrator must review your organization.')
+ if(row.id===user.uid&&!db.rootAdmin)return note('Another administrator must review your organization.')
  const reason=['Rejected','Suspended'].includes(review)
  const field=reason?'<label>Reason shown to the employer<textarea required name=reason minlength=5 maxlength=280></textarea></label>':
  review==='Approved'?'<label><input required type=checkbox> I checked the company, branch and recruiter through independent business contact details.</label>':''

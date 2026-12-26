@@ -94,4 +94,15 @@ try{
  await assertSucceeds(deleteDoc(doc(org,grant)))
  await assertFails(read(alex,candidate))
  console.log('Employer verification, isolation, membership, suspension and removal passed')
+ // The primary owner may approve their own business and listing. Added administrators may not.
+ const listing=(uid,company)=>({title:'Shift',company,employer:uid,city:'Nellore',area:'Branch',category:1,min:2,pay:100,start:9,end:14,desc:'Duties',review:'Pending',open:false})
+ for(const [uid,db,allowed] of [['owner',owner,true],['reviewer',reviewer,false]]){
+  const path='employers/'+uid,job='publishedJobs/'+(allowed?7001:7002),check=allowed?assertSucceeds:assertFails
+  await assertSucceeds(write(db,path,{...profile,company:'Own '+uid,email:uid+'@example.test'}))
+  await check(updateDoc(doc(db,path),{review:'Approved',reason:'',checkedBy:uid,checkedAt:serverTimestamp()}))
+  if(!allowed)await assertSucceeds(updateDoc(doc(owner,path),{review:'Approved',reason:'',checkedBy:'owner',checkedAt:serverTimestamp()}))
+  await assertSucceeds(write(db,job,listing(uid,'Own '+uid)))
+  await check(updateDoc(doc(db,job),{review:'Approved',open:true}))
+ }
+ console.log('Owner self-review allowed, administrator self-review refused')
 }finally{await env.cleanup()}

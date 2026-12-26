@@ -16,7 +16,7 @@ Sign in through Employers with the invited email. Choose **Joining as a recruite
 
 ## Administrator guide
 
-Check identity and business details through independent sources. Reviewers may move Pending to Under review, approve or reject. Rejections and suspensions require a reason visible to the employer. A verified business can be suspended and restored. Reviewers cannot verify their own businesses or those where they hold a recruiter membership. The UI label Verified maps to the existing Approved value. No bulk data migration is required.
+Check identity and business details through independent sources. Reviewers may move Pending to Under review, approve or reject. Rejections and suspensions require a reason visible to the employer. A verified business can be suspended and restored. Added administrators cannot verify their own businesses or listings. The primary owner can. Nobody can verify a business where they hold a recruiter membership. The UI label Verified maps to the existing Approved value. No bulk data migration is required.
 
 ## Validation
 
