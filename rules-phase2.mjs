@@ -105,4 +105,4 @@ try{
   await check(updateDoc(doc(db,job),{review:'Approved',open:true}))
  }
  console.log('Owner self-review allowed, administrator self-review refused')
-}finally{await env.cleanup()}
+}finally{await env.clearFirestore();await env.cleanup()}
