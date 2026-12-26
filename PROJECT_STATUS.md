@@ -20,7 +20,7 @@ Read this file first when resuming work. Last updated: 26 December 2026.
 ## Owner decisions needed
 
 1. Approve merging PR #7, then PR #8, into `main`.
-2. Choose the age limit: 18 to 23, or 18 and over.
+2. Age limit: decided, no upper limit, minimum 18. Merge `feature/remove-upper-age-limit` after PR #8.
 3. Decide whether to attach a billing plan to Firebase. Nothing will be enabled without approval.
 4. Confirm whether `mokha.in` has been registered.
 5. Test Google sign-in on staging with real accounts.
