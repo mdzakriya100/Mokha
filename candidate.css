@@ -47,7 +47,7 @@ article.listing:hover{border-color:#82a7ef}
 dialog .related small{display:block;color:var(--mk-muted);margin-top:4px}
 dialog .related:hover{background:var(--mk-wash)}
 #paper{padding:18px 0;margin:18px 0;border-block:1px solid #b6cffb;overflow-wrap:anywhere}
-#paper h1{font-size:30px;letter-spacing:-1px}
+#paper h2{font-size:30px;letter-spacing:-1px}
 #paper p{white-space:pre-line}
 #paper h3{margin-top:14px;color:#13377f}
 #appSearch{width:100%;margin:10px 0}

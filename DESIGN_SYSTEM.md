@@ -39,6 +39,9 @@ Colour never carries meaning alone. Every badge and message also says it in word
 | Job facts and text | `jobFacts(job)` and `jobText(job)` in [job-details.js](job-details.js). Show only what the employer gave |
 | Paging | `loadMore()` with a "Load more" button |
 | Forms and confirmation | `form(title, fields, submitLabel, action)`. Shows errors inside the dialog |
+| Step form | `stepBar(id, names)`, `showStep(id, names, step)` and `paneReady(pane)` in [profile.js](profile.js). One pane per step in one form. Save with `saveDraft` |
+| List of details | `infoList([[label, value]])` |
+| Check boxes | `ticks(title, prefix, values, chosen)`, read with `ticked` |
 | Toast | `note(text)`, `note(text,'ok')` or `note(text,'error')` |
 | Loading | `skeleton(count)` |
 | Empty or failed | `emptyState(icon, title, text, actions, failed)` |
@@ -63,6 +66,6 @@ Colour never carries meaning alone. Every badge and message also says it in word
 
 ## Checks
 
-`design-ui-test.mjs` runs in CI. It renders 32 screens at 320, 390, 768, 1366 and 1920 pixels with fictional data. It checks sideways overflow, main headings, contrast on solid backgrounds, control size and names, plus loading, failure, keyboard use, homepage, filters, sorting and the job page. To save screenshots, run `node design-ui-test.mjs <folder>`.
+`design-ui-test.mjs` runs in CI. It renders 55 screens at 320, 390, 768, 1366 and 1920 pixels with fictional data. It checks sideways overflow, main headings, contrast on solid backgrounds, control size and names, plus loading, failure, keyboard use, homepage, filters, sorting and the job page. To save screenshots, run `node design-ui-test.mjs <folder>`. To split the work, add `1/2` in one run and `2/2` in another.
 
 Not covered: contrast over gradients, screen readers, Safari, Firefox and real phones.

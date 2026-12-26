@@ -9,7 +9,7 @@ Last updated: 26 December 2026. Evidence is in [PROJECT_AUDIT.md](PROJECT_AUDIT.
 | KI-01 | Fixed in `main` | Earlier rules on `main` allowed self-assigned admin roles and blocked candidate registration. They were never live | Fixed by merging PR #7 and PR #8 |
 | KI-02 | High | A complete real Google sign-in has not been tested on the live site | Owner tests with consenting accounts |
 | KI-03 | High | No trusted backend. OTP, payments, posting quota and platform email all need one. Staff decisions are now logged through Firestore rules | Decide on a billing plan, then build in later phases |
-| KI-04 | High | No privacy, terms or safety pages | Draft them and get a legal review |
+| KI-04 | High | Short rules and a privacy notice are shown and must be accepted at registration. They were not written or checked by a lawyer | Get a legal review, then update the text and `termsVersion` in [profile.js](profile.js) |
 | KI-05 | High | No automatic backups. A manual backup tool exists and its restore is tested on the emulator only. Point-in-time recovery needs billing. Delete protection is off | Turn on delete protection, run weekly backups, then schedule them once billing is decided |
 
 ## Other issues
@@ -35,4 +35,8 @@ Last updated: 26 December 2026. Evidence is in [PROJECT_AUDIT.md](PROJECT_AUDIT.
 | KI-23 | Medium | Google sign-in uses a pop-up only. `https://mokha.web.app/__/auth/handler` is not a registered redirect address, so a full-page fallback would fail. To allow one, the owner adds it to the OAuth client in Google Cloud. Until then blocked pop-ups fall back to email |
 | KI-24 | Medium | Sign-in has never been set up on the staging project |
 | KI-25 | Medium | Account deletion is a request. The owner must still erase the data by hand |
+| KI-26 | High | Mobile numbers are not confirmed. SMS codes need a billing plan. Employers' numbers are marked "Not confirmed by SMS" for the reviewer, who must call |
+| KI-27 | Medium | Employer checks are done by people. GSTIN and CIN are checked for their format only, not against the government registers |
+| KI-28 | Low | A registration draft stays on one device. It does not move to another phone or computer |
+| KI-29 | Low | Notifications appear only when the person visits Mokha. "New" labels and recently viewed jobs are kept on each device |
 | KI-17 | Fixed | The footer "Administration" button now appears for the owner and admins only |

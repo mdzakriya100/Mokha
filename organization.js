@@ -6,16 +6,17 @@ function clearOrganization(){
 }
 const orgStatus=s=>s==='Approved'?'Verified':s
 function companySummary(o){
- return '<dl class=orgInfo>'+Object.entries({
-  'Legal name':o.company,'Type':o.kind,'Registered address':o.address||o.area,
-  'Primary branch':[o.area,o.city].filter(Boolean).join(', '),'Contact':o.contact,
-  'Work email':o.email,'Mobile':o.mobile,'Website':o.site,'Registration reference':o.registration
- }).filter(([,v])=>v).map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>'
+ return infoList(Object.entries({
+  'Legal name':o.company,'Type':o.kind==='Proprietor'?'Individual / proprietor':o.kind,Industry:o.industry,Employees:o.size,About:o.about,'Registered address':o.address||o.area,
+  'Primary branch':[o.area,o.city].filter(Boolean).join(', '),'Head office':o.headquarters,Contact:[o.contact,o.designation].filter(Boolean).join(', '),'Role in the business':o.relation,
+  'Work email':o.email,'Mobile':o.mobile,'Website':o.site,GSTIN:o.gstin,CIN:o.cin,'Registration reference':o.registration,'Other proof':o.proof,Document:o.document,
+  'Hires in':o.places?.join(', '),'Kinds of work':o.categories?.map(c=>cats[c]).join(', '),'Openings now':o.openings,'Hires how often':o.frequency,'Prefers to hire':o.workforce
+ }).filter(([,v])=>v))
 }
 function reviewBusinessButtons(o,i){
- const actions={'Pending':['Under review','Approved','Rejected'],'Under review':['Approved','Rejected'],
+ const actions={'Pending':['Under review','More information needed','Approved','Rejected'],'Under review':['More information needed','Approved','Rejected'],'More information needed':['Approved','Rejected'],
  'Approved':['Suspended'],'Suspended':['Approved'],Rejected:[]}
- const labels={'Under review':'Start review',Approved:o.review==='Suspended'?'Restore employer':'Approve employer',
+ const labels={'Under review':'Start review','More information needed':'Ask for more information',Approved:o.review==='Suspended'?'Restore employer':'Approve employer',
  Rejected:'Reject',Suspended:'Suspend'}
  return (actions[o.review]||[]).map(state=>btn(labels[state],"decideBusiness("+i+",'"+state+"')",state==='Approved'?'primary':'outline')).join('')
 }
@@ -23,9 +24,9 @@ function decideBusiness(i,review){
  const row=team[i]
  if(!db.isOwner||page!==4||!row)return
  if(row.id===user.uid&&!db.rootAdmin)return note('Another administrator must review your organization.')
- const reason=['Rejected','Suspended'].includes(review)
+ const reason=['Rejected','Suspended','More information needed'].includes(review)
  const field=reason?'<label>Reason shown to the employer<textarea required name=reason minlength=5 maxlength=280></textarea></label>':
- review==='Approved'?'<label><input required type=checkbox> I checked the company, branch and recruiter through independent business contact details.</label>':''
+ review==='Approved'?(row.review==='Suspended'?'<label><input required type=checkbox> The reason for the suspension is resolved.</label>':Object.values(approvalChecks).map(t=>'<label class=acceptLine><input required type=checkbox><span>'+t+'</span></label>').join(''))+'<label>Review note (optional, the employer can see it)<textarea name=reason maxlength=280></textarea></label>':''
  form('Confirm '+orgStatus(review).toLowerCase()+' status','<p>'+esc(row.company)+'</p>'+(review==='Suspended'?'<p>All open listings of this employer will be hidden. Restoring access does not republish them.</p>':'')+field,'Confirm decision',async d=>{
   const text=(d.reason||'').trim()
   if(reason&&text.length<5)throw Error('Give the employer a clear reason.')
@@ -46,12 +47,13 @@ function decideBusiness(i,review){
 function orgWaiting(o){
  const copy={'Pending':'Your registration is under review. You can post jobs after approval.',
  'Under review':'A reviewer is checking your company details.',
+ 'More information needed':'The reviewer needs more information. Update your details and submit again.',
  'Rejected':'Correct your details and resubmit for verification.',
  'Suspended':'Job posting and access to applicants are suspended.'}
  main.innerHTML='<section class=operations>'+bar('Employer dashboard',btn('Recruiter access','openTeam()','outline'))+
- '<article class="box stack"><div>'+badge(o.review,orgStatus(o.review))+'</div><h3>'+esc(o.company)+'</h3><p>'+esc(copy[o.review])+'</p>'+
+ '<ol class=steps>'+['Submitted','In review','Decision'].map((t,i)=>{const at=o.review==='Pending'?0:o.review==='Rejected'||o.review==='Suspended'?2:1;return '<li class='+(i<=at?'done':'next')+(i===at?' aria-current=step':'')+'><span>'+t+'</span></li>'}).join('')+'</ol><article class="box stack"><div>'+badge(o.review,orgStatus(o.review))+'</div><h3>'+esc(o.company)+'</h3><p>'+esc(copy[o.review])+'</p>'+
  (o.reason?'<p><strong>Reviewer feedback</strong> '+esc(o.reason)+'</p>':'')+companySummary(o)+
- (o.review==='Rejected'?btn('Correct and resubmit','registerCompany(orgProfile)','primary'):'')+'</article></section>'
+ (['Rejected','More information needed'].includes(o.review)?btn('Correct and resubmit','registerCompany(orgProfile)','primary'):'')+'</article></section>'
 }
 function organizationPanel(){
  return '<div class=orgPanel><details class=box><summary>Company profile</summary>'+companySummary(orgProfile)+'</details>'+

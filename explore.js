@@ -76,5 +76,5 @@ function resumePreview(){
  if(!user)return login('Applicant',resumePreview)
  const p=profileOf()
  if(!p){modal.close();return go(5)}
- pop('My résumé','<article id=paper class=stack><h1>'+esc(p.contact)+'</h1><p>'+esc(p.city)+' · '+esc(user.email)+'</p>'+[['Profile',p.bio],['Education',p.college],['Skills',p.skills]].map(([n,v])=>v?'<h3>'+n+'</h3><p>'+esc(v)+'</p>':'').join('')+'<h3>Availability (IST)</h3><p>'+days.filter(d=>p.week[d]).map(d=>d+' '+p.week[d].map(hhmm).join(' – ')).join('<br>')+'</p></article><div class="row break">'+btn('Edit profile','modal.close();go(5)','outline')+btn('Print / Save PDF','window.print()','primary')+'</div>')
+ pop('My résumé',resumePaper(p,user.email)+'<div class="row break">'+btn('Edit profile','modal.close();go(5)','outline')+btn('Print / Save PDF','window.print()','primary')+'</div>')
 }

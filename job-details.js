@@ -34,7 +34,7 @@ function jobPage(id){
  const daily=payOf(j,'day'),a=application(id),own=user&&j.employer===user.uid
  const similar=recommendations(j).map(k=>'<button class=related onclick="details('+k.id+')">'+brand(k)+'<span><b>'+esc(k.title)+'</b><small>'+esc(k.company)+' · '+esc(k.city)+'</small><small>'+money(k.pay)+'/hr · '+(k.sample?'Sample job':'Open')+'</small></span></button>').join('')
  main.innerHTML=crumbs(['Jobs','browseJobs()'],[j.city,'cityJobs('+id+')'],[j.title])+
-  '<div class="between panel">'+btn('← Back to '+(returnPage===6?'my home':returnPage?'saved jobs':browsing?'jobs':'home'),'go(returnPage)','outline')+
+  '<div class="between panel">'+btn('← Back to '+(returnPage===6?'my home':returnPage===1?'saved jobs':candidatePages[returnPage]?.[0].toLowerCase()||(browsing?'jobs':'home')),'go(returnPage)','outline')+
   '<div class="row break">'+btn(ic('save')+(saved(j)?'Saved':'Save job'),'save('+id+')','outline')+(j.sample?'':btn(ic('share')+'Share','shareJob('+id+')','outline'))+'</div></div>'+
   '<div class=detailGrid><article class="box stack">'+company(j)+'<h1>'+esc(j.title)+'</h1>'+
   '<div class="row break">'+statusLabel(j)+'<span class=pill>'+esc(cats[j.category])+'</span>'+tagPills(j)+[posted(j),closing(j)].filter(Boolean).map(x=>'<span class=pill>'+x+'</span>').join('')+'</div>'+

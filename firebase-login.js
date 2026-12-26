@@ -129,6 +129,11 @@ async function finishSignIn(result,role,done){
    await refresh()
    if(!user)throw Error('No session')
    modal.close()
+   // Someone registering stays there until they have a job seeker profile.
+   if(joining&&role!=='Employer'){
+    if(!profileOf()){pendingLogin=null;afterJoin=done||afterJoin;return render()}
+    leaveRegistration()
+   }
    note('Signed in successfully. Welcome, '+user.name+'!','ok')
    pendingLogin=null
    if(role==='Employer'&&employerRoute())return
@@ -171,11 +176,13 @@ async function login(role='Applicant',done){
 }
 function account(){
  if(!user)return login()
- pop('Your Mokha account','<div class=stack>'+(user.photo?'<img src="'+esc(user.photo)+'" alt="" width=64 height=64 style="border-radius:50%" referrerpolicy=no-referrer>':'')+'<h3>'+esc(user.name)+'</h3><p>'+esc(user.email)+'</p><small>You can sign in with '+[user.hasGoogle&&'Google',user.hasPassword&&'your email and password'].filter(Boolean).join(' or ')+'.</small>'+(db.isOwner?'<small>Administrator access needs Google sign-in.</small>':btn(user.hasPassword?'Change password':'Add a password','passwordForm()','outline'))+(user.hasGoogle?'':btn('Connect Google','addGoogle()','outline'))+btn('Saved jobs','modal.close();go(1)','outline')+'<button type=button id=closureButton class=outline onclick="requestClosure()">Request deletion</button><small id=closureState role=status></small>'+btn('Sign out','signOut()','primary')+'</div>')
+ pop('Your Mokha account','<div class=stack>'+(user.photo?'<img src="'+esc(user.photo)+'" alt="" width=64 height=64 style="border-radius:50%" referrerpolicy=no-referrer>':'')+'<h3>'+esc(user.name)+'</h3><p>'+esc(user.email)+'</p><small>You can sign in with '+[user.hasGoogle&&'Google',user.hasPassword&&'your email and password'].filter(Boolean).join(' or ')+'.</small>'+(db.isOwner?'<small>Administrator access needs Google sign-in.</small>':btn(user.hasPassword?'Change password':'Add a password','passwordForm()','outline'))+(user.hasGoogle?'':btn('Connect Google','addGoogle()','outline'))+btn('Saved jobs','modal.close();go(1)','outline')+'<button type=button class="outline closureButton" onclick="requestClosure()">Request deletion</button><small class=closureState role=status></small>'+btn('Sign out','signOut()','primary')+'</div>')
  if(cloud)showClosure().catch(()=>{})
 }
 async function signOut(){
  suppressSuggestion()
+ const uid=firebaseSession?.auth.currentUser?.uid
+ clearDraft('seeker:'+uid);clearDraft('employer:'+uid)
  recordActivity(false);directoryRows=[]
  return invalidateSession('Signed out')
 }

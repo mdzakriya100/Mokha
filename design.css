@@ -295,4 +295,67 @@ dialog .two{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
 @media(max-width:740px){.filterEnd{bottom:-18px}}
 .orgLinks{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px}
 .helpList h3{font-size:16px;letter-spacing:0}.helpList a{color:#204fae;font-weight:600;display:inline-block;min-height:24px}
-#closureState:empty{display:none}
+/* Steps of the registration forms */
+.steps{display:flex;gap:6px;list-style:none;margin:0 0 6px;padding:0}
+.steps li{flex:1;min-width:0;border-top:4px solid #d5deee;padding-top:6px;font-size:12px;line-height:1.3;color:var(--mk-muted)}
+.steps li.done{border-color:var(--mk-brand)}
+.steps li[aria-current]{border-color:var(--mk-brand);color:#204fae;font-weight:700}
+.steps li span{overflow-wrap:anywhere}
+.stepNow{font-size:14px;font-weight:600;color:var(--mk-muted);margin:0 0 18px}
+.bizWrap .steps,.bizWrap .stepNow{width:min(100%,668px);margin-inline:auto}
+.joinLayout .steps{margin-top:22px}
+.joinLayout .steps li{padding-left:0;margin:0}.joinLayout .steps li:before{content:none}
+.joinLayout .stepNow{color:var(--mk-muted)}
+@media(max-width:740px){.steps:has(+.stepNow) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+#joinForm{margin-top:0}
+#joinForm [hidden],.bizCard [hidden]{display:none!important}
+#joinForm>div[id^=join]:not([role]):not(.stepButtons){display:grid;gap:19px;min-width:0}
+#joinForm h2{font-size:20px;letter-spacing:-.02em;margin:0;scroll-margin-top:150px}
+#joinForm h2:focus,.bizCard h1:focus{outline:none!important;box-shadow:none!important}
+.bizButtons .outline,.stepButtons .outline{flex:none;white-space:nowrap}
+#joinForm .joinPair{align-items:end}
+#main>.operations{margin-top:24px}
+.operations .box>button.closureButton,.operations .box>.outline{justify-self:start}
+#joinForm p{margin:0}
+#joinForm textarea,.bizCard textarea{width:100%;min-height:92px;border:1px solid #cdd5e3;border-radius:10px;padding:10px 13px;background:white;font-size:16px;font-weight:400;margin-top:0}
+.bizCard textarea{margin-top:7px}
+#joinForm input[readonly]{background:var(--mk-canvas);color:var(--mk-muted)}
+#joinForm .two,.candidate .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:end}
+#joinForm .kindPick{border:1px solid var(--mk-line);padding:10px 14px}
+#joinForm .kindPick label,.bizCard .kindPick label{display:flex;align-items:center;gap:9px;font-weight:400;font-size:14px;margin:0;min-height:36px;cursor:pointer}
+#joinForm .kindPick input,#joinForm .acceptLine input,.bizCard .kindPick input,.bizCard .acceptLine input,.candidate .kindPick input{position:static;opacity:1;width:18px;height:18px;min-height:0;flex:none;margin:0;padding:0}
+#joinForm .kindPick legend{margin:0;padding:0 4px}
+.tickGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:0 12px}
+.tickGrid small{grid-column:1/-1}
+.bizCard .kindPick{border:1px solid var(--mk-line);padding:10px 14px;margin-top:20px}
+.bizCard .kindPick legend{padding:0 4px;font-size:14px}
+.bizCard input[type=file],#joinForm input[type=file]{height:auto;padding:11px}
+#joinForm .acceptLine,.bizCard .acceptLine,.stack .acceptLine{display:flex;align-items:flex-start;gap:10px;font-weight:600;min-height:32px}
+.stack .acceptLine input{width:18px;height:18px;flex:none;margin-top:2px}
+#joinForm .acceptLine input,.bizCard .acceptLine input{margin-top:3px}
+.bizCard .acceptLine+.row{margin-top:8px}
+.stepButtons{display:flex;gap:12px}
+.stepButtons #joinButton{flex:1}
+#joinForm .primary,#joinPrev{min-height:48px}
+.joinPhoto{display:flex;align-items:center;gap:14px}.joinPhoto img{border-radius:50%}
+#joinReview,#bizReview{border:1px solid var(--mk-line);border-radius:12px;padding:4px 16px;font-size:14px;overflow-wrap:anywhere}
+.bizCard .homeLink{min-height:44px}
+.draftLine{display:block;color:var(--mk-muted)}
+@media(max-width:480px){#joinForm .two,.candidate .two{grid-template-columns:minmax(0,1fr)}}
+
+/* Job seeker dashboard and employer checks */
+@media(min-width:861px){.dashSide{max-height:calc(100vh - 120px);overflow-y:auto;scrollbar-width:thin}.dashSide button{min-height:42px}}
+.dash .candidate h2{margin-top:10px;font-size:19px}
+.noticeCard{display:flex;align-items:flex-start;gap:14px}
+.noticeCard>.ico{color:var(--mk-brand);margin-top:3px}
+.noticeCard>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.noticeCard p{margin:4px 0}
+@media(max-width:560px){.noticeCard{flex-wrap:wrap}.noticeCard>button{width:100%}}
+.homeBox .noticeCard{border:0;box-shadow:none;padding:6px 0;flex-wrap:nowrap}
+.homeBox .noticeCard>button{display:none}
+.noticeList{margin:0;padding-left:20px;display:grid;gap:8px}
+.checkList{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.checkList li{display:grid;grid-template-columns:74px minmax(0,1fr);gap:12px;align-items:start}
+.checkList .badge{text-align:center}.checkList p{margin:2px 0 0}
+.pastLine{border-top:1px solid var(--mk-line);padding-top:10px}.pastLine small{display:block}
+.closureState:empty{display:none}

@@ -41,21 +41,54 @@ service cloud.firestore {
   function isOwner(uid){return isAuthenticated() && request.auth.uid==uid;}
   function getUser(){return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;}
   function isAdmin(){return rootAdmin();}
-  function userActive(){return isAuthenticated() && getUser().get('status','active')=='active';}
+  function accountOpen(){return getUser().get('status','active')=='active';}
+  function userActive(){return isAuthenticated() && accountOpen();}
   function validateEmail(email){return email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');}
   function text(v,n){return v is string && v.size()<=n;}
+  // Two whole minutes of the day, 0 to 1440, start before end.
   function slot(w,k){
-   let v=w.get(k,[]);
-   return !(k in w) || (v is list && v.size()==2 && v[0] is int && v[1] is int
-    && v[0]>=0 && v[1]<=1440 && v[0]<v[1]);
+   let v=w.get(k,[0,1]);
+   return v[0]<v[1] && v.join('-').matches('([0-9]{1,3}|1[0-3][0-9]{2}|14[0-3][0-9]|1440)-([0-9]{1,3}|1[0-3][0-9]{2}|14[0-3][0-9]|1440)');
   }
   function validWeek(w){
    return w is map && w.keys().hasOnly(['Mon','Tue','Wed','Thu','Fri','Sat','Sun'])
    && w.size()>=2 && slot(w,'Mon') && slot(w,'Tue') && slot(w,'Wed') && slot(w,'Thu')
    && slot(w,'Fri') && slot(w,'Sat') && slot(w,'Sun');
   }
+  // Optional details. Values must match profile.js and employer.js.
+  // One request may evaluate at most 1,000 expressions, so these use one pattern instead of a list of values.
+  function word(p,k,first,pattern){return p.get(k,first).matches(pattern);}
+  function whole(p,k,low,high){
+   let v=p.get(k,low);
+   return v is int && v>=low && v<=high;
+  }
+  function kindsOfWork(p){
+   let v=p.get('categories',[1]);
+   return v.size()>0 && v.hasOnly([1,2,3,4,5]) && v.toSet().size()==v.size();
+  }
+  function cityNames(p,most){
+   let v=p.get('places',['Pune']);
+   return v.size()<=most && v.toSet().size()==v.size()
+    && v.join(',').matches('((Pune|Mumbai|Bengaluru|Hyderabad|Delhi|Chennai|Kolkata|Nellore|Ahmedabad|Jaipur|Gurugram|Noida|Kochi|Visakhapatnam|Vijayawada)(,|$))+');
+  }
+  function validExtras(p){
+   let shifts=p.get('shifts',['Morning']);
+   let spoken=p.get('languages',['Hindi']);
+   return word(p,'level','Degree','Class 10|Class 12|Diploma|Degree|Postgraduate')
+    && word(p,'joining','Immediately','Immediately|Within 1 week|Within 2 weeks|Within 1 month')
+    && p.get('student',true) is bool
+    && text(p.get('course','')+p.get('specialization','')+p.get('certifications',''),360) && text(p.get('history',''),600)
+    && whole(p,'gradYear',1980,2040) && whole(p,'payMin',1,10000) && whole(p,'minDays',2,7) && whole(p,'maxHours',1,70)
+    && kindsOfWork(p) && cityNames(p,5)
+    && shifts.size()<=3 && shifts.join(',').matches('((Morning|Afternoon|Evening)(,|$))+')
+    && spoken.size()<=10 && spoken.join(',').matches('((Telugu|Hindi|English|Tamil|Kannada|Malayalam|Marathi|Bengali|Gujarati|Urdu)(,|$))+');
+  }
+  // New records must carry the accepted rules version and the time of acceptance.
+  function acceptedNow(d){return d.terms.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && d.accepted==request.time;}
   function validProfile(p){
-   return p.keys().hasOnly(['contact','city','college','skills','bio','week','resumeName','experience','mobile','created','updated'])
+   return p.keys().hasOnly(['contact','city','college','skills','bio','week','resumeName','experience','mobile','created','updated',
+     'level','student','course','specialization','gradYear','categories','places','payMin','minDays','maxHours','shifts','joining','languages','certifications','history','terms','accepted'])
+   && validExtras(p)
    && p.created is timestamp && p.updated==request.time
    && p.get('experience','') in ['','Fresher','Experienced']
    && (p.get('mobile','')=='' || p.mobile.matches('[6-9][0-9]{9}'))
@@ -150,7 +183,8 @@ service cloud.firestore {
     return exists(/databases/$(database)/documents/$(kind)/$(e.target))
      && !existsAfter(/databases/$(database)/documents/$(kind)/$(e.target));
    }
-   allow get,list: if rootAdmin();
+   // Administrators can review earlier employer decisions. Only the owner reads the whole log.
+   allow get,list: if rootAdmin() || (admin() && resource.data.action=='employer.review');
    allow create: if admin()
     && request.resource.data.keys().hasOnly(['actor','actorEmail','action','target','label','from','to','reason','at'])
     && request.resource.data.actor==request.auth.uid
@@ -193,9 +227,22 @@ service cloud.firestore {
   match /{path=**}/submissions/{id} {
    allow read: if rootAdmin() && resource.data.practice==false;
   }
+  function companyDetails(e){
+   return text(e.get('designation',''),60) && word(e,'relation','HR or recruiter','Owner or director|HR or recruiter|Branch or store manager|Other authorized person')
+    && word(e,'industry','Other','Food and beverage|Hotels|Retail|Events|Logistics|Education|Healthcare|Office services|Other')
+    && word(e,'size','1 to 10','1 to 10|11 to 50|51 to 200|201 to 1,000|More than 1,000')
+    && word(e,'frequency','One time','One time|Every month|Every season|All year')
+    && word(e,'workforce','Students','Students|Freshers|Experienced|Anyone suitable')
+    && text(e.get('about','')+e.get('headquarters',''),480) && text(e.get('proof',''),300) && text(e.get('document',''),120)
+    && (!('gstin' in e) || e.gstin.matches('[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]'))
+    && (!('cin' in e) || e.cin.matches('[LU][0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}'))
+    && cityNames(e,15) && kindsOfWork(e) && whole(e,'openings',1,1000);
+  }
   function companyValid(e){
-   return e.keys().hasOnly(['company','area','email','review','site','checkedBy','checkedAt','kind','contact','mobile','city','address','registration','reason','submitted','audit']) && text(e.company,60) && e.company.size()>0
-    && text(e.area,120) && e.area.size()>0 && text(e.email,320) && e.review in ['Pending','Under review','Approved','Rejected','Suspended']
+   return e.keys().hasOnly(['company','area','email','review','site','checkedBy','checkedAt','kind','contact','mobile','city','address','registration','reason','submitted','audit',
+     'designation','relation','industry','size','about','headquarters','gstin','cin','proof','document','places','categories','openings','frequency','workforce','terms','accepted'])
+    && companyDetails(e) && text(e.company,60) && e.company.size()>0
+    && text(e.area,120) && e.area.size()>0 && text(e.email,320) && e.review in ['Pending','Under review','More information needed','Approved','Rejected','Suspended']
     && text(e.get('address',''),180) && text(e.get('registration',''),80) && text(e.get('reason',''),280);
   }
   match /employers/{uid}{
@@ -208,22 +255,34 @@ service cloud.firestore {
     && text(request.resource.data.contact,80) && request.resource.data.contact.size()>=2
     && text(request.resource.data.city,50) && request.resource.data.city.size()>0
     && request.resource.data.mobile.matches('[6-9][0-9]{9}')
-    && request.resource.data.submitted==request.time
+    && request.resource.data.submitted==request.time && acceptedNow(request.resource.data)
+    && request.resource.data.designation.size()>0 && 'relation' in request.resource.data
+    // At least one way to check the business.
+    && (request.resource.data.get('registration','')!='' || request.resource.data.get('proof','')!='' || request.resource.data.get('document','')!='' || request.resource.data.keys().hasAny(['gstin','cin']))
     && !request.resource.data.keys().hasAny(['checkedBy','checkedAt','reason','audit'])
     && (request.resource.data.get('site','')=='' ||
         (text(request.resource.data.site,150) && request.resource.data.site.matches('https://[a-z0-9.-]+[.][a-z]{2,}')));
    }
    allow create: if newProfile();
-   allow update: if resource.data.review=='Rejected' && newProfile();
+   allow update: if resource.data.review in ['Rejected','More information needed'] && newProfile();
    // Only the primary owner may review their own business or listings.
-   allow update: if admin() && (uid!=request.auth.uid || rootAdmin()) && !recruiter(uid) && companyValid(request.resource.data)
-    && ((resource.data.review in ['Pending','Under review'] && request.resource.data.review in ['Under review','Rejected','Approved'])
+   allow update: if admin() && (uid!=request.auth.uid || rootAdmin()) && !recruiter(uid) && text(request.resource.data.reason,280)
+    && ((resource.data.review in ['Pending','Under review','More information needed'] && request.resource.data.review!=resource.data.review
+       && request.resource.data.review in ['Under review','More information needed','Rejected','Approved'])
       || (resource.data.review=='Approved' && request.resource.data.review=='Suspended')
       || (resource.data.review=='Suspended' && request.resource.data.review=='Approved'))
-    && (!(request.resource.data.review in ['Rejected','Suspended']) || request.resource.data.reason.size()>=5)
+    && (!(request.resource.data.review in ['Rejected','Suspended','More information needed']) || request.resource.data.reason.size()>=5)
     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['review','checkedBy','checkedAt','reason','audit'])
     && logged(request.resource.data.audit,'employer.review',uid,resource.data.review,request.resource.data.review)
     && request.resource.data.checkedBy==request.auth.uid && request.resource.data.checkedAt==request.time;
+   // One private document for the review. It can change only together with a new submission.
+   match /files/proof{
+    function submitting(){return getAfter(/databases/$(database)/documents/employers/$(uid)).data;}
+    allow get: if isOwner(uid) || admin();
+    allow create,update: if isOwner(uid) && validFile(request.resource.data)
+     && submitting().submitted==request.time && submitting().get('document','')!='';
+    allow delete: if isOwner(uid) && submitting().submitted==request.time;
+   }
    match /branches/{branch}{
     allow read: if isOwner(uid)||admin();
     allow create,update: if isOwner(uid) && approved(uid)
@@ -325,9 +384,10 @@ service cloud.firestore {
   }
   match /candidates/{uid}{
    allow read: if isOwner(uid) || isAdmin();
-   allow create: if isOwner(uid) && userActive() && validProfile(request.resource.data)
-    && request.resource.data.created==request.time;
-   allow update: if isOwner(uid) && userActive() && validProfile(request.resource.data)
+   allow create: if isOwner(uid) && accountOpen() && validProfile(request.resource.data)
+    && request.resource.data.created==request.time && acceptedNow(request.resource.data);
+   allow update: if isOwner(uid) && accountOpen() && validProfile(request.resource.data)
+    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['terms','accepted'])
     && request.resource.data.created==resource.data.get('created',request.time);
 
    // One record per job, so a job cannot be saved twice.

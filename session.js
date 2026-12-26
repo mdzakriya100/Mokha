@@ -74,12 +74,12 @@ function requestClosure(){
   await f.runTransaction(cloud.store,async tx=>{
    if(!(await tx.get(ref)).exists())tx.set(ref,{requested:f.serverTimestamp()})
   })
-  modal.close();note('Deletion requested. Your account has not yet been deleted.')
+  modal.close();note('Deletion requested. Your account has not yet been deleted.');if(page===8)render()
  })
 }
-async function showClosure(){
- const uid=user.uid,asked=(await cloud.f.getDoc(record('deletionRequests',uid))).data()?.requested
- if(!asked?.toDate||user?.uid!==uid||!$('closureState'))return
- $('closureState').textContent='You asked to delete this account on '+shortDate(asked)+'. Mokha is reviewing it.'
- $('closureButton').hidden=true
+async function showClosure(box=modal){
+ const uid=user.uid,asked=(await cloud.f.getDoc(record('deletionRequests',uid))).data()?.requested,line=box.querySelector?.('.closureState')
+ if(!asked?.toDate||user?.uid!==uid||!line)return
+ line.textContent='You asked to delete this account on '+shortDate(asked)+'. Mokha is reviewing it.'
+ box.querySelector('.closureButton').hidden=true
 }

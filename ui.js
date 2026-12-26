@@ -3,7 +3,7 @@ Object.assign(paths,{
  home:'M3 11l9-8 9 8v10h-6v-6H9v6H3z',building:'M4 21V4h10v17M14 9h6v12M2 21h20M8 8h2M8 12h2M8 16h2M17 13h0M17 17h0',
  rupee:'M6 4h12M6 9h12M6 4h4q6 0 6 5t-6 5H6l9 7',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21q0-7 8-7t8 7',
  shield:'M12 2l8 3v6q0 7-8 11-8-4-8-11V5z',list:'M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1',book:'M12 6Q8 3 3 4v15q5-1 9 2 4-3 9-2V4q-5-1-9 2zM12 6v15',share:'M18 8a3 3 0 1 0-3-3M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6M8.6 10.5l6.8-4M8.6 13.5l6.8 4',alert:'M12 3l10 18H2zM12 10v5M12 18v0'})
-const tones={Approved:'ok',Verified:'ok',Offered:'ok','Recently active':'ok',Pending:'warn','Under review':'warn',Expired:'warn',Reported:'warn',
+const tones={Approved:'ok',Verified:'ok',Offered:'ok','Recently active':'ok',Pending:'warn','More information needed':'warn','Under review':'warn',Expired:'warn',Reported:'warn',
  Interview:'info',Shortlisted:'info',Owner:'info',Admin:'info',Rejected:'bad',Suspended:'bad',Hidden:'bad'}
 const badge=(state,label=state)=>'<span class="badge '+(tones[state]||'')+'">'+esc(label)+'</span>'
 const shortDate=t=>t.toDate().toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})
@@ -30,8 +30,6 @@ function showCurrentTab(){
 }
 const sideNav=(name,items)=>{setTimeout(showCurrentTab);return '<nav class=dashSide aria-label="'+name+'">'+items.map(([icon,label,act,on])=>
  '<button type=button '+(on?'aria-current=page ':'')+'onclick="'+act+'">'+ic(icon)+label+'</button>').join('')+'</nav>'}
-const candidateNav=active=>sideNav('My account',[['home','Overview',6],['work','My applications',2],['save','Saved list',1],['user','Profile and hours',5]]
- .map(([icon,label,n])=>[icon,label,'go('+n+')',n===active]).concat([['star','Alerts','alerts()']]))
 const deskNav=recruiter=>recruiter?'':sideNav('Employer sections',[['home','Overview',"jumpTo('main')"],['list','Listings',"jumpTo('secJobs')"],['user','Candidates',"jumpTo('secApplicants')"]])
 function jumpTo(id){$(id)?.scrollIntoView({block:'start'})}
 
@@ -69,6 +67,6 @@ function drawFooter(){
  $('foot').innerHTML='<div class=footGrid><section>'+mokhaLogo()+'<p>One opportunity changes everything. Part-time jobs across India.</p></section>'+
   '<section><h2>Job seekers</h2>'+btn('Find jobs','browseJobs()')+btn('Job categories',"openHome('secCats')")+btn('Company list','directory()')+btn('Pay guide','salaries()')+(user?'':btn('Create a profile','registerPage()'))+'</section>'+
   '<section><h2>Employers</h2>'+btn('Hire on Mokha','employer()')+(user?'':btn('Post a job','postJob()'))+(user&&db.isOwner?btn('Administration','openAdmin()'):'')+'</section>'+
-  '<section><h2>Stay safe</h2><p>Never pay to apply or for an interview. Never share a password or OTP.</p>'+btn('Safety advice',"openHome('secSafe')")+btn('Questions and answers',"openHome('secFaq')")+'</section></div>'+
+  '<section><h2>Stay safe</h2><p>Never pay to apply or for an interview. Never share a password or OTP.</p>'+btn('Safety advice',"openHome('secSafe')")+btn('Questions and answers',"openHome('secFaq')")+btn('Rules for using Mokha',"showNotice('terms')")+btn('Privacy notice',"showNotice('privacy')")+'</section></div>'+
   '<p class=footEnd>Mokha India · Only approved vacancies are published · Mokha is for people aged 18 and over.</p>'
 }

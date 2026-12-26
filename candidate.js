@@ -62,7 +62,7 @@ async function migrateSaved(){
 function go(n){
  if(n===3&&!user)return employer()
  if(n>=1&&!user)return login('Applicant',()=>go(n))
- if([1,2,5,6].includes(n)&&needsCandidate())return registerPage(()=>go(n))
+ if(candidateViews.includes(n)&&needsCandidate())return registerPage(()=>go(n))
  const view=!n&&browsing?'#jobs':''
  if(window.location&&(window.location.hash||'')!==view)window.history.replaceState(null,'',window.location.pathname+window.location.search+view)
  if(n!==3)wantPost=false
@@ -70,7 +70,7 @@ function go(n){
 }
 function details(id){
  if(!job(id))return
- if(selectedJob===null)returnPage=page===6?6:page===1?1:0
+ if(selectedJob===null)returnPage=[1,6,7,10,11,12].includes(page)?page:0
  rememberJob(id)
  selectedJob=id
  if(window.location&&window.location.hash!=='#job-'+id)window.history.pushState(null,'','#job-'+id)
@@ -93,17 +93,17 @@ function recommendations(j){
  const score=k=>4*(j.category===k.category)+3*(j.city===k.city)+2*(shiftName(j)===shiftName(k))+Number(fits(k))
  return db.jobs.filter(k=>k.id!==j.id&&!k.closed).sort((a,b)=>score(b)-score(a)||b.pay-a.pay).slice(0,3)
 }
-function completion(p){
- if(!p)return 0
- return Math.round(['contact','city','college','skills','bio','resumeName','week'].filter(k=>p[k]).length*100/7)
-}
+// Each part counts for 10%.
+const profileParts=[['contact','your name'],['city','your city'],['week','your available days'],['mobile','your mobile number'],['level','your education'],['skills','your skills'],['languages','your languages'],['categories','the work you prefer'],['bio','a short introduction'],['resumeName','a résumé PDF']]
+const missingParts=p=>profileParts.filter(([k])=>!p?.[k]||p[k].length===0).map(x=>x[1])
+function completion(p){return p?100-10*missingParts(p).length:0}
 function dashboard(){
  const p=profileOf()
- return '<div class="box between break"><div><strong>'+esc(p?.contact||user.name)+'</strong><p>Profile '+completion(p)+'% complete</p><progress value="'+completion(p)+'" max=100></progress></div>'+(p?btn('Build resume','resumePreview()','outline'):'')+btn(p?'Edit profile':'Build profile','go(5)','primary')+'</div>'
+ return '<div class="box between break"><div><strong>'+esc(p?.contact||user.name)+'</strong><p>Profile '+completion(p)+'% complete'+(missingParts(p).length?'. Next: add '+missingParts(p)[0]+'.':'')+'</p><progress aria-label="Profile complete" value="'+completion(p)+'" max=100></progress></div>'+(p?btn('Build resume','resumePreview()','outline'):'')+btn(p?'Edit profile':'Build profile','go(5)','primary')+'</div>'
 }
 function profilePage(next){
  const p=profileOf()||{}
- main.innerHTML=shell(candidateNav(5),'<section class="box stack candidate"><div class=between><h1>My profile</h1>'+btn('Back',next!=null?'details('+next+')':'go(0)','outline')+'</div><p>'+esc(user.email)+' · '+completion(p)+'% complete</p><form id=profileForm class=stack>'+input('Full name','contact','text',p.contact||user.name,'maxlength=48')+'<label>City<select name=city>'+opts(cities.slice(1),p.city||(city==='All cities'?'Nellore':city))+'</select></label>'+privateFields(p)+'<label>College or training<input name=college maxlength=80 value="'+esc(p.college)+'"></label><label>Skills<input name=skills maxlength=160 placeholder="Customer service, billing, food preparation" value="'+esc(p.skills)+'"></label><label>About me<textarea name=bio maxlength=400>'+esc(p.bio)+'</textarea></label><h3>Weekly availability</h3><small>Choose at least two days. Times are in India Standard Time.</small>'+days.map((day,i)=>{let v=p.week?.[day];return '<div class=slot><label><input name="'+day+'" type=checkbox '+(v?'checked':'')+'>'+day+'</label><input type=time aria-label="'+day+' start" name="s'+i+'" value="'+(v?hhmm(v[0]):'16:00')+'"><input type=time aria-label="'+day+' end" name="e'+i+'" value="'+(v?hhmm(v[1]):'22:00')+'"></div>'}).join('')+'<label>Résumé · optional PDF up to 640 KB<input type=file accept=".pdf,application/pdf" name=resume></label>'+(p.resumeName?'<div>'+btn('Download '+esc(p.resumeName),'downloadCV()','outline')+'<label><input type=checkbox name=remove> Remove saved résumé</label></div>':'')+'<small>Your profile is private. You choose whether to attach a résumé to each real application.</small><p role=alert class=error id=profileError></p><button class=primary>Save profile'+(next!=null?' and continue':'')+'</button></form></section>')
+ main.innerHTML=shell(candidateNav(5),'<section class="box stack candidate"><div class=between><h1>My profile</h1>'+btn('Back',next!=null?'details('+next+')':'go(0)','outline')+'</div><p>'+esc(user.email)+' · '+completion(p)+'% complete</p><form id=profileForm class=stack>'+input('Full name','contact','text',p.contact||user.name,'maxlength=48')+'<label>City<select name=city>'+opts(cities.slice(1),p.city||(city==='All cities'?'Nellore':city))+'</select></label>'+privateFields(p)+'<label>About me<textarea name=bio maxlength=400>'+esc(p.bio)+'</textarea></label><h2>Education</h2>'+eduFields(p)+'<h2>Skills and experience</h2>'+skillFields(p)+'<h2>Work preferences</h2>'+workFields(p)+'<h2 id=secHours>Weekly availability</h2><small>Choose at least two days. Times are in India Standard Time.</small>'+days.map((day,i)=>{let v=p.week?.[day];return '<div class=slot><label><input name="'+day+'" type=checkbox '+(v?'checked':'')+'>'+day+'</label><input type=time aria-label="'+day+' start" name="s'+i+'" value="'+(v?hhmm(v[0]):'16:00')+'"><input type=time aria-label="'+day+' end" name="e'+i+'" value="'+(v?hhmm(v[1]):'22:00')+'"></div>'}).join('')+'<label>Résumé · optional PDF up to 640 KB<input type=file accept=".pdf,application/pdf" name=resume></label>'+(p.resumeName?'<div>'+btn('Download '+esc(p.resumeName),'downloadCV()','outline')+'<label><input type=checkbox name=remove> Remove saved résumé</label></div>':'')+'<small>Your profile is private. You choose whether to attach a résumé to each real application.</small><p role=alert class=error id=profileError></p><button class=primary>Save profile'+(next!=null?' and continue':'')+'</button></form></section>')
  $('profileForm').onsubmit=async e=>{
   e.preventDefault();const b=e.submitter;b.disabled=true
   try{
@@ -117,10 +117,11 @@ function profilePage(next){
 async function pdfBytes(file){
  if(file.size>655360)throw Error('Choose a PDF up to 640 KB.')
  const bytes=new Uint8Array(await file.arrayBuffer())
- if(String.fromCharCode(...bytes.slice(0,5))!=='%PDF-')throw Error('Choose a valid PDF résumé.')
+ if(String.fromCharCode(...bytes.slice(0,5))!=='%PDF-')throw Error('Choose a valid PDF.')
  return bytes
 }
-async function saveCandidate(d,p,uid=user.uid,createOnly=false){
+// The saved form of the registration and profile forms. Details a form does not show are kept from p.
+function profileValues(d,p={}){
  const week={}
  days.forEach((day,i)=>{if(d[day]){
  const start=minutes(d['s'+i]),end=minutes(d['e'+i])
@@ -128,19 +129,23 @@ async function saveCandidate(d,p,uid=user.uid,createOnly=false){
  week[day]=[start,end]
  }})
  if(!d.contact.trim()||Object.keys(week).length<2)throw Error('Add your name and select at least two days.')
- const {store,f}=cloud,batch=f.writeBatch(store),ref=record('candidates',uid),fileRef=record('candidates',uid,'files','resume')
- let resumeName=p.resumeName||''
- if(d.resume?.size){
-  const pdf=f.Bytes.fromUint8Array(await pdfBytes(d.resume))
-  batch.set(fileRef,{pdf});resumeName=d.resume.name.slice(0,120)
- }else if(d.remove){batch.delete(fileRef);resumeName=''}
- const payload={...privateValues(d,p),contact:d.contact.trim(),city:d.city,college:d.college.trim(),skills:d.skills.trim(),bio:d.bio.trim(),week,resumeName,created:p.created||f.serverTimestamp(),updated:f.serverTimestamp()}
+ return {...privateValues(d,p),...profileExtras(d,p),contact:d.contact.trim(),city:d.city,college:(d.college||'').trim(),skills:(d.skills||'').trim(),bio:(d.bio||'').trim(),week}
+}
+async function saveCandidate(d,p,uid=user.uid,createOnly=false){
+ const values=profileValues(d,p),{store,f}=cloud,ref=record('candidates',uid),fileRef=record('candidates',uid,'files','resume')
+ const pdf=d.resume?.size?f.Bytes.fromUint8Array(await pdfBytes(d.resume)):null
+ const resumeName=pdf?d.resume.name.slice(0,120):d.remove?'':p.resumeName||''
+ const payload={...values,resumeName,created:p.created||f.serverTimestamp(),updated:f.serverTimestamp()}
  if(createOnly)return f.runTransaction(store,async tx=>{
   if((await tx.get(ref)).exists())return false
   if(uid!==firebaseSession.auth.currentUser?.uid||!joining)throw Error('Registration cancelled.')
-  tx.set(ref,payload)
+  if(pdf)tx.set(fileRef,{pdf})
+  tx.set(ref,{...payload,terms:termsVersion,accepted:f.serverTimestamp()})
   return true
  })
+ if(p.accepted)Object.assign(payload,{terms:p.terms,accepted:p.accepted})
+ const batch=f.writeBatch(store)
+ if(pdf)batch.set(fileRef,{pdf});else if(d.remove)batch.delete(fileRef)
  batch.set(ref,payload)
  await batch.commit()
 }

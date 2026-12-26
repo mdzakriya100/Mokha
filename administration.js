@@ -98,7 +98,7 @@ function drawRecords(term){
  if(!db.rootAdmin||page!==4)return
  const lines=directoryRows.map((r,i)=>{
   const fields=staffTab===1?{Name:r.name,Email:r.email,Activity:r.suspended?'Suspended':memberStatus(r),'Deletion request (IST)':r.requested?staffDate(r.requested):'None','Last seen (IST)':staffDate(r.seen),Access:r.id===user.uid?'Owner':r.reviewer?'Admin':'Member'}:
-   staffTab===2?{Name:r.contact,Email:r.memberEmail,City:r.city,Mobile:r.mobile,College:r.college,Experience:r.experience,Skills:r.skills,Bio:r.bio,Availability:Object.entries(r.week||{}).map(([day,v])=>day+' '+hhmm(v[0])+' - '+hhmm(v[1])).join(', '),Resume:r.resumeName}:
+   staffTab===2?{Name:r.contact,Email:r.memberEmail,City:r.city,Mobile:r.mobile,College:r.college,Experience:r.experience,Skills:r.skills,Bio:r.bio,Availability:Object.entries(r.week||{}).map(([day,v])=>day+' '+hhmm(v[0])+' - '+hhmm(v[1])).join(', '),Resume:r.resumeName,...Object.fromEntries(profileRows(r).filter(([k])=>!['Name','City','Mobile','Work status','College or school','Skills','Availability (IST)'].includes(k)))}:
    staffTab===3?{Role:r.title,Company:r.company,Status:r.status,Applicant:r.name,Email:r.email,Days:r.days?.join(', '),Letter:r.letter,Interview:r.meeting,Resume:r.attached?'Attached':'None','Applied (IST)':staffDate(r.created),'Updated (IST)':staffDate(r.updated),'Job ID':r.job,'Employer ID':r.employer}:
    staffTab===5?{Change:auditNames[r.action]||r.action,Subject:r.label,Result:r.from+' to '+r.to,By:r.actorEmail,'When (IST)':staffDate(r.at),Reason:r.reason||'None','Record ID':r.target}:
    {Email:r.email,'Added (IST)':staffDate(r.added)}

@@ -70,7 +70,7 @@ try{
  const org=account('business'),reviewer=account('reviewer')
  const orgPath='employers/business'
  const profile={company:'Example',area:'Branch',city:'Nellore',email:'business@example.test',
-  review:'Pending',kind:'Company',contact:'Test Owner',mobile:'9000000000',address:'Example address',registration:'',submitted:serverTimestamp()}
+  review:'Pending',kind:'Company',contact:'Test Owner',mobile:'9000000000',address:'Example address',registration:'SHOP-1',designation:'Owner',relation:'Owner or director',terms:'2026-12-26',accepted:serverTimestamp(),submitted:serverTimestamp()}
  await assertSucceeds(write(org,orgPath,profile))
  await assertFails(decide(org,'business','business','Pending','Approved'))
  await assertSucceeds(begin(owner,'owner','reviewers','reviewer','g2'))

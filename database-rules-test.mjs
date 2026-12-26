@@ -18,7 +18,8 @@ async function check(want,label,fn){
 const yes=(l,f)=>check('allowed',l,f),no=(l,f)=>check('denied',l,f)
 const old=Timestamp.fromMillis(1766700000000)
 const prof=(o={})=>({mobile:'9876543210',experience:'Fresher',contact:'Asha',city:'Nellore',college:'',skills:'',bio:'',week:{Mon:[960,1320],Tue:[960,1320]},resumeName:'',created:now(),updated:now(),...o})
-const biz=(id,review,o={})=>({company:'Example',area:'Centre',email:id+'@example.test',review,kind:'Company',contact:'Ravi',mobile:'9876543210',city:'Nellore',site:'',submitted:now(),...o})
+const agreed=()=>({terms:'2026-12-26',accepted:now()})
+const biz=(id,review,o={})=>({designation:'Owner',relation:'Owner or director',proof:'Shop open for four years',...agreed(),company:'Example',area:'Centre',email:id+'@example.test',review,kind:'Company',contact:'Ravi',mobile:'9876543210',city:'Nellore',site:'',submitted:now(),...o})
 const inDays=n=>Timestamp.fromMillis(Date.now()+n*864e5)
 const week=['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
 const details={deadline:inDays(30),vacancies:2,days:week,experience:'None',education:'None'}
@@ -59,9 +60,15 @@ try{
 
  // Candidate records and server timestamps
  await no('profile without timestamps',()=>{const {created,updated,...p}=prof();return setDoc(doc(a,'candidates/asha'),p)})
- await no('profile with client-chosen time',()=>setDoc(doc(a,'candidates/asha'),prof({created:old})))
- await yes('register with resume',()=>{const w=writeBatch(a);w.set(doc(a,'candidates/asha/files/resume'),pdf);w.set(doc(a,'candidates/asha'),prof({resumeName:'cv.pdf'}));return w.commit()})
+ await no('profile with client-chosen time',()=>setDoc(doc(a,'candidates/asha'),prof({created:old,...agreed()})))
+ await no('register without accepting the rules',()=>setDoc(doc(a,'candidates/asha'),prof()))
+ await no('register with a chosen acceptance time',()=>setDoc(doc(a,'candidates/asha'),prof({...agreed(),accepted:old})))
+ await yes('register with resume',()=>{const w=writeBatch(a);w.set(doc(a,'candidates/asha/files/resume'),pdf);w.set(doc(a,'candidates/asha'),prof({resumeName:'cv.pdf',...agreed()}));return w.commit()})
  await yes('edit keeps creation time',async()=>{const p=(await getDoc(doc(a,'candidates/asha'))).data();await setDoc(doc(a,'candidates/asha'),{...p,bio:'Hi',updated:now()})})
+ const mine=async o=>{const p=(await getDoc(doc(a,'candidates/asha'))).data();await setDoc(doc(a,'candidates/asha'),{...p,...o,updated:now()})}
+ await yes('every optional profile detail',()=>mine({level:'Degree',student:true,course:'B.Com',specialization:'Accounts',gradYear:2027,categories:[1,2,3,4,5],places:['Nellore','Pune'],payMin:120,minDays:2,maxHours:30,shifts:['Morning','Evening'],joining:'Immediately',languages:['Telugu','English'],certifications:'Tally',history:'Shop helper'}))
+ for(const [label,o] of [['an unknown level',{level:'PhD'}],['a text year',{gradYear:'2027'}],['zero pay',{payMin:0}],['too many hours',{maxHours:80}],['six cities',{places:['Nellore','Pune','Delhi','Kochi','Noida','Jaipur']}],['an unknown city',{places:['Paris']}],['a repeated category',{categories:[1,1]}],['an unknown language',{languages:['X']}],['a long history',{history:'x'.repeat(601)}],['a changed acceptance',{terms:'2027-01-01'}],['an unknown field',{phoneVerified:true}]])
+  await no('profile with '+label,()=>mine(o))
  await no('creation time rewritten',()=>setDoc(doc(a,'candidates/asha'),prof()))
  await yes('older profile gains timestamps',()=>setDoc(doc(as('older'),'candidates/older'),prof()))
  await no('stored birth date',()=>setDoc(doc(a,'candidates/asha'),prof({dob:'2000-01-01'})))
@@ -98,6 +105,18 @@ try{
  // Employers and listings
  await yes('register business',()=>setDoc(doc(as('shop'),'employers/shop'),biz('shop','Pending')))
  await no('business supplies its own audit reference',()=>setDoc(doc(as('shop2'),'employers/shop2'),biz('shop2','Pending',{audit:'x'})))
+ for(const [label,o] of [['no accepted rules',{accepted:old}],['no way to check it',{proof:''}],['no job title',{designation:''}],['an unknown role',{relation:'Friend'}],['a wrong GSTIN',{gstin:'123'}],['a wrong CIN',{cin:'ABC'}],['an unknown industry',{industry:'x'}],['too many openings',{openings:1001}],['long proof',{proof:'x'.repeat(301)}],['an unknown field',{verified:true}],['an approved state',{review:'Approved'}]])
+  await no('register business with '+label,()=>setDoc(doc(as('shop3'),'employers/shop3'),biz('shop3','Pending',o)))
+ const send=(uid,o={},file=pdf)=>{const db=as(uid),w=writeBatch(db);if(file)w.set(doc(db,'employers/'+uid+'/files/proof'),file);w.set(doc(db,'employers/'+uid),biz(uid,'Pending',o));return w.commit()}
+ await yes('register with every detail and a document',()=>send('shop3',{proof:'',document:'licence.pdf',gstin:'29ABCDE1234F1Z5',cin:'U12345KA2020PTC123456',industry:'Retail',size:'1 to 10',about:'Shop',headquarters:'Nellore',places:['Nellore'],categories:[4],openings:3,frequency:'Every month',workforce:'Students'}))
+ await no('document without a new submission',()=>setDoc(doc(as('shop3'),'employers/shop3/files/proof'),pdf))
+ await no('document that is not named in the form',()=>send('shop4'))
+ await no('oversized document',()=>send('shop4',{document:'big.pdf'},{pdf:Bytes.fromUint8Array(new Uint8Array(655361))}))
+ await yes('employer opens own document',()=>getDoc(doc(as('shop3'),'employers/shop3/files/proof')))
+ await no('stranger opens a document',()=>getDoc(doc(x,'employers/shop3/files/proof')))
+ await no('signed-out visitor opens a document',()=>getDoc(doc(anon,'employers/shop3/files/proof')))
+ await no('employer deletes evidence during review',()=>deleteDoc(doc(as('shop3'),'employers/shop3/files/proof')))
+ await no('employer edits a pending application',()=>send('shop3',{document:'other.pdf'}))
  await no('business self-approval',()=>decide(as('newbiz'),'newbiz','newbiz','Pending','Approved'))
  await yes('post a job',()=>setDoc(doc(b,'publishedJobs/7000'),job()))
  await yes('post a job with types',()=>setDoc(doc(b,'publishedJobs/7002'),job({tags:['weekend','remote']})))
@@ -180,6 +199,16 @@ try{
   const list=await getDocs(query(collection(o,'auditLogs'),orderBy('at','desc'),limit(100)))
   if(list.size!==9)throw Error('expected 9 entries, found '+list.size)
  })
+ // More information, decision history and private documents
+ await yes('admin opens a document',()=>getDoc(doc(rv,'employers/shop3/files/proof')))
+ await no('ask for more without a reason',()=>decide(rv,'rev','shop3','Pending','More information needed'))
+ await yes('ask for more information',()=>decide(rv,'rev','shop3','Pending','More information needed',{reason:'Send the licence'}))
+ await no('job from an unapproved employer',()=>setDoc(doc(as('shop3'),'publishedJobs/7200'),job({employer:'shop3'})))
+ await yes('employer answers with a new submission',()=>send('shop3',{document:'licence.pdf'}))
+ const history=db=>getDocs(query(collection(db,'auditLogs'),where('action','==','employer.review'),where('target','==','shop3'),limit(100)))
+ await yes('admin reads earlier decisions of an employer',async()=>{const r=await history(rv);if(r.size!==1)throw Error('expected 1, found '+r.size)})
+ await no('employer reads decision history',()=>history(as('shop3')))
+ await no('admin reads other log entries',()=>getDocs(query(collection(rv,'auditLogs'),where('action','==','admin.grant'))))
  await no('owner edits an entry',()=>updateDoc(doc(o,'auditLogs/grant1'),{label:'x'}))
  await no('owner deletes an entry',()=>deleteDoc(doc(o,'auditLogs/grant1')))
  await no('revoke admin without entry',()=>deleteDoc(doc(o,'reviewers/rev')))

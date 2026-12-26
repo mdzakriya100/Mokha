@@ -3,7 +3,7 @@
 import {chromium} from 'playwright'
 import {readFileSync,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
-const out=process.argv[2],only=process.argv[3];if(out)mkdirSync(out,{recursive:true})
+const out=process.argv[2],half=/^([12])\/2$/.exec(process.argv[3]||'')?.[1],only=half?'':process.argv[3];if(out)mkdirSync(out,{recursive:true})
 const html=readFileSync('dist/development/index.html','utf8').replace('startAuth().catch(()=>{})','authReady=new Promise(()=>{})')
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined})
 const report=[]
@@ -34,15 +34,17 @@ const setup=()=>{
 }
 const S={
  home:()=>{fix.as('guest');homeCity()},empty:()=>{fix.as('guest');db.jobs=[];db.moreJobs=false;homeCity()},results:()=>{fix.as('guest');browseJobs()},noResults:()=>{fix.as('guest');db.jobs=[];db.moreJobs=false;browseJobs()},memberHome:()=>{fix.as('candidate');homeCity()},adminHome:()=>{fix.as('admin');homeCity()},job:()=>{fix.as('guest');details(2001)},jobFull:()=>{fix.as('candidate');details(2002)},report:()=>{fix.as('candidate');details(2002);reportJob(2002)},filters:()=>{fix.as('guest');browseJobs();moreOpen=true;filters()},filtered:()=>{fix.as('guest');browseJobs();moreOpen=true;extra.within=200;extra.unit='month';sort='Nearest';extra.education='Class 12';extra.days=['Mon','Tue','Wed','Thu','Fri'];render()},company:()=>{fix.as('guest');go(0);companyPage(2001)},
- login:()=>{fix.as('guest');go(0);login()},register:()=>{fix.as('guest');registerPage()},employerLogin:()=>{fix.as('guest');employer()},
+ login:()=>{fix.as('guest');go(0);login()},register:()=>{fix.as('guest');registerPage()},...Object.fromEntries([1,2,3,4,5,6].map(n=>['join'+n,'()=>{fix.as("guest");firebaseSession={auth:{currentUser:{uid:"n1",email:"a.rather.long.address.for.testing@example.test",emailVerified:true,providerData:[{providerId:"google.com",displayName:"Test Person"}]}}};registerPage();const f=$("joinForm").elements;f.experience[0].checked=f.Mon.checked=f.Tue.checked=true;f.skills.value="Billing, customer service";f.level.value="Degree";joinStep='+Math.min(n,5)+';showJoin();'+(n===6?'return moveJoin(1)':'')+'}'])),
+ recommended:()=>{fix.as('candidate');go(10)},viewed:()=>{fix.as('candidate');rememberJob(2001);go(11)},interviews:()=>{fix.as('candidate');go(12)},notifications:()=>{fix.as('candidate');db.alert={term:'',city:'All cities',pay:0,category:0,shift:'Any shift',maxdays:7};go(7)},resume:()=>{fix.as('candidate');go(9)},resumeSheet:()=>{fix.as('candidate');go(9);resumePreview()},settings:()=>{fix.as('candidate');go(8)},emptyMember:()=>{fix.as('candidate');db.apps=[];db.saved=[];db.profiles={};go(6)},notice:()=>{fix.as('guest');homeCity();showNotice('privacy')},employerLogin:()=>{fix.as('guest');employer()},
  myhome:()=>{fix.as('candidate');go(6)},saved:()=>{fix.as('candidate');go(1)},applications:()=>{fix.as('candidate');go(2)},profile:()=>{fix.as('candidate');go(5)},apply:()=>{fix.as('candidate');db.apps=[];details(2001);applyJob(2001)},account:()=>{fix.as('candidate');go(6);account()},signInHelp:()=>{fix.as('guest');homeCity();signInHelp()},signUp:()=>{fix.as('guest');homeCity();createAccount()},confirm:()=>{fix.as('guest');homeCity();firebaseSession={auth:{currentUser:{email:'a.rather.long.address.for.testing@example.test'}}};showConfirm('Applicant')},forgot:()=>{fix.as('guest');homeCity();forgotPassword()},changePassword:()=>{fix.as('candidate');go(6);passwordForm()},closure:()=>{fix.as('candidate');go(6);requestClosure()},
- business:async()=>{fix.as('employer');page=3;await desk();registerCompany()},desk:async()=>{fix.as('employer');page=3;render();await desk()},post:async()=>{fix.as('employer');page=3;render();await desk();postRole()},
+ business:async()=>{fix.as('employer');page=3;await desk();registerCompany()},...Object.fromEntries([1,2,3,4].map(n=>['business'+n,'async()=>{fix.as("employer");page=3;await desk();registerCompany({...orgProfile,site:"https://example.test",designation:"Manager",relation:"Owner or director",registration:"SHOP-1",industry:"Retail"});bizStep='+Math.min(n,3)+';showStep("biz",bizSteps,bizStep);businessButtons();'+(n===4?'await moveBusiness(1)':'')+'}'])),
+ waiting:async()=>{fix.as('employer');page=3;await desk();orgWaiting({...orgProfile,review:'More information needed',reason:'Send a photo of the shop licence.',proof:'Open for four years'})},checks:async()=>{fix.as('admin');staffTab=0;page=4;render();await admin();await checkBusiness(0)},approve:async()=>{fix.as('admin');staffTab=0;page=4;render();await admin();decideBusiness(0,'Approved')},desk:async()=>{fix.as('employer');page=3;render();await desk()},post:async()=>{fix.as('employer');page=3;render();await desk();postRole()},
  admin:async()=>{fix.as('admin');staffTab=0;page=4;render();await admin()},users:async()=>{fix.as('admin');page=4;render();staffTab=1;await admin()},audit:async()=>{fix.as('admin');page=4;render();staffTab=5;await admin()}}
 const pageErrors=[]
 await Promise.all([[1366,850],[390,844],[320,640],[768,1024],[1920,1000]].map(async([w,h])=>{
  const ctx=await browser.newContext({viewport:{width:w,height:h},reducedMotion:'reduce'})
- for(const [name,fn] of Object.entries(S)){
-  if(only&&!only.split(',').includes(name))continue
+ for(const [index,[name,fn]] of Object.entries(S).entries()){
+  if(half&&index%2!==half-1||only&&!only.split(',').includes(name))continue
   const p=await ctx.newPage();p.on('pageerror',e=>pageErrors.push(name+' '+w+' '+e.message))
   await p.route('**/*',r=>r.request().isNavigationRequest()?r.fulfill({contentType:'text/html',body:html}):r.abort())
   await p.goto('http://localhost:5000/');await p.evaluate(setup)
@@ -76,6 +78,7 @@ for(const [name,w,m] of report){
  if(m.h1!==1)problems.push(name+' '+w+': '+m.h1+' main headings')
  for(const [kind,list] of [['low contrast',m.low],['small target',m.small],['no name',m.unnamed]])if(list.length)problems.push(name+' '+w+': '+kind+' '+list.slice(0,4).join(' | '))
 }
+if(half==='2'){await browser.close();if(problems.length)console.error(problems.join('\n'));else console.log(report.length+' screen layouts passed');process.exit(problems.length?1:0)}
 // Loading, failed and keyboard states.
 const p=await browser.newPage({viewport:{width:390,height:844}});p.setDefaultTimeout(5000)
 await p.route('**/*',r=>r.request().isNavigationRequest()?r.fulfill({contentType:'text/html',body:html}):r.abort())
@@ -190,6 +193,23 @@ await p.evaluate(()=>{db.failed=true;homeCity()});await p.getByText('Could not l
 await p.evaluate(async()=>{fix.as('employer');page=3;wantPost=true;await desk()})
 assert.equal(await p.getByRole('dialog',{name:'Post a part-time job'}).count(),1,'Post a job opens the form')
 assert.equal(await p.evaluate(()=>wantPost),false)
+// Job seeker dashboard: real numbers, notices, settings and the menu.
+await p.evaluate(()=>{fix.as('candidate');db.apps[0].meeting=indiaDay(3)+' 10:00 IST · Main branch';localStorage.removeItem('mokha:seen:c1');modal.close();go(6)})
+assert.deepEqual(await p.locator('.homeStats b').allInnerTexts(),['1','2','0','1'],'Saved, applied, shortlisted, interviews')
+assert.match(await text(),/Next: add your education/)
+await p.locator('.dashSide').getByRole('button',{name:/Notifications \(1\)/}).click()
+assert.match(await text(),/Interview scheduled[\s\S]*Counter assistant/);await p.evaluate(()=>render())
+assert.equal(await p.locator('.dashSide').getByRole('button',{name:'Notifications',exact:true}).count(),1,'Seen notices are not counted again')
+for(const [name,want] of [['Interviews',/Main branch/],['Recommended',/Store helper/],['Résumé',/Uploaded PDF/],['Settings and privacy',/Delete account/],['Availability',/Weekly availability/],['Help',/Trouble signing in/],['Applications',/Event crew/],['Saved jobs',/Store helper/]]){
+ await p.locator('.dashSide').getByRole('button',{name,exact:true}).click();assert.match(await text(),want,name)
+}
+await p.evaluate(()=>{db.apps[0].meeting='2020-01-05 10:00 IST · Main branch';go(12)});assert.match(await text(),/No upcoming interviews[\s\S]*Past interview times/)
+assert.deepEqual(await p.evaluate(()=>{const d=myData();return [d.account.email,d.applications.length,d.savedJobs,typeof d.applications[0].updated]}),['candidate@example.test',2,[2002],'string'])
+await p.evaluate(()=>{fix.jobs[0].city='Nellore';db.apps=[];db.profiles['candidate@example.test'].categories=[1];go(10)})
+assert.equal((await p.locator('.joblist .rolelink').allInnerTexts())[0],'Counter assistant','A preferred category and matching hours come first')
+// Employer checks shown to administrators.
+await p.evaluate(async()=>{fix.as('admin');page=4;staffTab=0;render();await admin();await checkBusiness(0)})
+for(const t of ['Not confirmed by SMS','Same name as','Previous decisions'])assert((await p.locator('dialog').innerText()).includes(t),t)
 await browser.close()
 if(problems.length){console.error(problems.join('\n'));process.exit(1)}
 console.log(report.length+' screen layouts, loading, error and keyboard checks passed')

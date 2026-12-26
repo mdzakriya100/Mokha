@@ -14,7 +14,7 @@ const employerHiring = target.outbound ? read('hiring.js') : read('hiring.js').r
  "function mailPreview(){pop('Delivery disabled','<p>Test environment: Gmail delivery is disabled. No email was sent.</p>')}"
 )
 if(!target.outbound)assert(!employerHiring.includes('gmail.googleapis.com/gmail/v1/users/me/messages/send'))
-const hiring=read('ui.js')+'\n'+read('employer.js')+'\n'+read('job-search.js')+'\n'+read('job-details.js')+'\n'+read('landing.js')+'\n'+read('home.js')+'\n'+read('register.js')+'\n'+read('explore.js')+'\n'+read('organization.js')+'\n'+employerHiring+'\n'+read('administration.js')+'\n'+gmail.slice(gmail.indexOf('function encode64'),gmail.indexOf('async function invite('))
+const hiring=read('ui.js')+'\n'+read('profile.js')+'\n'+read('account.js')+'\n'+read('verification.js')+'\n'+read('employer.js')+'\n'+read('job-search.js')+'\n'+read('job-details.js')+'\n'+read('landing.js')+'\n'+read('home.js')+'\n'+read('register.js')+'\n'+read('explore.js')+'\n'+read('organization.js')+'\n'+employerHiring+'\n'+read('administration.js')+'\n'+gmail.slice(gmail.indexOf('function encode64'),gmail.indexOf('async function invite('))
 const controls=source.slice(source.indexOf('const input='),source.indexOf('async function login('))
 function swap(text,from,to){
  assert.equal(text.split(from).length,2,'Expected one match: '+String(from).slice(0,60))
@@ -76,7 +76,7 @@ let html=base
   .replace("(!page?hero():'')","(!page?hero()+toolsBar():'')")
   .replace("if(page===4)return user?.role==='Admin'?", "if(page===4)return db.isOwner?")
   .replace('!document.hidden&&!modal.open','!document.hidden&&!modal.open&&page!==5')
-  .replace("if(user?.role==='Admin'&&page===2)page=4", "if(window.location?.hash==='#admin')return adminRoute();if(selectedJob!==null)return jobPage(selectedJob);if(page===6&&user)return candidateHome();if(page===5&&user)return profilePage()")
+  .replace("if(user?.role==='Admin'&&page===2)page=4", "if(window.location?.hash==='#admin')return adminRoute();if(selectedJob!==null)return jobPage(selectedJob);if(page===6&&user)return candidateHome();if(candidatePages[page]&&user)return candidatePage();if(page===5&&user)return profilePage()")
 
   .replace("' My availability','profile()'","' My profile','go(5)'")
   .replace("function runSearch(term,place,fresh=false){","function runSearch(term,place,fresh=false){if(selectedJob!==null)go(0)")
@@ -86,7 +86,7 @@ let html=base
   .replace("function render(){","function render(){if(db.jobs.some(expired))db.jobs=db.jobs.filter(j=>!expired(j));drawFooter();if(!homepageGuest())cancelSuggestion();if(employerRoute()){if(!user)return employerWelcome();page=3;selectedJob=null}if(joining)return drawRegistration()")
   .replace("if(q||city!=='All cities')","if(user&&(q||city!=='All cities'))")
   .replace("function searches(){","function searches(){if(!user)return []")
-  .replace("!modal.open&&page!==5","!modal.open&&!joining&&page!==5&&!main.querySelector?.('#businessForm')")
+  .replace("!modal.open&&page!==5","!modal.open&&!joining&&page!==5&&!main.querySelector?.('#businessForm,#resumeForm')")
   .replace("</style>",()=>read("employer.css")+read("home.css")+read("register.css")+"</style>")
   .replace('</style>',()=>read('candidate.css')+read('foundation.css')+read('design.css')+'</style>')
 if(!target.outbound){
