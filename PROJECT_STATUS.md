@@ -6,8 +6,8 @@ Read this file first when resuming work. Last updated: 26 December 2026.
 |---|---|
 | Current phase | Phase 5 (homepage) complete. Phase 4 (design) complete. Phase 3 (database) complete, with backups still manual. Phase 1 complete |
 | Next phase | Phase 6 (job search and job details). **Not started. Needs the owner's go-ahead**. Phase 2 (architecture) was skipped by the owner |
-| Production | `mokha.web.app`, deployed 26 December 2026 from `25bc59d` |
-| Live Firestore rules and indexes | Same as `main` at `25bc59d`. Phase 5 added optional job types to the rules. Indexes are unchanged |
+| Production | `mokha.web.app`, deployed 26 December 2026 from `715c678` |
+| Live Firestore rules and indexes | Same as `main` at `715c678`. The rules now accept confirmed password accounts. Indexes are unchanged |
 | Staging | `mokha-staging-b4646.web.app`, last deployed 21 December 2026. Unchanged by Phase 1 |
 | `main` | Includes PR #7, PR #8, the date of birth removal and the audit documents |
 
@@ -23,7 +23,8 @@ Read this file first when resuming work. Last updated: 26 December 2026.
 2. Age: decided. No birth date and no confirmation, with an 18-and-over notice. Merged into `main`.
 3. Decide whether to attach a billing plan to Firebase. Nothing will be enabled without approval.
 4. Confirm whether `mokha.in` has been registered.
-5. Test Google sign-in on the live site with real accounts.
+5. Test Google sign-in and email registration on the live site with real accounts.
+6. Sign-in: decided on 26 December 2026. Job seekers and employers can use Google or an email and password. This replaces the brief's Google-only rule. Staff access stays Google-only.
 
 ## Release log
 
@@ -34,8 +35,11 @@ Read this file first when resuming work. Last updated: 26 December 2026.
 | 26 December 2026 | `e0a3810` | Phase 3 database work: website, rules and three indexes | Page and rules match `main`. Indexes ready and live queries work. Signed-out reads refused. Signed-in use on live: NOT RUN |
 | 26 December 2026 | `323f8b5` | Phase 4 design system. Website only, no rule or index changes | Page and rules match `main`. Signed-out reads refused. Home, sign-in and `/admin` load. Signed-in use on live: NOT RUN |
 | 26 December 2026 | `25bc59d` | Phase 5 homepage, job types and Vijayawada. Website and rules | Page and rules match `main`. Signed-out reads refused. Homepage sections, location, city browsing, employer login and `/admin` work. Signed-in use on live: NOT RUN |
+| 26 December 2026 | `715c678` | Email and password accounts beside Google. Website, rules, and the email provider turned on in Firebase | Page and rules match `main`. Signed-out reads refused. Unknown accounts are rejected. Creating a real account and receiving its email on live: NOT RUN |
 
 ## Rollback
+
+To undo only email and password sign-in, roll the website back to the release named `main 25bc59d`, restore the rules from `25bc59d`, and turn off Email/Password under Firebase console, Authentication, Sign-in method. Password accounts are kept but cannot sign in.
 
 To undo only the Phase 5 release, roll the website back in the Firebase console to the release named `main 323f8b5`. Keep the current rules. They still accept the older website, but the older rules refuse changes to jobs that have job types.
 
