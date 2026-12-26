@@ -2,8 +2,14 @@
 // Interview scheduling, feedback, and offer management
 
 export class InterviewUI {
-  constructor(container) {
+  constructor(container, service = null, identity = null) {
     this.container = container;
+    // Only an authenticated, server-authorized adapter can persist changes.
+    this.service = service;
+    this.identity = identity;
+    this.currentApplicationId = null;
+    this.currentInterviewId = null;
+    this.lastPipeline = null;
     this.currentView = 'pipeline';
     this.selectedInterview = null;
     this.selectedOffer = null;
@@ -12,6 +18,7 @@ export class InterviewUI {
   // ==================== HIRING PIPELINE VIEW ====================
 
   showHiringPipeline(pipelineData) {
+    this.lastPipeline = pipelineData;
     this.container.innerHTML = `
       <div class="hiring-container">
         <div class="pipeline-header">
@@ -99,6 +106,7 @@ export class InterviewUI {
   // ==================== INTERVIEW SCHEDULING ====================
 
   showScheduleInterviewForm(applicationId, candidateInfo) {
+    this.currentApplicationId = applicationId;
     this.container.innerHTML = `
       <div class="interview-container">
         <div class="interview-header">
@@ -191,6 +199,7 @@ export class InterviewUI {
   // ==================== INTERVIEW FEEDBACK ====================
 
   showInterviewFeedbackForm(interviewId, interviewData) {
+    this.currentInterviewId = interviewId;
     this.container.innerHTML = `
       <div class="interview-container">
         <div class="interview-header">
@@ -273,6 +282,7 @@ export class InterviewUI {
   // ==================== OFFER MANAGEMENT ====================
 
   showCreateOfferForm(applicationId, candidateInfo) {
+    this.currentApplicationId = applicationId;
     this.container.innerHTML = `
       <div class="offer-container">
         <div class="offer-header">
@@ -418,7 +428,7 @@ export class InterviewUI {
 
   // ==================== HELPER METHODS ====================
 
-  submitScheduleInterview(event) {
+  async submitScheduleInterview(event) {
     event.preventDefault();
     const form = document.getElementById('interviewForm');
     const formData = new FormData(form);
@@ -435,10 +445,10 @@ export class InterviewUI {
       notes: formData.get('notes')
     };
 
-    console.log('Schedule interview:', interviewData);
+    await this.persist('scheduleInterview', this.currentApplicationId, interviewData);
   }
 
-  submitFeedback(event) {
+  async submitFeedback(event) {
     event.preventDefault();
     const form = document.getElementById('feedbackForm');
     const formData = new FormData(form);
@@ -452,10 +462,10 @@ export class InterviewUI {
       generalFeedback: formData.get('generalFeedback')
     };
 
-    console.log('Submit feedback:', feedback);
+    await this.persist('recordInterviewFeedback', this.currentInterviewId, feedback);
   }
 
-  submitOffer(event) {
+  async submitOffer(event) {
     event.preventDefault();
     const form = document.getElementById('offerForm');
     const formData = new FormData(form);
@@ -473,26 +483,50 @@ export class InterviewUI {
       notes: formData.get('notes')
     };
 
-    console.log('Submit offer:', offerData);
+    await this.persist('createOffer', this.currentApplicationId, offerData);
   }
 
-  respondToOffer(offerId, response) {
-    console.log(`Respond to offer ${offerId}: ${response}`);
+  async respondToOffer(offerId, response) {
+    await this.persist('respondToOffer', offerId, response);
+  }
+
+  async persist(operation, id, payload) {
+    const form = this.container.querySelector('form');
+    let status = this.container.querySelector('[data-save-status]');
+    if (!status) {
+      status = document.createElement('p');
+      status.setAttribute('role', 'status');
+      status.dataset.saveStatus = '';
+      (form || this.container).append(status);
+    }
+    if (!this.service || !this.identity || !id || typeof this.service[operation] !== 'function') {
+      status.textContent = 'This action is unavailable until secure backend integration is configured.';
+      return false;
+    }
+    if (form?.dataset.busy === 'true') return false;
+    if (form) { form.dataset.busy = 'true'; form.querySelectorAll('button[type=submit]').forEach(b=>b.disabled=true); }
+    try {
+      status.textContent = 'Saving…';
+      const result = await this.service[operation](id, this.identity.uid, payload);
+      status.textContent = 'Saved successfully.';
+      if (typeof this.onSaved === 'function') await this.onSaved(operation, result);
+      return true;
+    } catch (e) {
+      status.textContent = 'Unable to save. No confirmation was recorded. ' + (e?.message || 'Try again.');
+      return false;
+    } finally {
+      if (form) { form.dataset.busy = 'false'; form.querySelectorAll('button[type=submit]').forEach(b=>b.disabled=false); }
+    }
   }
 
   goBack() {
-    this.showHiringPipeline({
-      pipeline: { applied: 50, reviewed: 30, shortlisted: 15, interview: 8, offered: 3, hired: 2, rejected: 15, total: 50 },
-      conversionRates: {
-        reviewRate: '60%',
-        shortlistRate: '50%',
-        interviewRate: '53.3%',
-        offerRate: '37.5%',
-        hireRate: '66.7%'
-      }
-    });
+    if (this.lastPipeline) this.showHiringPipeline(this.lastPipeline);
+    else this.container.replaceChildren(document.createTextNode('No hiring pipeline loaded. Open an authorized employer dashboard to view applications.'));
   }
 }
 
 // Global instance
-window.interviewUI = new InterviewUI(document.getElementById('app'));
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  const container = document.getElementById('app');
+  if (container) window.interviewUI = new InterviewUI(container);
+}

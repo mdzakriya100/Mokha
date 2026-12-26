@@ -61,16 +61,21 @@ async function api(op,data){
 }
 async function connectGoogle(){
  const [config,app,sdk,f]=await Promise.all([
-  fetch('/__/firebase/init.json').then(r=>r.json()),
+  runtime.local?{projectId:runtime.project,authDomain:'localhost',apiKey:'demo-mokha'}:fetch('/__/firebase/init.json').then(r=>r.json()),
   import('https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js'),
   import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'),
   import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js')
  ])
- if(config.projectId!=='mokha-b4646')throw Error('Unexpected Firebase project.')
- const auth=sdk.getAuth(app.initializeApp({...config,appId:'1:560076967747:web:03c7656a46d273368469f6'}))
+ if(config.projectId!==runtime.project)throw Error('Unexpected Firebase project.')
+ const auth=sdk.getAuth(app.initializeApp({...config,appId:runtime.appId}))
+ const store=f.getFirestore(auth.app)
+ if(runtime.local){
+  sdk.connectAuthEmulator(auth,'http://127.0.0.1:9099')
+  f.connectFirestoreEmulator(store,'127.0.0.1',8080)
+ }
  await auth.authStateReady()
  firebaseSession={auth,sdk}
- cloud={f,store:f.getFirestore(auth.app)}
+ cloud={f,store}
  sdk.onAuthStateChanged(auth,()=>{
   recordActivity(true)
   directoryRows=[];staffTab=0

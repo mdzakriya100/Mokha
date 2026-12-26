@@ -18,7 +18,7 @@ service cloud.firestore {
   function getUser(){return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;}
   function userRole(){return isAuthenticated() ? getUser().get('role','guest') : 'guest';}
   function isSuperAdmin(){return rootAdmin();}
-  function isAdmin(){return isAuthenticated() && userRole() in ['admin','super_admin'];}
+  function isAdmin(){return rootAdmin();}
   function isCandidate(){return isAuthenticated() && userRole()=='candidate';}
   function isEmployer(){return isAuthenticated() && userRole()=='employer';}
   function isRecruiter(){return isAuthenticated() && userRole()=='recruiter';}
@@ -81,7 +81,7 @@ service cloud.firestore {
   match /users/{uid}{
    function validUser(u){
     return u.keys().hasOnly(['uid','email','googleId','displayName','photoUrl','role','status','emailVerified','createdAt','lastLoginAt','loginCount','metadata'])
-    && u.uid==uid && validateEmail(u.email) && u.role in ['guest','candidate','employer','admin','super_admin']
+    && u.uid==uid && validateEmail(u.email) && u.role in ['guest','candidate','employer']
     && u.status in ['active','suspended','deleted'] && u.emailVerified is bool
     && u.createdAt is timestamp && u.lastLoginAt is timestamp && u.loginCount is int;
    }
@@ -93,7 +93,7 @@ service cloud.firestore {
     && request.resource.data.createdAt==request.time
     && request.resource.data.lastLoginAt==request.time
     && request.resource.data.loginCount==1;
-   allow update: if isOwner(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastLoginAt','loginCount','metadata','status'])
+   allow update: if isOwner(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastLoginAt','loginCount','metadata'])
     && request.resource.data.uid==uid && request.resource.data.email==resource.data.email;
    allow update: if isAdmin() && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','metadata']))
     && request.resource.data.status in ['active','suspended','deleted'];
@@ -106,15 +106,8 @@ service cloud.firestore {
 
   // Mobile verification: OTP verification state for phone numbers
   match /mobileVerification/{uid}{
-   function validVerification(v){
-    return v.keys().hasOnly(['uid','mobileNumber','otpHash','otpExpires','verified','attemptCount','createdAt'])
-    && validateMobile(v.mobileNumber) && v.otpExpires is timestamp && v.verified is bool
-    && v.attemptCount is int && v.createdAt is timestamp;
-   }
-   allow read: if isOwner(uid);
-   allow create,update: if isOwner(uid) && validVerification(request.resource.data)
-    && request.resource.data.uid==uid;
-   allow delete: if isOwner(uid) || isAdmin();
+   // Only a trusted server may issue and verify phone challenges.
+   allow read, write: if false;
   }
 
   // Audit logs: Immutable audit trail for security events
@@ -206,14 +199,16 @@ service cloud.firestore {
   match /candidates/{uid}{
    function validCandidate(c){
     return c.keys().hasOnly(['userId','email','fullName','mobileNumber','mobileVerified','dateOfBirth','currentCity','preferredLocality','education','skills','bio','experience','languages','availability','expectations','resume','profilePhoto','privacySettings','createdAt','updatedAt','status'])
-    && c.userId==uid && validateEmail(c.email) && c.mobileNumber=='' || validateMobile(c.mobileNumber)
+    && c.userId==uid && validateEmail(c.email) && (c.mobileNumber=='' || validateMobile(c.mobileNumber))
     && c.status in ['incomplete','complete','suspended'] && c.createdAt is timestamp && c.updatedAt is timestamp;
    }
    allow read: if isOwner(uid) || isAdmin();
    allow create: if isOwner(uid) && userActive() && validCandidate(request.resource.data)
+    && request.resource.data.get('mobileVerified',false)==false
     && request.resource.data.userId==uid && request.resource.data.email==request.auth.token.email
     && request.resource.data.createdAt==request.time && request.resource.data.updatedAt==request.time;
    allow update: if isOwner(uid) && userActive() && validCandidate(request.resource.data)
+    && request.resource.data.get('mobileVerified',false)==resource.data.get('mobileVerified',false)
     && request.resource.data.userId==uid && request.resource.data.email==resource.data.email
     && request.resource.data.createdAt==resource.data.createdAt
     && request.resource.data.updatedAt==request.time;

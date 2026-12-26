@@ -22,8 +22,16 @@ export class InterviewService {
     }
 
     const scheduledDate = new Date(interviewData.scheduledAt);
-    if (scheduledDate < new Date()) {
-      throw new Error('Interview date must be in the future');
+    if (!Number.isFinite(scheduledDate.getTime()) || scheduledDate <= new Date()) {
+      throw new Error('Interview date must be a valid future date');
+    }
+    if (!['technical', 'hr', 'final', 'other'].includes(interviewData.type)) throw new Error('Invalid interview type');
+    if (!Number.isInteger(interviewData.round) || interviewData.round < 1 || interviewData.round > 10) throw new Error('Invalid interview round');
+    if (!Number.isInteger(interviewData.duration) || interviewData.duration < 15 || interviewData.duration > 300) throw new Error('Invalid interview duration');
+    if (interviewData.meetingLink) {
+      let link;
+      try { link = new URL(interviewData.meetingLink); } catch { throw new Error('Invalid meeting link'); }
+      if (link.protocol !== 'https:') throw new Error('Meeting link must use HTTPS');
     }
 
     const interview = {
@@ -36,12 +44,12 @@ export class InterviewService {
       createdAt: new Date(),
       status: 'scheduled', // scheduled, in_progress, completed, cancelled
       type: interviewData.type || 'technical', // technical, hr, final
-      round: interviewData.round || 1,
+      round: interviewData.round,
       meetingLink: interviewData.meetingLink || null,
       interviewerName: interviewData.interviewerName || null,
       location: interviewData.location || null,
       notes: interviewData.notes || '',
-      duration: interviewData.duration || 60, // minutes
+      duration: interviewData.duration, // minutes
       feedback: null,
       rating: null,
       recommendation: null,
@@ -50,13 +58,14 @@ export class InterviewService {
     };
 
     const interviewRef = this.db.collection('interviews').doc(interview.interviewId);
-    await interviewRef.set(interview);
-
-    // Update application status
-    await appRef.update({
-      status: 'interview',
-      interviewScheduled: scheduledDate,
-      updatedAt: new Date()
+    // Both writes must succeed or fail together. A trusted backend owns this transaction.
+    if (typeof this.db.runTransaction !== 'function') throw new Error('Transactional Firestore backend required');
+    await this.db.runTransaction(async transaction => {
+      const current = await transaction.get(appRef);
+      if (!current.exists || current.data().employerId !== employerId) throw new Error('Application no longer accessible');
+      if (!['shortlisted', 'reviewed'].includes(current.data().status)) throw new Error('Application is not eligible for interview');
+      transaction.set(interviewRef, interview);
+      transaction.update(appRef, { status: 'interview', interviewScheduled: scheduledDate, updatedAt: new Date() });
     });
 
     return interview;
@@ -122,8 +131,8 @@ export class InterviewService {
     }
 
     const newDate = new Date(newDateTime);
-    if (newDate < new Date()) {
-      throw new Error('Interview date must be in the future');
+    if (!Number.isFinite(newDate.getTime()) || newDate <= new Date()) {
+      throw new Error('Interview date must be a valid future date');
     }
 
     await interviewRef.update({
@@ -176,7 +185,7 @@ export class InterviewService {
       throw new Error('Unauthorized');
     }
 
-    if (feedbackData.rating < 1 || feedbackData.rating > 5) {
+    if (!Number.isFinite(feedbackData.rating) || feedbackData.rating < 1 || feedbackData.rating > 5) {
       throw new Error('Rating must be between 1 and 5');
     }
 
@@ -245,7 +254,7 @@ export class InterviewService {
       throw new Error('Unauthorized to create offer');
     }
 
-    if (!offerData.salary || offerData.salary <= 0) {
+    if (!Number.isFinite(offerData.salary) || offerData.salary <= 0) {
       throw new Error('Invalid salary amount');
     }
 

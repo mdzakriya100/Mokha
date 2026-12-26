@@ -1,20 +1,9 @@
 // PHASE 2: Comprehensive Test Suite
 // Tests for authentication, registration, OTP verification, and account management
 
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
-import { getAuth, connectAuthEmulator } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
-import { getFirestore, connectFirestoreEmulator } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+// Offline validation fixtures only; no live Firebase SDK is needed.
 
-// Firebase test configuration (using emulator)
-const firebaseConfig = {
-  apiKey: 'AIzaSyDw8Fd7jZcVxQ7a0nCVDqxJVf6t5P7K8Np',
-  authDomain: 'localhost:9099',
-  projectId: 'mokha-test',
-  storageBucket: 'mokha-test.appspot.com',
-  messagingSenderId: '123456789',
-  appId: '1:123456789:web:abcdef1234567890'
-};
-
+// These local tests do not simulate an OAuth or Firebase emulator login.
 let testResults = [];
 
 class TestRunner {
@@ -81,7 +70,9 @@ runner.run('Age calculation (18+ validation)', () => {
     (today.getMonth() < dob.getMonth() || (today.getMonth() === dob.getMonth() && today.getDate() < dob.getDate()) ? 1 : 0);
 
   if (age < 18) throw new Error('Should be 18+');
-  if (age !== 19 && age !== 20) throw new Error(`Unexpected age: ${age}`);
+  const underage = new Date(today.getFullYear()-17, today.getMonth(), today.getDate());
+  const underageYears = today.getFullYear()-underage.getFullYear()-(today < new Date(today.getFullYear(),underage.getMonth(),underage.getDate())?1:0);
+  if (underageYears >= 18) throw new Error('Underage candidate accepted');
 });
 
 // Test 3: OTP generation and validation
@@ -348,9 +339,8 @@ runner.run('OTP attempt limit (max 3)', () => {
   }
 });
 
-// Generate final report
+// Await all asynchronous fixture assertions; propagate failures to Node and CI.
 console.log('\n🧪 Running Phase 2 Test Suite...\n');
-setTimeout(() => {
-  runner.report();
-  process.exit(runner.failCount === 0 ? 0 : 1);
-}, 1000);
+await new Promise(resolve=>setImmediate(resolve));
+runner.report();
+if (runner.failCount > 0) process.exitCode = 1;

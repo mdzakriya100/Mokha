@@ -2,13 +2,21 @@
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const read = path => readFileSync(path,'utf8')
+import {environment} from './environment.mjs'
+const target=environment(process.argv[1]?.endsWith('firebase-preview.mjs')?process.argv[2]:undefined)
 const catalog='[]'
-const auth=read('one-tap.js')+'\n'+read('firebase-login.js').replace('PUBLIC_CATALOG',()=>catalog)
+const identity=target.outbound?read('one-tap.js'):read('one-tap.js').replace(/^.*?let suggestionStarted/s,"let suggestionStarted").replace(/function offerGoogle[\s\S]*/,"function offerGoogle(){}")
+const auth='const runtime='+JSON.stringify(target)+';\n'+identity+'\n'+read('firebase-login.js').replace('PUBLIC_CATALOG',()=>catalog)
 const source=read('index.html').replaceAll('\r\n','\n')
 const gmail=read('google-ui.js')
-const hiring=read('employer.js')+'\n'+read('home.js')+'\n'+read('register.js')+'\n'+read('explore.js')+'\n'+read('hiring.js')+'\n'+read('administration.js')+'\n'+gmail.slice(gmail.indexOf('function encode64'),gmail.indexOf('async function invite('))
+const employerHiring = target.outbound ? read('hiring.js') : read('hiring.js').replace(
+ /function mailPreview\([^\n]*\{[\s\S]*?\n\}/,
+ "function mailPreview(){pop('Delivery disabled','<p>Test environment: Gmail delivery is disabled. No email was sent.</p>')}"
+)
+if(!target.outbound)assert(!employerHiring.includes('gmail.googleapis.com/gmail/v1/users/me/messages/send'))
+const hiring=read('employer.js')+'\n'+read('home.js')+'\n'+read('register.js')+'\n'+read('explore.js')+'\n'+employerHiring+'\n'+read('administration.js')+'\n'+gmail.slice(gmail.indexOf('function encode64'),gmail.indexOf('async function invite('))
 const controls=source.slice(source.indexOf('const input='),source.indexOf('async function login('))
-const html=source
+let html=source
   .replace(/const samples=\[[\s\S]*?const brief=/,'const samples=[]\nconst brief=')
   .replace(/let marks=\[[\s\S]*?if\(!j.sample/,'let marks=[]\nif(!j.sample')
   .replace('Sample listings are illustrative.', 'Only approved vacancies are published.')
@@ -52,11 +60,15 @@ const html=source
   .replace("!modal.open&&page!==5","!modal.open&&!joining&&page!==5&&!main.querySelector?.('#businessForm')")
   .replace("</style>",()=>read("employer.css")+read("home.css")+read("register.css")+"</style>")
   .replace('onclick="go(4)"','hidden onclick="go(4)"')
-  .replace('</style>',()=>read('candidate.css')+'</style>')
+  .replace('</style>',()=>read('candidate.css')+read('foundation.css')+'</style>')
+if(!target.outbound){
+ html=html.replace('<header>', '<div class="mk-environment">'+target.name.toUpperCase()+' &middot; Test accounts only. Use fictional data. Email delivery is disabled.</div><header>')
+ assert(!html.includes('560076967747')&&!html.includes('mokha-b4646'))
+}
 assert(!html.includes("fetch('/api/") && html.includes('signInWithPopup') && html.includes('private practice'))
 assert(html.includes('function desk(')&&html.includes('function rawMail('))
 for(const name of ['login','account','go','details','applyJob','track'])assert.equal(html.split('function '+name+'(').length,2,name)
 assert(!html.includes('sb-bookmarks')&&html.includes('registerPage()'))
 new Function(html.split('<script>')[1].split('</script>')[0])
-mkdirSync('dist/firebase',{recursive:true})
-writeFileSync('dist/firebase/index.html',html)
+mkdirSync(target.output,{recursive:true})
+writeFileSync(target.output+'/index.html',html)
