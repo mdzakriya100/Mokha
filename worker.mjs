@@ -4,13 +4,6 @@ function check(ok,msg='Action unavailable.',code=400){if(!ok)throw Object.assign
 const guard=ok=>check(ok,'Access denied.',403)
 function str(v,n,optional=false){if(optional&&v==null)return '';check(typeof v==='string'&&v.length<=n&&(optional||v.trim()),'Check the required fields and their lengths.');return v.trim()}
 const stamp=()=>new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})
-function eligible(dob){
- check(typeof dob==='string'&&/^\d{4}-\d\d-\d\d$/.test(dob)&&Number.isFinite(Date.parse(dob))&&new Date(dob).toISOString().slice(0,10)===dob,'Enter a valid date of birth.')
- let today=new Date(Date.now()+19800000).toISOString().slice(0,10)
- let age=+today.slice(0,4)-Number(dob.slice(0,4))-Number(today.slice(5)<dob.slice(5))
- check(age>=18,'You must be at least 18 years old.')
-}
-
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Cross-Origin-Opener-Policy':'same-origin-allow-popups','Referrer-Policy':'strict-origin-when-cross-origin','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/ https://gmail.googleapis.com https://openidconnect.googleapis.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data:; base-uri 'none'; frame-ancestors 'self'; form-action 'self'"}
 export default {async fetch(req,env){
  const url=new URL(req.url)
@@ -38,7 +31,7 @@ async function state(u){
  const self=u?.id||-1,staff=admin(u)
  const apps=!u||staff?[]:(await all('SELECT a.* FROM applications a JOIN jobs j ON j.id=a.job WHERE a.uid=? OR j.owner=? ORDER BY a.id DESC',self,self)).map(a=>({...JSON.parse(a.body),id:a.id,job:a.job,status:a.status}))
  const jobs=(await all('SELECT j.*,u.review FROM jobs j LEFT JOIN users u ON u.id=j.owner ORDER BY j.owner IS NULL,j.id DESC')).filter(j=>staff||live(j)||j.owner===self||apps.some(a=>a.job===j.id)).map(j=>({...JSON.parse(j.body),id:j.id,owner:j.owner===self?u.email:null,closed:!live(j),paused:!!j.closed,hidden:!!j.hidden}))
- return {clientId:env.GOOGLE_CLIENT_ID||null,googleSubject:session?.subject||null,isOwner,isSigned:!!uid,email,user:u?{name:u.name,email:u.email,role:u.role,dob:u.dob,review:u.review}:null,jobs,apps,
+ return {clientId:env.GOOGLE_CLIENT_ID||null,googleSubject:session?.subject||null,isOwner,isSigned:!!uid,email,user:u?{name:u.name,email:u.email,role:u.role,review:u.review}:null,jobs,apps,
  profiles:u?{[u.email]:JSON.parse(u.profile)}:{},saved:(await all('SELECT job AS id FROM saves WHERE uid=?',self)).map(s=>({...s,user:u.email})),
  employers:staff?(await all("SELECT id,name,email,review,profile FROM users WHERE role='Employer' ORDER BY id DESC")).map(e=>({...e,profile:JSON.parse(e.profile)})):[],
  audit:staff?await all('SELECT action,target,at FROM audit ORDER BY id DESC LIMIT 30'):[],
@@ -53,8 +46,7 @@ async function state(u){
  const identity=JSON.stringify([uid,role])
  let u=await one('SELECT * FROM users WHERE identity=?',identity)
  if(!u&&(op==='register'||role==='Admin'&&op==='login')){
- if(role==='Applicant')eligible(d.dob)
- await run('INSERT OR IGNORE INTO users(identity,email,name,role,dob,review) VALUES(?,?,?,?,?,?)',identity,email,role==='Admin'?'Administrator':str(d.name,45),role,role==='Applicant'?d.dob:null,role==='Employer'?'Pending':'Approved')
+ await run('INSERT OR IGNORE INTO users(identity,email,name,role,review) VALUES(?,?,?,?,?)',identity,email,role==='Admin'?'Administrator':str(d.name,45),role,role==='Employer'?'Pending':'Approved')
  u=await one('SELECT * FROM users WHERE identity=?',identity)
  }
  if(u&&u.email!==email){await run('UPDATE users SET email=? WHERE id=?',email,u.id);u.email=email}
@@ -89,7 +81,7 @@ async function state(u){
  }else if(op==='save'){
   guard(applicant&&live(j));if(!(await run('DELETE FROM saves WHERE uid=? AND job=?',u.id,id)).changes)await run('INSERT INTO saves VALUES(?,?)',u.id,id)
  }else if(op==='apply'){
-  guard(applicant&&live(j)&&j.owner);eligible(u.dob)
+  guard(applicant&&live(j)&&j.owner)
   let p=JSON.parse(u.profile),job=JSON.parse(j.body)
   check(Array.isArray(d.days)&&d.days.every(x=>days.includes(x))&&new Set(d.days).size===d.days.length&&d.days.length>=job.min,'Check minimum days.')
   let body={name:p.contact||u.name,user:u.email,college:p.college,bio:p.bio,msg:str(d.msg,300,true),days:d.days,events:[{status:'Applied',time:stamp()}],date:stamp()}

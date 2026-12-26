@@ -54,7 +54,6 @@ try{
  await signIn(candidate,'candidate')
  await candidate.locator('#joinForm').waitFor()
  await candidate.fill('[name=contact]','Test Candidate')
- await candidate.fill('[name=dob]',(new Date().getFullYear()-20)+'-01-01')
  await candidate.locator('[name=experience]').first().check()
  await candidate.check('[name=Mon]');await candidate.check('[name=Tue]')
  await candidate.click('#joinButton')

@@ -25,7 +25,7 @@ try {
   await page.locator('#joinForm').waitFor()
   await check('candidate')
   await field('contact').fill('Test Candidate')
-  await field('dob').fill((new Date().getFullYear()-20)+'-02-01')
+  assert.equal(await field('dob').count(),0)
   await field('experience').first().focus()
   await page.keyboard.press('Space')
   assert(await field('experience').first().isChecked())

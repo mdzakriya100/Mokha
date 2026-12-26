@@ -38,12 +38,12 @@ try {
  const legacyActor=actor('legacycandidate')
  await assertSucceeds(setDoc(doc(legacyActor,'users/legacycandidate'),profile('legacycandidate','candidate')))
  await assertSucceeds(setDoc(doc(legacyActor,'candidates/legacycandidate'),{
+  mobile:'',experience:'Fresher',contact:'Test Candidate',city:'Nellore',
+  college:'',skills:'',bio:'',week:{Mon:[960,1320],Tue:[960,1320]},resumeName:''
+ }))
+ await assertFails(setDoc(doc(legacyActor,'candidates/legacycandidate'),{
   mobile:'',experience:'Fresher',contact:'Test Candidate',dob:'2004-01-01',city:'Nellore',
   college:'',skills:'',bio:'',week:{Mon:[960,1320],Tue:[960,1320]},resumeName:''
  }))
- const aged=years=>({mobile:'',experience:'Experienced',contact:'Age check',dob:(new Date().getUTCFullYear()-years)+'-01-01',city:'Nellore',
-  college:'',skills:'',bio:'',week:{Mon:[960,1320],Tue:[960,1320]},resumeName:''})
- await assertSucceeds(setDoc(doc(legacyActor,'candidates/legacycandidate'),aged(45)))
- await assertFails(setDoc(doc(legacyActor,'candidates/legacycandidate'),aged(17)))
- console.log('19 account, legacy candidate, age and phone-verification checks passed')
+ console.log('18 account, legacy candidate, birth-date and phone-verification checks passed')
 } finally {await env.cleanup()}

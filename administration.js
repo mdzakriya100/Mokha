@@ -78,7 +78,7 @@ function drawRecords(term){
  if(!db.rootAdmin||page!==4)return
  const lines=directoryRows.map((r,i)=>{
   const fields=staffTab===1?{Name:r.name,Email:r.email,Activity:r.suspended?'Suspended':memberStatus(r),'Deletion request (IST)':r.requested?staffDate(r.requested):'None','Last seen (IST)':staffDate(r.seen),Access:r.id===user.uid?'Owner':r.reviewer?'Admin':'Member'}:
-   staffTab===2?{Name:r.contact,Email:r.memberEmail,City:r.city,Mobile:r.mobile,'Date of birth':r.dob,College:r.college,Experience:r.experience,Skills:r.skills,Bio:r.bio,Availability:Object.entries(r.week||{}).map(([day,v])=>day+' '+hhmm(v[0])+' - '+hhmm(v[1])).join(', '),Resume:r.resumeName}:
+   staffTab===2?{Name:r.contact,Email:r.memberEmail,City:r.city,Mobile:r.mobile,College:r.college,Experience:r.experience,Skills:r.skills,Bio:r.bio,Availability:Object.entries(r.week||{}).map(([day,v])=>day+' '+hhmm(v[0])+' - '+hhmm(v[1])).join(', '),Resume:r.resumeName}:
    staffTab===3?{Role:r.title,Company:r.company,Status:r.status,Applicant:r.name,Email:r.email,Days:r.days?.join(', '),Letter:r.letter,Interview:r.meeting,Resume:r.attached?'Attached':'None','Applied (IST)':staffDate(r.created),'Updated (IST)':staffDate(r.updated),'Job ID':r.job,'Employer ID':r.employer}:
    {Email:r.email,'Added (IST)':staffDate(r.added)}
   fields[staffTab===3?'Application ID':'User ID']=r.id
