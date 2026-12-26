@@ -76,7 +76,7 @@ context.reset()
 assert.doesNotMatch(el('main').innerHTML,/My availability/)
 const auth={currentUser:null}
 const person={uid:'abc',emailVerified:true,email:'one@example.com',providerData:[{providerId:'google.com',uid:'oauth1',displayName:'Asha Rao'}]}
-const sdk={GoogleAuthProvider:class {},async signInWithPopup(){auth.currentUser=person;return {user:person}},async signOut(){auth.currentUser=null}}
+const sdk={GoogleAuthProvider:class {setCustomParameters(options){assert.equal(options.prompt,'select_account')}},async signInWithPopup(){auth.currentUser=person;return {user:person}},async signOut(){auth.currentUser=null}}
 context.setup({auth,sdk})
 const read=code=>runInNewContext(code,context)
 context.existingStore={store:'mock',f:{
@@ -264,6 +264,7 @@ assert.equal(context.current(),null)
 assert.equal(context.googleProfile({...person,emailVerified:false}),null)
 
 read('cloud=mockStore')
+context.mockStore.f.runTransaction=async(_,fn)=>fn({get:k=>context.mockStore.f.getDocFromServer(k),set:batch.set})
 context.mockStore.f.getDoc=context.mockStore.f.getDocFromServer=async ref=>({exists:()=>writes.has(ref),data:()=>writes.get(ref)})
 context.FormData=class extends Map{constructor(){super(Object.entries(registration))}}
 writes.delete('mock/candidates/abc')
@@ -376,7 +377,7 @@ const mf=context.mockStore.f
 mf.collection=(_,key)=>key
 mf.collectionGroup=(_,key)=>key
 mf.query=key=>key
-mf.getDocsFromServer=async key=>({docs:[{id:'second',data:()=>({
+mf.getDocsFromServer=async key=>['suspensions','deletionRequests'].includes(key)?{docs:[]}:({docs:[{id:'second',data:()=>({
  members:{email:'reviewer@example.com',name:'Asha',signedIn:true,seen:{toMillis:()=>Date.now()}},
  candidates:{contact:'Test candidate',week:{Mon:[540,750]},bio:'<script>'},
  submissions:{title:'Hiring assistant',company:'Real business',status:'Applied',days:['Thu']},
@@ -407,3 +408,42 @@ empty.window.location.hash='#admin'
 empty.render()
 assert.match(el('main').innerHTML,/Administrator sign in/)
 console.log('Empty production catalog and dedicated admin login passed')
+
+// Exercise session cleanup with simulated Firestore and Google callbacks.
+const switched={...person,uid:'switched',email:'other@example.test'}
+const oldLookup=mf.getDocFromServer
+let releaseLookup
+mf.getDocFromServer=ref=>ref==='mock/suspensions/abc'?new Promise(resolve=>{releaseLookup=resolve}):oldLookup(ref)
+const pending=context.resolveAccess(person)
+auth.currentUser=switched
+releaseLookup({exists:()=>false})
+await assert.rejects(pending,/Account changed/)
+assert.equal(read('verifiedUid'),null)
+mf.getDocFromServer=oldLookup
+read("team=[{}];roles=[{}];directoryRows=[{}];pipelineRows=[{}];db.rootAdmin=true;db.isOwner=true")
+context.clearSession()
+assert.equal(read('team.length+roles.length+directoryRows.length+pipelineRows.length'),0)
+assert.equal(read('db.rootAdmin||db.isOwner'),false)
+assert.equal(el('head').innerHTML+el('modal').innerHTML+el('main').innerHTML,'')
+auth.currentUser=person
+writes.set('mock/suspensions/abc',{at:new Date()})
+await assert.rejects(context.resolveAccess(person,true),/suspended/)
+assert.equal(auth.currentUser,null)
+writes.delete('mock/suspensions/abc')
+auth.currentUser=person
+let receive
+mf.onSnapshot=(_,cb)=>{receive=cb;return ()=>{}}
+context.watchAccess(person)
+auth.currentUser=switched
+receive({exists:()=>true})
+assert.equal(auth.currentUser.uid,switched.uid)
+auth.currentUser=person
+await context.resolveAccess(person)
+await context.refresh()
+const oldReauth=sdk.reauthenticateWithPopup
+sdk.reauthenticateWithPopup=async()=>({user:switched})
+await assert.rejects(context.recheckAccount(),/same verified/)
+sdk.reauthenticateWithPopup=async()=>{throw Object.assign(Error('expired'),{code:'auth/user-token-expired'})}
+await assert.rejects(context.recheckAccount(),/expired/)
+sdk.reauthenticateWithPopup=oldReauth
+console.log('Account switch, suspension, private state cleanup and failed reauthentication passed')
