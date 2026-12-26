@@ -26,7 +26,7 @@ const setup=()=>{
   getDoc:async k=>{const parts=String(k).split('/'),row=parts.at(-2)==='submissions'?apps.find(a=>a.job===+parts.at(-1)):(data[parts.at(-2)]||[]).find(x=>String(x.id)===parts.at(-1));return {exists:()=>!!row,data:()=>row}}}}
  cloud.f.getDocFromServer=cloud.f.getDoc;watchMatches=()=>{};offerGoogle=()=>{}
  window.fix={jobs,apps,T,as(kind){
-  verifiedUid=kind==='guest'?null:'boss';user=kind==='guest'?null:{uid:kind==='candidate'?'c1':'boss',name:'Test Person',email:kind==='candidate'?'candidate@example.test':'boss@example.test',role:'Applicant',photo:''}
+  verifiedUid=kind==='guest'?null:'boss';user=kind==='guest'?null:{uid:kind==='candidate'?'c1':'boss',name:'Test Person',email:kind==='candidate'?'candidate@example.test':'boss@example.test',role:'Applicant',photo:'',hasGoogle:kind!=='candidate',hasPassword:kind==='candidate'}
   mode=user?'Applicant':'Guest'
   db={jobs,apps:kind==='candidate'?apps:[],profiles:kind==='candidate'?{'candidate@example.test':{contact:'Test Candidate',city:'Nellore',college:'Test College',skills:'Service, billing',bio:'Friendly and punctual.',experience:'Fresher',mobile:'9000000000',week:{Mon:[960,1380],Tue:[960,1380],Wed:[960,1380]},resumeName:''}}:{},saved:kind==='candidate'?[{id:2002,user:'candidate@example.test'}]:[],isOwner:kind==='admin',rootAdmin:kind==='admin',isSigned:!!user,user,moreJobs:kind==='guest'}
   employerOnly=kind==='employer'}}
@@ -34,7 +34,7 @@ const setup=()=>{
 const S={
  home:()=>{fix.as('guest');homeCity()},empty:()=>{fix.as('guest');db.jobs=[];db.moreJobs=false;homeCity()},results:()=>{fix.as('guest');browseJobs()},noResults:()=>{fix.as('guest');db.jobs=[];db.moreJobs=false;browseJobs()},memberHome:()=>{fix.as('candidate');homeCity()},adminHome:()=>{fix.as('admin');homeCity()},job:()=>{fix.as('guest');details(2001)},company:()=>{fix.as('guest');go(0);companyPage(2001)},
  login:()=>{fix.as('guest');go(0);login()},register:()=>{fix.as('guest');registerPage()},employerLogin:()=>{fix.as('guest');employer()},
- myhome:()=>{fix.as('candidate');go(6)},saved:()=>{fix.as('candidate');go(1)},applications:()=>{fix.as('candidate');go(2)},profile:()=>{fix.as('candidate');go(5)},apply:()=>{fix.as('candidate');db.apps=[];details(2001);applyJob(2001)},account:()=>{fix.as('candidate');go(6);account()},
+ myhome:()=>{fix.as('candidate');go(6)},saved:()=>{fix.as('candidate');go(1)},applications:()=>{fix.as('candidate');go(2)},profile:()=>{fix.as('candidate');go(5)},apply:()=>{fix.as('candidate');db.apps=[];details(2001);applyJob(2001)},account:()=>{fix.as('candidate');go(6);account()},signUp:()=>{fix.as('guest');homeCity();createAccount()},confirm:()=>{fix.as('guest');homeCity();firebaseSession={auth:{currentUser:{email:'a.rather.long.address.for.testing@example.test'}}};showConfirm('Applicant')},forgot:()=>{fix.as('guest');homeCity();forgotPassword()},changePassword:()=>{fix.as('candidate');go(6);passwordForm()},closure:()=>{fix.as('candidate');go(6);requestClosure()},
  business:async()=>{fix.as('employer');page=3;await desk();registerCompany()},desk:async()=>{fix.as('employer');page=3;render();await desk()},post:async()=>{fix.as('employer');page=3;render();await desk();postRole()},
  admin:async()=>{fix.as('admin');staffTab=0;page=4;render();await admin()},users:async()=>{fix.as('admin');page=4;render();staffTab=1;await admin()},audit:async()=>{fix.as('admin');page=4;render();staffTab=5;await admin()}}
 const pageErrors=[]
@@ -61,7 +61,8 @@ await Promise.all([[1366,850],[390,844],[320,640],[768,1024],[1920,1000]].map(as
    }
    const small=[...document.querySelectorAll('button,a,select,input:not([type=checkbox]):not([type=radio])')].filter(e=>vis(e)&&e.getBoundingClientRect().height<24).map(e=>(e.textContent||e.name).trim().slice(0,24)+' '+Math.round(e.getBoundingClientRect().height))
    const unnamed=[...document.querySelectorAll('button,a,input,select,textarea')].filter(e=>vis(e)&&!(e.textContent.trim()||e.getAttribute('aria-label')||e.querySelector('svg[aria-label]')||e.labels?.length||e.title)).map(e=>e.outerHTML.slice(0,90))
-   return {spill:document.documentElement.scrollWidth-innerWidth,low:[...low],small,unnamed,h1:[...document.querySelectorAll('h1')].filter(vis).length}
+   const box=document.querySelector('dialog[open]')
+   return {spill:Math.max(document.documentElement.scrollWidth-innerWidth,box?box.scrollWidth-box.clientWidth:0),low:[...low],small,unnamed,h1:[...document.querySelectorAll('h1')].filter(vis).length}
   })
   report.push([name,w,m])
   if(out)await p.screenshot({path:out+'/'+name+'-'+w+'.png',fullPage:w!==320})

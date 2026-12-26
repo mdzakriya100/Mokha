@@ -2,7 +2,7 @@
 
 ## Employer access
 
-Open https://mokha.web.app/#employer with a work Google account. New employers enter their contact details and account type, then their company name, city, branch and optional website. Google verifies the email. The mobile number is self-reported. Each business requires administrator approval before posting.
+Open https://mokha.web.app/#employer and sign in with a work Google account, or register with a work email and password. New employers enter their contact details and account type, then their company name, city, branch and optional website. The email is verified by Google or by a confirmation link. The mobile number is self-reported. Each business requires administrator approval before posting.
 
 ## Google One Tap
 

@@ -244,3 +244,17 @@ main{margin-bottom:56px!important}
  .discover .findbar .field:not(.loc)+.loc{border-left:0}
 }
 @media(max-width:400px){.discover .findbar .loc .ico{display:none}}
+
+/* Email and password sign-in */
+.orLine{display:flex;align-items:center;gap:12px;color:var(--mk-muted);font-size:14px}
+.orLine:before,.orLine:after{content:"";flex:1;height:1px;background:var(--mk-line)}
+.passBox{display:flex;gap:8px;align-items:stretch}
+.passBox input{flex:1;min-width:0}
+.passBox button{border:1px solid var(--mk-line);min-width:64px}
+#emailForm{text-align:left}#emailForm .error{margin:0}
+.bizLogin .orLine{margin:20px 0 14px}.bizLogin .orgLinks{margin-top:12px}
+.bizLogin .passBox :is(input,button){margin-top:0}
+.bizLogin .bizStart{margin-top:22px;padding-top:20px}
+.bizStart button{width:100%}.bizStart button+button{margin-top:10px}
+dialog .stack{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+#joinEmail{min-height:48px}

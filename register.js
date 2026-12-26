@@ -49,21 +49,21 @@ function privateValues(d,p){
  return {mobile,experience}
 }
 function drawRegistration(){
- const google=googleProfile(firebaseSession?.auth.currentUser)
+ const google=memberProfile(firebaseSession?.auth.currentUser)
  if(main.querySelector?.('#joinForm')){
-  if(google)$('joinButton').textContent='Finish registration as '+google.email
+  if(google){$('joinButton').textContent='Finish registration as '+google.email;$('joinEmail').hidden=true}
   return
  }
  head.innerHTML='<button class=joinBrand onclick="leaveRegistration()">'+mokhaLogo()+'</button><div class=signupLine>Already registered? '+btn('Login','leaveRegistration(true)')+'</div>'
- if(google)head.innerHTML='<button class=joinBrand onclick="leaveRegistration()">'+mokhaLogo()+'</button><div class=signupLine>Google verified</div>'
+ if(google)head.innerHTML='<button class=joinBrand onclick="leaveRegistration()">'+mokhaLogo()+'</button><div class=signupLine>Email verified</div>'
  head.innerHTML+=btn('For employers','employer()','outline')
  const art='<svg viewBox="0 0 240 145" aria-hidden="true"><ellipse cx="120" cy="131" rx="104" ry="9" fill="#dfeaff"/><circle cx="119" cy="69" r="65" fill="#eaf1ff"/><g transform="rotate(-8 120 75)"><rect x="65" y="15" width="106" height="116" rx="12" fill="#3766e8"/><rect x="72" y="22" width="92" height="102" rx="8" fill="white"/><rect x="98" y="10" width="43" height="17" rx="6" fill="#142e67"/><circle cx="98" cy="52" r="14" fill="#bed3ff"/><circle cx="98" cy="49" r="5" fill="#3766e8"/><path d="M89 61q9-15 18 0" fill="#3766e8"/><path d="M122 46h25m-25 10h17M88 79h59M88 92h59M88 105h37" stroke="#a9bfe7" stroke-width="5" stroke-linecap="round"/></g><circle cx="173" cy="96" r="25" fill="#275be1"/><path d="m161 96 8 8 16-17" stroke="white" stroke-width="5" fill="none" stroke-linecap="round"/><path fill="#8cb8ff" d="m40 38 4 11 11 4-11 4-4 11-4-11-11-4 11-4zm153-24 4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/></svg>'
  const status=[['Fresher','Looking for my first job','star'],['Experienced','I have worked before','work']].map(([v,t,k])=>'<label><input type=radio required name=experience value="'+v+'"><span>'+ic(k)+'<b>'+v+'</b><small>'+t+'</small></span></label>').join('')
  const week=days.map(d=>'<label><input type=checkbox name="'+d+'"><span>'+d+'</span></label>').join('')
- main.innerHTML='<div class=joinLayout><aside>'+art+'<h2>With a free account</h2><ul><li>Find part-time shifts that fit your week</li><li>Save jobs and get alerts for new openings</li><li>Track applications and interviews</li></ul></aside><section><button class=joinBack onclick="leaveRegistration()">← Back to jobs</button><h1>Create your Mokha profile</h1><p>Find part-time work near you. Registration is free.</p><form id=joinForm>'+input('Full name','contact','text',google?.name||'','autocomplete=name maxlength=48 placeholder="Enter your full name"')+'<div class=joinPair>'+phoneField()+'<label>Preferred city<select name=city>'+opts(cities.slice(1),city==='All cities'?'Nellore':city)+'</select></label></div><fieldset><legend>Work status</legend><div class=joinTypes>'+status+'</div></fieldset><fieldset><legend>Available days <small>Choose at least two</small></legend><div class=joinDays>'+week+'</div></fieldset><div class=joinPair>'+input('Available from (IST)','start','time','16:00')+input('Until (IST)','end','time','22:00')+'</div><small>You can set different hours for each day in your profile.</small><p class=joinPrivacy>Google provides your email and profile photo. Your mobile number is visible to the site owner for account review. Registering does not submit an application. Mokha is for people aged 18 and over.</p><div role=alert id=joinError tabindex=-1></div><button type=submit id=joinButton disabled>Register with Google</button></form></section></div>'
+ main.innerHTML='<div class=joinLayout><aside>'+art+'<h2>With a free account</h2><ul><li>Find part-time shifts that fit your week</li><li>Save jobs and get alerts for new openings</li><li>Track applications and interviews</li></ul></aside><section><button class=joinBack onclick="leaveRegistration()">← Back to jobs</button><h1>Create your Mokha profile</h1><p>Find part-time work near you. Registration is free.</p><form id=joinForm>'+input('Full name','contact','text',google?.name||'','autocomplete=name maxlength=48 placeholder="Enter your full name"')+'<div class=joinPair>'+phoneField()+'<label>Preferred city<select name=city>'+opts(cities.slice(1),city==='All cities'?'Nellore':city)+'</select></label></div><fieldset><legend>Work status</legend><div class=joinTypes>'+status+'</div></fieldset><fieldset><legend>Available days <small>Choose at least two</small></legend><div class=joinDays>'+week+'</div></fieldset><div class=joinPair>'+input('Available from (IST)','start','time','16:00')+input('Until (IST)','end','time','22:00')+'</div><small>You can set different hours for each day in your profile.</small><p class=joinPrivacy>If you use Google, it provides your email and profile photo. Your mobile number is visible to the site owner for account review. Registering does not submit an application. Mokha is for people aged 18 and over.</p><div role=alert id=joinError tabindex=-1></div><button type=submit id=joinButton disabled>Register with Google</button><button type=button id=joinEmail class=outline onclick="createAccount(\'Applicant\',afterJoin)">Register with email and password</button></form></section></div>'
  const form=$('joinForm'),button=$('joinButton'),error=$('joinError')
  form.onsubmit=submitRegistration
- startAuth().then(()=>{button.disabled=false;const known=googleProfile(firebaseSession?.auth.currentUser);if(known)button.textContent='Finish registration as '+known.email}).catch(e=>{error.textContent=e.message;button.disabled=false})
+ startAuth().then(()=>{button.disabled=false;const known=memberProfile(firebaseSession?.auth.currentUser);if(known){button.textContent='Finish registration as '+known.email;$('joinEmail').hidden=true}}).catch(e=>{error.textContent=e.message;button.disabled=false})
 }
 function registrationValues(d){
  if(!d.contact.trim()||!d.experience)throw Error('Enter your name and select your work status.')
@@ -81,10 +81,11 @@ async function submitRegistration(e){
  joinBusy=true;button.disabled=true;form.setAttribute?.('aria-busy','true');error.textContent=''
  try{
   const d=registrationValues(Object.fromEntries(new FormData(form)))
-  if(!firebaseSession){await startAuth();throw Error('Google is ready. Select Register again.')}
+  if(!firebaseSession){await startAuth();throw Error('Sign-in is ready. Select Register again.')}
   const {sdk,auth}=firebaseSession
+  if(auth.currentUser&&!auth.currentUser.emailVerified)return showConfirm('Applicant',afterJoin)
   const identity=auth.currentUser||(await sdk.signInWithPopup(auth,googleChooser())).user
-  if(!googleProfile(identity)){await sdk.signOut(auth);throw Error('Sign in with a verified Google account.')}
+  if(!memberProfile(identity)){await sdk.signOut(auth);throw Error('Sign in with a verified account.')}
   if(!joining||auth.currentUser?.uid!==identity.uid||form!==$('joinForm'))return
   await checkAccess(identity)
   if(!joining||auth.currentUser?.uid!==identity.uid||form!==$('joinForm'))return
@@ -97,7 +98,7 @@ async function submitRegistration(e){
   note(!created?'Welcome back. Your existing profile was kept.':'Your profile is ready.','ok')
   leaveRegistration(true)
  }catch(ex){
-  error.textContent=ex.code==='auth/popup-closed-by-user'?'Google sign-in cancelled. Try again when ready.':ex.code==='auth/popup-blocked'?'Allow Google pop-ups and try again.':ex.code?'Could not finish registration. Check your connection and retry.':ex.message
+  error.textContent=ex.code==='auth/popup-closed-by-user'?'Google sign-in cancelled. Try again when ready.':ex.code==='auth/popup-blocked'?'Allow Google pop-ups and try again.':ex.code==='auth/account-exists-with-different-credential'?'This email already uses a password. Select Login and sign in with it.':ex.code?'Could not finish registration. Check your connection and retry.':ex.message
   error.focus?.()
  }finally{form.setAttribute?.('aria-busy','false');button.disabled=false;joinBusy=false}
 }

@@ -3,19 +3,23 @@ rules_version = '2';
 // Paths that are not matched below are denied.
 service cloud.firestore {
  match /databases/{database}/documents {
-  function verifiedGoogle(){
+  function verifiedAccount(){
     return request.auth!=null && request.auth.token.email_verified==true
-      && request.auth.token.firebase.sign_in_provider=='google.com';
+      && request.auth.token.firebase.sign_in_provider in ['google.com','password'];
+  }
+  // Staff access needs a Google session, so a stolen password alone never opens it.
+  function googleSession(){
+   return isAuthenticated() && request.auth.token.firebase.sign_in_provider=='google.com';
   }
   function isAuthenticated(){
-   return verifiedGoogle() && !exists(/databases/$(database)/documents/suspensions/$(request.auth.uid));
+   return verifiedAccount() && !exists(/databases/$(database)/documents/suspensions/$(request.auth.uid));
   }
   function recent(){
    return request.auth.token.auth_time is int &&
     request.time.toMillis() - request.auth.token.auth_time * 1000 < 300000;
   }
   match /suspensions/{uid}{
-   allow get: if (verifiedGoogle() && uid==request.auth.uid) || rootAdmin();
+   allow get: if (verifiedAccount() && uid==request.auth.uid) || rootAdmin();
    allow list: if rootAdmin();
    allow create: if rootAdmin() && recent() && uid!=request.auth.uid &&
     exists(/databases/$(database)/documents/members/$(uid)) &&
@@ -78,7 +82,7 @@ service cloud.firestore {
     && a.days.hasOnly(p.week.keys())
     && !a.practice && a.job>=1000 && validOpening(id,a);
   }
-  function rootAdmin(){return isAuthenticated() && request.auth.token.email==get(/databases/$(database)/documents/private/admin).data.owner;}
+  function rootAdmin(){return googleSession() && request.auth.token.email==get(/databases/$(database)/documents/private/admin).data.owner;}
   function approved(uid){
    return get(/databases/$(database)/documents/employers/$(uid)).data.review=='Approved'
     && !exists(/databases/$(database)/documents/suspensions/$(uid));
@@ -154,11 +158,11 @@ service cloud.firestore {
 
   match /private/admin { allow get: if rootAdmin(); }
   function admin(){
-   return rootAdmin() || (isAuthenticated() &&
+   return rootAdmin() || (googleSession() &&
     exists(/databases/$(database)/documents/reviewers/$(request.auth.uid)));
   }
   match /reviewers/{uid}{
-   allow get: if rootAdmin() || isOwner(uid);
+   allow get: if rootAdmin() || (isOwner(uid) && googleSession());
    allow list: if rootAdmin();
    allow delete: if rootAdmin() && recent() && uid!=request.auth.uid
     && logged(resource.data.get('audit',uid)+'_end','admin.revoke',uid,'admin','member');

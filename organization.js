@@ -83,12 +83,12 @@ function removeBranch(i){
 }
 function recruiterForm(i){
  const row=recruiters[i],owner=user.uid,business=orgProfile.company
- form(row?'Revoke recruiter':'Add recruiter',row?'<p>Remove applicant access for '+esc(row.id)+'?</p>':
- input('Recruiter Google email','email','email','','maxlength=254')+'<p>This person can review applications, download shared resumes and update stages across all branches. They cannot post jobs or manage the team. Share the organization ID separately.</p>',
- 'Confirm with Google',async d=>{
+ form(row?'Revoke recruiter':'Add recruiter',(row?'<p>Remove applicant access for '+esc(row.id)+'?</p>':
+ input('Recruiter email','email','email','','maxlength=254')+'<p>This person can review applications, download shared resumes and update stages across all branches. They cannot post jobs or manage the team. Share the organization ID separately. They sign in to Mokha with this email.</p>')+confirmField(),
+ confirmLabel(),async d=>{
   const email=row?.id||d.email.trim().toLowerCase()
   if(email===user.email.toLowerCase()||email.includes('/'))throw Error('Enter a different valid work email.')
-  if(await recheckAccount()!==owner)throw Error('Account changed.')
+  if(await recheckAccount(d.confirmation)!==owner)throw Error('Account changed.')
   const ref=record('employers',owner,'recruiters',email),{f}=cloud
   if(row)await f.deleteDoc(ref)
   else await f.setDoc(ref,{company:business,added:f.serverTimestamp()})
@@ -96,12 +96,12 @@ function recruiterForm(i){
  })
 }
 function openTeam(){
- form('Recruiter access','<p>Use the Google account authorized by your employer.</p>'+input('Organization ID','id','text','','maxlength=128 autocomplete=off'),'Open applicants',async d=>{
+ form('Recruiter access','<p>Use the account with the email your employer added.</p>'+input('Organization ID','id','text','','maxlength=128 autocomplete=off'),'Open applicants',async d=>{
   const id=d.id.trim(),uid=user.uid
   if(!/^[A-Za-z0-9_-]{1,128}$/.test(id))throw Error('Check the organization ID.')
   const ref=record('employers',id,'recruiters',user.email.toLowerCase())
   const snap=await cloud.f.getDocFromServer(ref)
-  if(!snap.exists()||uid!==user?.uid)throw Error('Ask your employer to add this Google account.')
+  if(!snap.exists()||uid!==user?.uid)throw Error('Ask your employer to add this email.')
   modal.close();clearOrganization();recruitingFor=id
   const leave=()=>{
    if(recruitingFor!==id||user?.uid!==uid)return

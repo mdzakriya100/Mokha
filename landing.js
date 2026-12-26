@@ -96,17 +96,17 @@ function homeLive(){
 
 const faqs=[
  ['Is Mokha free for job seekers?','Yes. You never pay to register, apply or attend an interview.'],
- ['Do I need a separate password?','No. You sign in with your Google account. Mokha receives your name, email and profile photo.'],
+ ['How do I sign in?','Use your Google account, or register with your email and a password. Both open the same Mokha account when the email is the same. You confirm your email once before you can start.'],
  ['Who can use Mokha?','Mokha is for people aged 18 and over.'],
  ['How are employers verified?','An administrator reviews the business details before an employer can post. Each job is also reviewed before it goes live. Still confirm the pay, hours and workplace yourself before you accept.'],
  ['Do I need a résumé?','No. You can apply with your profile and available days. Adding a PDF résumé is optional.'],
  ['How do job alerts work?','Save a search as your alert. Matching open jobs appear when you visit Mokha. Alerts are not sent by email or SMS.'],
- ['How do I post a job?','Sign in with Google as an employer and register your business. After approval you can post jobs for review.']]
+ ['How do I post a job?','Sign in as an employer with Google or your email, and register your business. After approval you can post jobs for review.']]
 function homeStatic(){
  const steps=(title,rows)=>'<div class=box><h3>'+title+'</h3><ol>'+rows.map(([a,b])=>'<li><b>'+a+'</b><span>'+b+'</span></li>').join('')+'</ol></div>'
  return homeSection('secHow','How Mokha works','<div class=homePair>'+
-   steps('For job seekers',[['Create a profile','Sign in with Google and add the days and hours you can work.'],['Find a shift','Search by city, category, pay and timing.'],['Apply and track','Send your application and follow its status in your account.']])+
-   steps('For employers',[['Register your business','Sign in with Google and add your business details.'],['Get verified','An administrator reviews your business and each job.'],['Review applicants','Shortlist, interview and make offers from one page.']])+'</div>')+
+   steps('For job seekers',[['Create a profile','Sign up with Google or your email and add the days and hours you can work.'],['Find a shift','Search by city, category, pay and timing.'],['Apply and track','Send your application and follow its status in your account.']])+
+   steps('For employers',[['Register your business','Sign up with Google or your email and add your business details.'],['Get verified','An administrator reviews your business and each job.'],['Review applicants','Shortlist, interview and make offers from one page.']])+'</div>')+
   homeSection('secJoin','Get started','<div class=homePair><div class="box joinCard"><h3>Looking for part-time work?</h3><p>Registration is free. Choose the days that suit you and apply to open jobs.</p><div class="row break">'+
    (user?btn('Go to my home','go(6)','primary'):btn('Register as a job seeker','registerPage()','primary')+btn('Sign in','login()','outline'))+'</div></div>'+
    '<div class="box joinCard"><h3>Hiring part-time staff?</h3><p>Register your business, then post jobs and manage applicants in one place.</p><div class="row break">'+btn('Register your business','employer()','primary')+btn('Post a job now','postJob()','outline')+'</div></div></div>')+

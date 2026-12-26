@@ -45,7 +45,7 @@ async function acceptSuggestion(response){
  try{
   const credential=sdk.GoogleAuthProvider.credential(response.credential)
   const result=await sdk.signInWithCredential(auth,credential)
-  await finishGoogle(result,'Applicant')
+  await finishSignIn(result,'Applicant')
  }catch{
   note('Could not finish Google sign-in. Select Sign in to try again.','error')
  }finally{loginBusy=false}

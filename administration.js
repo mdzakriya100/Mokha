@@ -22,12 +22,12 @@ async function staffLogin(button){
   const {auth,sdk}=firebaseSession
   const provider=new sdk.GoogleAuthProvider()
   provider.setCustomParameters({prompt:'select_account'})
-  await finishGoogle(await sdk.signInWithPopup(auth,provider),'Admin')
+  await finishSignIn(await sdk.signInWithPopup(auth,provider),'Admin')
  }catch{note('Administrator sign-in did not finish. Please retry.','error')}
  finally{loginBusy=false;button.disabled=false}
 }
 function recordActivity(signedIn){
- const person=googleProfile(firebaseSession?.auth.currentUser)
+ const person=memberProfile(firebaseSession?.auth.currentUser)
  if(!person||!cloud?.f.setDoc)return
  const {f}=cloud
  f.setDoc(record('members',person.uid),{
@@ -75,7 +75,7 @@ async function loadDirectory(){
  directoryRows=rows.map(r=>({...r,suspended:suspended.has(r.id),requested:deletions.get(r.id),memberEmail:members.get(r.id),reviewer:grants.has(r.id)}))
  const stamp=r=>(r.seen||r.updated||r.added||r.at)?.toMillis?.()||0
  directoryRows.sort((a,b)=>stamp(b)-stamp(a))
- const hints=['','Activity is updated every four minutes on visible pages. Recently active means seen within five minutes.','Open a profile to review contact details, skills and availability.','Live applications across all stages, including withdrawals.','To add an admin, open Users and choose a verified account. Admins can review employers and jobs. Only you can manage access and see private records.','Decisions by you and your admins since 26 December 2026. Entries cannot be edited or deleted.']
+ const hints=['','Activity is updated every four minutes on visible pages. Recently active means seen within five minutes.','Open a profile to review contact details, skills and availability.','Live applications across all stages, including withdrawals.','To add an admin, open Users and choose a verified account. Admins must sign in with Google. They can review employers and jobs. Only you can manage access and see private records.','Decisions by you and your admins since 26 December 2026. Entries cannot be edited or deleted.']
  main.innerHTML=shell(staffNav(),bar('Administrator review')+
  '<div class="box stack records"><h2>'+staffTabs[tab]+' ('+(tab===4?rows.length:capped(rows.length,rowLimit))+')</h2><p>'+hints[tab]+'</p>'+
  (tab===4?'<p><b>Owner</b> &middot; '+esc(user.email)+'</p>'+btn('Add admin','switchStaff(1)','primary'):'')+

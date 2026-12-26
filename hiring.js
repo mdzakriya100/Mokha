@@ -50,7 +50,7 @@ function openAdmin(){
 }
 function adminRoute(){
  if(user&&db.isOwner){page=4;return admin()}
- main.innerHTML='<section class="box stack candidate staffLogin"><span class=badge>Restricted access</span><h1>Administrator sign in</h1>'+(user||firebaseSession?.auth.currentUser?'<p>This account does not have administrator access.</p>'+btn('Switch account','signOut()','outline'):'<p>Use your authorized Google account to review employers and job listings.</p>'+btn('Sign in with Google','staffLogin(this)','primary'))+btn('Browse jobs','browseJobs()','outline')+'</section>'
+ main.innerHTML='<section class="box stack candidate staffLogin"><span class=badge>Restricted access</span><h1>Administrator sign in</h1>'+(user||firebaseSession?.auth.currentUser?'<p>This account does not have administrator access. Administrators must sign in with Google.</p>'+btn('Switch account','signOut()','outline'):'<p>Use your authorized Google account to review employers and job listings.</p>'+btn('Sign in with Google','staffLogin(this)','primary'))+btn('Browse jobs','browseJobs()','outline')+'</section>'
 }
 function admin(){
  if(!user||!db.isOwner)return
@@ -136,7 +136,7 @@ function reviewListing(i,yes){
  })
 }
 function showPipeline(stage){
- $('pipeline').innerHTML=pipelineRows.map((a,i)=>(stage!=='All stages'&&a.status!==stage)||!normal(a.name+' '+a.title).includes(normal($('appSearch').value||''))?'':'<article class="box stack"><div class=person><span class=avatar aria-hidden=true>'+esc(a.name.trim().slice(0,1).toUpperCase())+'</span><div><b>'+esc(a.name)+' · '+esc(a.title)+'</b><small>'+esc(a.email)+'</small></div>'+badge(a.status)+'</div><div class=dayList>'+a.days.map(d=>'<span>'+esc(d)+'</span>').join('')+'</div>'+(a.letter?'<p>'+esc(a.letter)+'</p>':'')+(a.meeting?'<div class=meeting>'+ic('calendar')+'<span>'+esc(a.meeting)+'</span></div>':'')+'<div class="row break">'+(a.attached?btn('Download PDF','applicantFile('+i+')','outline'):'')+(activeHiring.includes(a.status)?btn('Update stage','advance('+i+')','primary'):'')+(a.status==='Interview'&&!recruitingFor?btn('Invite via Gmail','inviteApplicant('+i+')','outline'):'')+'</div></article>').join('')||emptyState('user',pipelineRows.length?'No applicants match':'No applicants yet',pipelineRows.length?'Try another stage or search.':'Applications to your open jobs appear here.')
+ $('pipeline').innerHTML=pipelineRows.map((a,i)=>(stage!=='All stages'&&a.status!==stage)||!normal(a.name+' '+a.title).includes(normal($('appSearch').value||''))?'':'<article class="box stack"><div class=person><span class=avatar aria-hidden=true>'+esc(a.name.trim().slice(0,1).toUpperCase())+'</span><div><b>'+esc(a.name)+' · '+esc(a.title)+'</b><small>'+esc(a.email)+'</small></div>'+badge(a.status)+'</div><div class=dayList>'+a.days.map(d=>'<span>'+esc(d)+'</span>').join('')+'</div>'+(a.letter?'<p>'+esc(a.letter)+'</p>':'')+(a.meeting?'<div class=meeting>'+ic('calendar')+'<span>'+esc(a.meeting)+'</span></div>':'')+'<div class="row break">'+(a.attached?btn('Download PDF','applicantFile('+i+')','outline'):'')+(activeHiring.includes(a.status)?btn('Update stage','advance('+i+')','primary'):'')+(a.status==='Interview'&&!recruitingFor?btn(user.hasGoogle?'Invite via Gmail':'Invite by email','inviteApplicant('+i+')','outline'):'')+'</div></article>').join('')||emptyState('user',pipelineRows.length?'No applicants match':'No applicants yet',pipelineRows.length?'Try another stage or search.':'Applications to your open jobs appear here.')
 }
 async function applicantFile(i){
  const a=pipelineRows[i],snap=await cloud.f.getDoc(cloud.f.doc(a.ref,'files','resume'))
@@ -188,6 +188,11 @@ function inviteApplicant(i){
 }
 function mailPreview(a,subject,body,test){
  if(!runtime.outbound)return pop('Test preview','<p>'+esc(subject)+'</p><p style="white-space:pre-wrap">'+esc(body)+'</p><p>Delivery disabled in this environment.</p>')
+ if(!user.hasGoogle){
+  pop('Review invitation','<div class=stack><small>To '+esc(a.email)+'</small><b>'+esc(subject)+'</b><p style="white-space:pre-wrap">'+esc(body)+'</p><button id=mailInvitation class=primary>Open in my email app</button><small>Sending through Gmail needs a connected Google account.</small></div>')
+  $('mailInvitation').onclick=()=>{window.location.href='mailto:'+encodeURIComponent(a.email)+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)}
+  return
+ }
  pop('Review invitation','<div class=stack><small>From '+esc(user.email)+'<br>To '+esc(a.email)+'</small><b>'+esc(subject)+'</b><p style="white-space:pre-wrap">'+esc(body)+'</p><button id=sendInvitation class=primary>Send via Gmail</button><small id=sendState role=status>Google will ask for send permission. No inbox access is requested.</small></div>')
  const b=$('sendInvitation'),msg=$('sendState')
  b.onclick=async()=>{

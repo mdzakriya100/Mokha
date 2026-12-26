@@ -6,7 +6,7 @@ import {environment} from './environment.mjs'
 const target=environment(process.argv[1]?.endsWith('firebase-preview.mjs')?process.argv[2]:undefined)
 const catalog='[]'
 const identity=target.outbound?read('one-tap.js'):read('one-tap.js').replace(/^.*?let suggestionStarted/s,"let suggestionStarted").replace(/function offerGoogle[\s\S]*/,"function offerGoogle(){}")
-const auth='const runtime='+JSON.stringify(target)+';\n'+identity+'\n'+read('session.js')+'\n'+read('firebase-login.js').replace('PUBLIC_CATALOG',()=>catalog)
+const auth='const runtime='+JSON.stringify(target)+';\n'+identity+'\n'+read('password-login.js')+'\n'+read('session.js')+'\n'+read('firebase-login.js').replace('PUBLIC_CATALOG',()=>catalog)
 const source=read('index.html').replaceAll('\r\n','\n')
 const gmail=read('google-ui.js')
 const employerHiring = target.outbound ? read('hiring.js') : read('hiring.js').replace(

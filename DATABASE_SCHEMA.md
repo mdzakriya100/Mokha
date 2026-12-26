@@ -6,7 +6,8 @@ There is no trusted server yet, because the project has no billing plan. Every w
 
 ## Principles
 
-- **Identity comes from Google sign-in.** Only verified Google accounts can read or write private data. A suspended account loses all private access immediately.
+- **Identity comes from Firebase sign-in.** People use Google, or an email and password. The email must be confirmed before the account can read or write private data. Firebase stores the passwords, never this database.
+- **Staff access needs a Google session.** The owner and admins have no staff access when signed in with a password. A suspended account loses all private access immediately.
 - **Times come from the server.** The rules reject a creation, update or decision time chosen by the browser.
 - **IDs prevent duplicates.** One profile and one business per account, one application and one saved record per person per job.
 - **Private and public data are separate.** Only `publishedJobs` with `open: true` can be read without signing in. It contains no contact details.
